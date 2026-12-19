@@ -23,7 +23,14 @@ export async function publicPhotoAsset(
   )
     .bind(objectKey)
     .first<{ id: string }>();
-  if (indexed && !(await getPhoto(env.DB, indexed.id, true)))
+  const replaced =
+    !indexed &&
+    (await env.DB.prepare(
+      "SELECT 1 FROM community_photo_replacements WHERE legacy_full_path=?1 OR legacy_thumbnail_path=?1",
+    )
+      .bind(objectKey)
+      .first());
+  if (replaced || (indexed && !(await getPhoto(env.DB, indexed.id, true))))
     return new Response("Not found", { status: 404, headers });
   const object = await env.MEDIA.get(objectKey);
   if (!object) return new Response("Not found", { status: 404, headers });

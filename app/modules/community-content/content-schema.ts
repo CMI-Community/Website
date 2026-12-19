@@ -50,6 +50,7 @@ export interface CommunityPhoto {
   id: string;
   alt: string;
   mediaId: string | null;
+  thumbnailMediaId: string | null;
   legacyFullPath: string | null;
   legacyThumbnailPath: string | null;
   width: number;

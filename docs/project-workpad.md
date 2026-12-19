@@ -1,10 +1,16 @@
 # CMI 官网 Project Workpad
 
-Last updated: 2026-11-26 12:46 Asia/Bangkok
+Last updated: 2026-12-19 14:42 Asia/Bangkok
 
 这是本项目唯一动态工作台。它只保存可操作的当前状态和链接，不复制 Issue、PR、日志或聊天全文。
 
-## Now — 官网 Blog
+## Now — 照片管理
+
+- CANDIDATE：延续 [#54](https://github.com/CMI-Community/Website/issues/54)，批量预览、压缩和逐图编辑，附独立授权的[图库接口](./api-photos-v1.md)。[ADR 0017](./adr/0017-photo-uploads-and-integrations.md)
+- VERIFIED：离线 SQLite 和模拟对象存储下 130 项通过，覆盖外部客户端和后台交叉读写。OBSERVED：本机禁止监听回环地址，Miniflare 与浏览器联调待 CI 复核。
+- PENDING：仅本地候选。上线前需演练 0009、私有图片与旧链接回读、权限撤销和恢复流程。未发布，未签发任何线上密钥。
+
+## Snapshot — 官网 Blog
 
 - SHIPPED：[正式 Blog](https://cmi.community/blog) 已随 v0.7.0 发布。包含编辑、图文粘贴、独立署名、系列／活动／照片关联及中英全文翻译。[发布与回滚记录](./releases/v0.7.0.md)
 - VERIFIED：正式版本运行 `36c91091851fab3a63d2e52d284dcec3f082f0db`，D1 `0007_add_blog.sql` 已应用，翻译密钥已绑定。三个视口的公开导航、空列表和后台登录入口均通过验收。预发布用三图长文验证双向真实翻译、图片与图注、缓存和下架。

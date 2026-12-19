@@ -1,9 +1,14 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { photoClient, prepareFiles } from "../scripts/photo-client.mjs";
 import { Miniflare } from "miniflare";
 import { createAuth } from "../workers/auth";
-import { requireEventAdmin } from "../workers/integration-auth";
+import sharp from "sharp";
+import { handleApiKeys, requireEventAdmin } from "../workers/integration-auth";
 import {
   handleCommunityContentApi,
   handleCommunityMedia,
@@ -525,6 +530,338 @@ describe("社区内容管理（真实隔离 D1/R2）", () => {
     expect(await listArchiveEvents(env, true)).toHaveLength(0);
     expect((await loadPublicPosterCatalog(env)).posters).toHaveLength(0);
   });
+  test("图库密钥隔离、媒体与说明原子提交、完整分页与撤销", async () => {
+    const root = "/api/v1/integrations/photo-tool/photos";
+    const all = [
+      "photos:read",
+      "photos:write",
+      "photos:publish",
+      "photos:unpublish",
+    ];
+    const issue = async (permissions: string[], type = "photos") => {
+      const response = await handleApiKeys(
+        req("/api/v1/admin/api-keys", "POST", {
+          name: "图像工具测试",
+          source: "photo-tool",
+          permissions,
+          scope: { type },
+        }),
+        env,
+        ctx,
+      );
+      expect(response.status).toBe(201);
+      return (await response.json()) as { token: string; key: { id: string } };
+    };
+    await expect(issue(["events:read"])).rejects.toMatchObject({ status: 400 });
+    await expect(issue(["photos:read"], "source")).rejects.toMatchObject({
+      status: 400,
+    });
+    const admin = await issue(all);
+    const reader = await issue(["photos:read"]);
+    const editor = await issue(["photos:read", "photos:write"]);
+    const event = await issue(["events:read", "media:write"], "source");
+    const send = async (
+      path = root,
+      key = admin,
+      method = "GET",
+      body?: FormData | object,
+      headers: Record<string, string> = {},
+    ) => {
+      const form = body instanceof FormData;
+      const request = new Request("https://example.com" + path, {
+        method,
+        headers: {
+          authorization: "Bearer " + key.token,
+          ...(form ? {} : { "content-type": "application/json" }),
+          ...headers,
+        },
+        body: form ? body : body ? JSON.stringify(body) : undefined,
+      });
+      const response = await handleCommunityContentApi(request, env, ctx);
+      if (!response) throw Error("photo endpoint not routed");
+      return response;
+    };
+    const main = await sharp({
+      create: { width: 960, height: 640, channels: 3, background: "#1c7764" },
+    })
+      .webp()
+      .toBuffer();
+    const thumb = await sharp(main).resize(480).webp().toBuffer();
+    const payload = (metadata: object, bytes = main) => {
+      const form = new FormData();
+      form.set(
+        "file",
+        new Blob([new Uint8Array(bytes)], { type: "image/webp" }),
+        "test.webp",
+      );
+      form.set(
+        "thumbnail",
+        new Blob([new Uint8Array(thumb)], { type: "image/webp" }),
+        "thumb.webp",
+      );
+      form.set("metadata", JSON.stringify(metadata));
+      return form;
+    };
+    const originKey = { "Idempotency-Key": "gallery-first" };
+    const create = (key = admin, alt = "图库测试") =>
+      send(root, key, "POST", payload({ alt, status: "published" }), originKey);
+    expect((await send(root, event)).status).toBe(403);
+    expect(
+      (await send(root.replace("photo-tool", "another-tool"))).status,
+    ).toBe(403);
+    expect((await create(reader)).status).toBe(403);
+    expect((await create(editor)).status).toBe(403);
+    expect(
+      (
+        await send(root, admin, "POST", {
+          mediaId: "community-image",
+          alt: "复用",
+        })
+      ).status,
+    ).toBe(415);
+    expect(
+      (
+        await send(
+          root,
+          admin,
+          "POST",
+          payload({ alt: "坏图" }, Buffer.from("fake")),
+          originKey,
+        )
+      ).status,
+    ).toBe(422);
+    expect(
+      (
+        await send(
+          root,
+          admin,
+          "POST",
+          payload({ alt: "超限" }, Buffer.alloc(1_000_001)),
+          originKey,
+        )
+      ).status,
+    ).toBe(413);
+    const multi = payload({ alt: "多图" });
+    multi.append("file", multi.get("file")!);
+    expect((await send(root, admin, "POST", multi, originKey)).status).toBe(
+      400,
+    );
+    const before = (await env.EVENT_MEDIA.list()).objects.length;
+    const created = await create();
+    expect(created.status).toBe(201);
+    const result = (await created.json()) as { photo: CommunityPhoto };
+    const { id, url, thumbnailUrl } = result.photo;
+    expect(result.photo).toMatchObject({
+      width: 960,
+      height: 640,
+      alt: "图库测试",
+      version: 1,
+      status: "published",
+    });
+    expect(result.photo).not.toHaveProperty("mediaId");
+    expect(result.photo).not.toHaveProperty("legacyFullPath");
+    expect(await (await create()).json()).toEqual(result);
+    expect((await create(admin, "冲突")).status).toBe(409);
+    expect((await env.EVENT_MEDIA.list()).objects.length).toBe(before + 2);
+    const detail = root + "/" + id;
+    expect((await send(detail, reader)).headers.get("etag")).toBe('"v1"');
+    const publicPath = "/media/community/photos/" + id;
+    const publicThumb = publicPath + "?thumbnail=1";
+    expect(
+      Buffer.from(
+        await (await handleCommunityMedia(
+          req(publicThumb),
+          env,
+        ))!.arrayBuffer(),
+      ),
+    ).toEqual(thumb);
+    expect(Buffer.from(await (await send(url, reader)).arrayBuffer())).toEqual(
+      main,
+    );
+    expect(
+      Buffer.from(await (await send(thumbnailUrl, reader)).arrayBuffer()),
+    ).toEqual(thumb);
+    expect((await send(url, reader, "HEAD")).status).toBe(200);
+    const firstVersion = { "If-Match": '"v1"' };
+    expect((await send(detail, admin, "PATCH", { alt: "过期" })).status).toBe(
+      428,
+    );
+    expect(
+      (await send(detail, editor, "PATCH", { alt: "越权" }, firstVersion))
+        .status,
+    ).toBe(403);
+    expect(
+      (await send(detail, editor, "PATCH", { status: "draft" }, firstVersion))
+        .status,
+    ).toBe(403);
+    expect(
+      (await send(detail, admin, "PATCH", { status: "draft" }, firstVersion))
+        .status,
+    ).toBe(200);
+    expect(
+      (await send(detail, admin, "PATCH", { alt: "旧版本" }, firstVersion))
+        .status,
+    ).toBe(409);
+    for (const path of [publicPath, publicThumb])
+      expect((await handleCommunityMedia(req(path), env))!.status).toBe(404);
+    expect((await send(thumbnailUrl, reader)).status).toBe(200);
+    expect(
+      (
+        await send(
+          detail,
+          editor,
+          "PATCH",
+          payload(
+            { alt: "已替换" },
+            await sharp(main).resize(720).webp().toBuffer(),
+          ),
+          {
+            "If-Match": '"v2"',
+            "Idempotency-Key": "gallery-second",
+          },
+        )
+      ).status,
+    ).toBe(200);
+    expect(await (await send(detail, reader)).json()).toMatchObject({
+      photo: { version: 3, status: "draft", width: 720, alt: "已替换" },
+    });
+    let cursor: string | null = null;
+    const received: string[] = [];
+    do {
+      const page = (await (
+        await send(root + "?limit=1&after=" + (cursor ?? ""), reader)
+      ).json()) as { photos: CommunityPhoto[]; nextCursor: string | null };
+      received.push(...page.photos.map((item) => item.id));
+      cursor = page.nextCursor;
+    } while (cursor && received.length < 20);
+    expect(received).toEqual(
+      (await listPhotos(db)).map((item) => item.id).sort(),
+    );
+    expect((await send(root + "?limit=101")).status).toBe(400);
+    const old = root + "/legacy-photo-001";
+    const previous = (await (await send(old)).json()) as {
+      photo: CommunityPhoto;
+    };
+    const replace = await send(
+      old,
+      admin,
+      "PATCH",
+      payload({ alt: "新版本", status: "published" }),
+      {
+        "If-Match": '"v' + previous.photo.version + '"',
+        "Idempotency-Key": "legacy-replace",
+      },
+    );
+    expect(replace.status).toBe(200);
+    for (const variant of ["full", "thumbs"]) {
+      expect(
+        (await publicPhotoAsset(
+          req("/media/photo-museum/v2/" + variant + "/legacy-photo-001.webp"),
+          env,
+        ))!.status,
+      ).toBe(404);
+    }
+    await handleApiKeys(
+      req("/api/v1/admin/api-keys/" + admin.key.id + "/revoke", "POST", {}),
+      env,
+      ctx,
+      admin.key.id,
+    );
+    expect((await create()).status).toBe(401);
+    expect((await send(url)).status).toBe(401);
+  }, 30000);
+  test("后台上传与外部客户端共用图库，支持双向修改和版本保护", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "cmi-gallery-"));
+    try {
+      const file = join(dir, "camera.jpg");
+      await sharp({
+        create: {
+          width: 1200,
+          height: 800,
+          channels: 3,
+          background: "#1c7764",
+        },
+      })
+        .jpeg()
+        .toFile(file);
+      const origin = "http://localhost:5173";
+      const response = await handleCommunityContentApi(
+        new Request(origin + "/api/v1/admin/photos", {
+          method: "POST",
+          headers: { cookie, origin, "Idempotency-Key": "admin-photo-upload" },
+          body: await prepareFiles(file, { alt: "后台草稿" }),
+        }),
+        env,
+        ctx,
+      );
+      expect(response?.status).toBe(201);
+      const { photo } = (await response!.json()) as { photo: CommunityPhoto };
+      expect(photo.status).toBe("draft");
+      const source = "desktop-test";
+      const issued = await handleApiKeys(
+        req("/api/v1/admin/api-keys", "POST", {
+          name: "本地图库工具",
+          source,
+          scope: { type: "photos" },
+          permissions: ["photos:read", "photos:write", "photos:publish"],
+        }),
+        env,
+        ctx,
+      );
+      const { token } = (await issued.json()) as { token: string };
+      const client = photoClient({
+        origin,
+        source,
+        token,
+        transport: async (url, init) => {
+          const res = await handleCommunityContentApi(
+            new Request(url, init),
+            env,
+            ctx,
+          );
+          if (!res) throw Error("missing photo route");
+          return res;
+        },
+      });
+      const ids = [];
+      for await (const row of client.list()) ids.push(row.id);
+      expect(ids).toContain(photo.id);
+      expect(await client.get(photo.id)).toMatchObject({
+        photo: { alt: photo.alt, version: 1 },
+      });
+      for (const preview of [false, true]) {
+        const image = await client.image(photo.id, preview);
+        const info = await sharp(await image.arrayBuffer()).metadata();
+        expect(info.width).toBe(preview ? 480 : 1200);
+      }
+      const edit = {
+        id: photo.id,
+        version: 1,
+        metadata: { status: "published", alt: "已在外部编辑" },
+      };
+      expect(await client.save(edit)).toMatchObject({
+        photo: { version: 2, status: "published" },
+      });
+      await expect(client.save(edit)).rejects.toThrow("409");
+      const readBack = await api("/photos/" + photo.id);
+      expect(readBack.body.photo).toMatchObject({
+        alt: "已在外部编辑",
+        status: "published",
+      });
+      const upload = {
+        file,
+        key: "desktop-upload",
+        metadata: { alt: "外部上传", status: "published" },
+      };
+      const created = await client.save(upload);
+      expect(await client.save(upload)).toEqual(created);
+      expect(
+        (await api("/photos/" + created.photo.id)).body.photo,
+      ).toMatchObject({ alt: "外部上传", status: "published" });
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  }, 30000);
   test("已撤销管理员的陈旧actor无法在D1事务中写入", async () => {
     const actor = await requireEventAdmin(
       req("/api/v1/admin/series"),

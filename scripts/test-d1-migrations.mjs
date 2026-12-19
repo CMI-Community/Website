@@ -59,6 +59,7 @@ try {
     "event_otp_send_limits",
     "community_series",
     "community_photos",
+    "community_photo_replacements",
     "activity_series_memberships",
     "community_imports",
     "community_write_assertions",

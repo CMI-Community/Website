@@ -1,0 +1,220 @@
+.photo-editor {
+  scroll-margin-top: 1rem;
+  padding-block: 22px;
+  border-top: 1px solid #bdcec2;
+  border-bottom: 1px solid #bdcec2;
+}
+.photo-editor h2 span,
+.photo-entry__heading > span {
+  color: #557466;
+  font:
+    600 14px/1.5 ui-monospace,
+    monospace;
+  margin-left: 6px;
+}
+.photo-controls,
+.photo-entry__heading,
+.photo-entry__meta,
+.photo-library-actions,
+.photo-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.photo-controls,
+.photo-library-actions,
+.photo-entry__meta,
+.photo-progress {
+  flex-wrap: wrap;
+}
+.event-admin .photo-picker {
+  padding: 20px;
+  background: #f4f8f2;
+  border: 1px dashed #80a192;
+  border-radius: 10px;
+  align-items: center;
+  text-align: center;
+  cursor: pointer;
+}
+.event-admin .photo-picker input[type="file"] {
+  max-width: 320px;
+  padding: 8px;
+  font-size: 14px;
+}
+.photo-picker input::file-selector-button {
+  cursor: pointer;
+  background: #215742;
+  color: white;
+  border-radius: 6px;
+  padding: 10px 14px;
+  margin-right: 10px;
+  border: 0;
+  font: inherit;
+}
+.photo-progress {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  justify-content: space-between;
+  background: #fff;
+  padding-block: 12px;
+  border-bottom: 1px solid #d6ded5;
+  margin-bottom: 16px;
+}
+.photo-progress > small {
+  width: 100%;
+}
+.event-admin .photo-progress select {
+  width: auto;
+  padding: 8px;
+}
+.photo-batch {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 390px), 1fr));
+  align-items: start;
+  gap: 24px;
+}
+.photo-entry {
+  scroll-margin-top: 130px;
+  min-width: 0;
+  max-width: 660px;
+  width: 100%;
+  margin-inline: auto;
+  border: 1px solid #d6ded5;
+  border-radius: 12px;
+  background: white;
+  overflow: hidden;
+}
+.photo-entry__heading {
+  padding: 4px 14px;
+}
+.photo-entry__heading strong {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 14px;
+}
+.photo-entry__heading button {
+  border: none;
+  font-size: 14px;
+  padding: 6px;
+}
+.photo-entry__preview {
+  display: grid;
+  place-items: center;
+  background: #edf0ea;
+  height: clamp(190px, 25vw, 310px);
+  color: #536d61;
+  font-size: 14px;
+}
+.photo-entry__preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  min-height: 0;
+}
+.event-admin .photo-entry fieldset {
+  padding: 12px 18px 20px;
+}
+.photo-entry .event-admin__columns {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.event-admin .photo-entry label {
+  margin: 6px 0;
+  font-size: 14px;
+}
+.event-admin .photo-entry input:not([type="checkbox"]),
+.event-admin .photo-entry textarea,
+.event-admin .photo-entry select {
+  font-size: 16px;
+  line-height: 1.5;
+  padding: 8px;
+  min-height: 44px;
+  font-weight: normal;
+}
+.photo-entry textarea {
+  resize: vertical;
+}
+.photo-entry__meta small {
+  flex: 1 1 145px;
+  font-variant-numeric: tabular-nums;
+}
+.event-admin .photo-entry .photo-replace {
+  cursor: pointer;
+  text-decoration: underline;
+  margin-left: auto;
+  line-height: 36px;
+}
+.photo-replace:focus-within {
+  outline: 2px solid #215742;
+}
+.event-admin .photo-replace input[type="file"] {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+}
+.photo-entry fieldset > button {
+  width: 100%;
+  margin-top: 14px;
+}
+.photo-library-actions {
+  justify-content: space-between;
+  margin-top: 12px;
+}
+.event-admin .photo-library-actions label {
+  flex-direction: row;
+  margin: 0;
+  font-size: 14px;
+  cursor: pointer;
+}
+.photo-return {
+  position: sticky;
+  top: 10px;
+  z-index: 2;
+  width: fit-content;
+  margin: 14px 0 0 auto;
+}
+.photo-return button {
+  box-shadow: 0 2px 9px #234c3820;
+  background: #f2f9f4;
+}
+@media (max-width: 640px) {
+  .photo-batch {
+    gap: 16px;
+  }
+  .photo-editor .photo-controls {
+    gap: 6px;
+  }
+  .photo-editor .photo-controls > *,
+  .photo-progress {
+    font-size: 14px;
+  }
+  .photo-editor .photo-controls button {
+    padding-inline: 11px;
+  }
+  .event-admin .photo-entry fieldset {
+    padding-inline: 12px;
+  }
+  .photo-entry .event-admin__columns {
+    gap: 8px;
+  }
+  .photo-entry__meta small {
+    font-size: 12px;
+  }
+  .event-admin .photo-picker {
+    padding: 12px;
+  }
+  .photo-library-actions button {
+    width: 100%;
+    font-size: 14px;
+    padding: 8px;
+  }
+}
+@media (max-height: 560px) {
+  .photo-progress {
+    position: static;
+  }
+}

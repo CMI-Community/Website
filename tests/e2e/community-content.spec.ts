@@ -94,10 +94,9 @@ test("administrator publishes a series and related photos, browses the gallery a
 
     await page.goto("/admin/photos");
     await page.getByRole("button", { name: "上传新照片 ＋" }).click();
-    const uploadedPhoto = page.waitForResponse(response => new URL(response.url()).pathname === "/api/v1/admin/media" && response.request().method() === "POST");
     await page.getByLabel("选择照片 *", { exact: true }).setInputFiles({ name: "synthetic-tall-photo.png", mimeType: "image/png", buffer: image });
-    expect((await uploadedPhoto).status()).toBe(201);
-    await expect(page.getByRole("status")).toContainText("照片上传完成");
+    await expect(page.locator(".photo-entry__preview img")).toHaveAttribute("src", /^blob:/);
+    await expect(page.getByRole("status")).toContainText("待保存 1 张");
     await page.getByLabel("照片说明 *", { exact: true }).fill(caption);
     await page.getByLabel("关联活动", { exact: true }).selectOption(event!.id);
     await expect(page.getByLabel("所属栏目", { exact: true })).toHaveValue(series!.id);
@@ -544,4 +543,80 @@ test("blog supports bylines, long rich-text paste, related content, revisions an
     }
     await visitor.close();
   }
+});
+test("photo batch limit, independent captions, local previews and failed-only retry", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.setTimeout(180_000);
+  await signIn(context);
+  await page.goto("/admin/photos");
+  await page.getByRole("button", { name: "上传新照片 ＋" }).click();
+  const picker = page.getByLabel("选择照片 *", { exact: true });
+  const files = Array.from({ length: 51 }, (_, i) => ({
+    name: "photo-" + (i + 1) + ".png",
+    mimeType: "image/png",
+    buffer: i === 0 ? image : logo,
+  }));
+  await picker.setInputFiles(files);
+  await expect(page.getByRole("alert")).toContainText("最多 50 张");
+  const cards = page.locator(".photo-entry");
+  await expect(cards).toHaveCount(0);
+  await picker.setInputFiles(files.slice(0, 50));
+  await expect(cards).toHaveCount(50);
+  await cards.first().getByLabel("照片说明 *").fill("草地上的圆桌");
+  await cards.last().getByLabel("照片说明 *").fill("厨房的灯");
+  await expect(page.locator(".photo-entry__preview img")).toHaveCount(50, {
+    timeout: 45000,
+  });
+  await expect(page.getByRole("status")).toContainText("待保存 50 张", {
+    timeout: 45000,
+  });
+  await expect(cards.nth(1).getByLabel("照片说明 *")).toHaveValue("");
+  await expect(cards.first().getByLabel("照片说明 *")).toHaveValue(
+    "草地上的圆桌",
+  );
+  await expect(cards.last().getByLabel("照片说明 *")).toHaveValue("厨房的灯");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page.locator(".photo-progress").scrollIntoViewIfNeeded();
+  await testInfo.attach("photo-batch", {
+    body: await page.screenshot(),
+    contentType: "image/png",
+  });
+  await page.getByRole("button", { name: "清空编辑区" }).click({ trial: true });
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "清空编辑区" }).click();
+  await page.getByRole("button", { name: "上传新照片 ＋" }).click();
+  await picker.setInputFiles(files.slice(0, 2));
+  await expect(page.getByRole("status")).toContainText("待保存 2 张");
+  const caption = "合成批量测试 " + randomUUID().slice(0, 8);
+  await cards
+    .first()
+    .getByLabel("照片说明 *")
+    .fill(caption + " A");
+  await cards
+    .last()
+    .getByLabel("照片说明 *")
+    .fill(caption + " B");
+  let attempts = 0;
+  await page.route("**/api/v1/admin/photos", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    if (++attempts === 1)
+      return route.fulfill({
+        status: 503,
+        json: { error: { message: "合成临时故障" } },
+      });
+    return route.continue();
+  });
+  await page.getByRole("button", { name: "批量保存 2 张" }).click();
+  await expect(page.getByRole("status")).toContainText("1 张未保存");
+  await page.getByRole("button", { name: "批量保存 1 张" }).click();
+  await expect(page.getByRole("status")).toHaveText("照片已保存 1 张。");
+  expect(attempts).toBe(3);
+  await page.getByLabel("查找照片", { exact: true }).fill(caption);
+  await expect(page.locator(".content-grid--photos article")).toHaveCount(2);
 });

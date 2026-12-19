@@ -16,6 +16,7 @@
     "app/modules/activities/event-*.ts",
     "app/modules/activities/admin-client.ts",
     "app/modules/community-content/content-schema.ts",
+    "app/modules/community-content/photo-processing.ts",
     "app/modules/community-content/*.server.ts",
     "app/modules/blog/*.ts",
     "scripts/**/*.mjs",

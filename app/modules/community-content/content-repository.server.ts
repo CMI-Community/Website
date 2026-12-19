@@ -9,7 +9,7 @@ import type {
 } from "./content-schema";
 
 export const SERIES_SELECT = `SELECT id,slug,name,description,logo_media_id AS logoMediaId,status,sort_order AS sortOrder,version,created_at AS createdAt,updated_at AS updatedAt FROM community_series`;
-export const PHOTO_SELECT = `SELECT p.id,p.alt,p.media_id AS mediaId,p.legacy_full_path AS legacyFullPath,p.legacy_thumbnail_path AS legacyThumbnailPath,p.width,p.height,p.status,p.series_id AS seriesId,p.event_id AS eventId,p.sort_order AS sortOrder,p.version,p.created_at AS createdAt,p.updated_at AS updatedAt FROM community_photos p`;
+export const PHOTO_SELECT = `SELECT p.id,p.alt,p.media_id AS mediaId,p.thumbnail_media_id AS thumbnailMediaId,p.legacy_full_path AS legacyFullPath,p.legacy_thumbnail_path AS legacyThumbnailPath,p.width,p.height,p.status,p.series_id AS seriesId,p.event_id AS eventId,p.sort_order AS sortOrder,p.version,p.created_at AS createdAt,p.updated_at AS updatedAt FROM community_photos p`;
 const PUBLIC_PHOTO = `p.status='published' AND (p.event_id IS NULL OR EXISTS(SELECT 1 FROM content_entries c WHERE c.id=p.event_id AND c.status='published')) AND (p.media_id IS NULL OR EXISTS(SELECT 1 FROM media_assets a JOIN event_media m ON m.media_id=a.id WHERE a.id=p.media_id AND a.status='ready' AND m.storage='private' AND m.verified_at IS NOT NULL))`;
 type SeriesRow = Omit<CommunitySeries, "logoUrl">;
 type PhotoRow = Omit<CommunityPhoto, "url" | "thumbnailUrl">;
@@ -19,10 +19,10 @@ const seriesRecord = (row: SeriesRow): CommunitySeries => ({
     ? `/media/community/series/${encodeURIComponent(row.id)}/logo`
     : null,
 });
-const photoRecord = (row: PhotoRow): CommunityPhoto => ({
+export const photoRecord = (row: PhotoRow): CommunityPhoto => ({
   ...row,
   url: `/media/community/photos/${encodeURIComponent(row.id)}`,
-  thumbnailUrl: row.legacyThumbnailPath
+  thumbnailUrl: row.legacyThumbnailPath || row.thumbnailMediaId
     ? `/media/community/photos/${encodeURIComponent(row.id)}?thumbnail=1`
     : `/media/community/photos/${encodeURIComponent(row.id)}`,
 });

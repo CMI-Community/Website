@@ -1,0 +1,234 @@
+openapi: 3.0.3
+info:
+  title: CMI 照片管理
+  version: 1.0.0
+  description: |
+    每个工具单独签发密钥。读取包含未公开照片。将服务器地址设为已部署此版本的站点。
+    每次写入一张。使用配套客户端或自行在本地处理 30 MiB 以内的原图。
+servers:
+  - url: /
+security:
+  - photoKey: []
+paths:
+  /api/v1/integrations/{source}/photos:
+    parameters:
+      - $ref: '#/components/parameters/Source'
+    get:
+      operationId: listPhotos
+      summary: 分页读取全部照片，需 photos:read
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+        - name: after
+          in: query
+          description: 上一页的 nextCursor，第一页省略
+          schema: { type: string, maxLength: 160 }
+      responses:
+        '200':
+          description: 按照片 ID 升序，nextCursor 为 null 表示末页
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [photos, nextCursor]
+                properties:
+                  photos:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Photo'
+                  nextCursor: { type: string, nullable: true }
+        default:
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: createPhoto
+      summary: 上传照片，需 photos:write，直接发布另需 photos:publish
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: 同一上传重试请原样复用，保留 7 天
+          schema:
+            $ref: '#/components/schemas/UploadKey'
+      requestBody:
+        required: true
+        description: metadata 必填 alt，默认保存为草稿
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Upload'
+      responses:
+        '201':
+          $ref: '#/components/responses/PhotoResult'
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/integrations/{source}/photos/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Source'
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: getPhoto
+      summary: 获取详情及版本，需 photos:read
+      responses:
+        '200':
+          $ref: '#/components/responses/PhotoResult'
+        default:
+          $ref: '#/components/responses/Error'
+    patch:
+      operationId: updatePhoto
+      summary: 修改资料或替换图片，需 photos:read 和 photos:write
+      description: 更新公开内容另需 photos:publish，撤下公开照片另需 photos:unpublish。
+      parameters:
+        - name: If-Match
+          in: header
+          required: true
+          description: 上次读取的 ETag，保留双引号
+          schema: { type: string, example: '"v1"' }
+        - name: Idempotency-Key
+          in: header
+          description: 使用 multipart 换图时必填，纯 JSON 修改无需此项
+          schema:
+            $ref: '#/components/schemas/UploadKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Metadata'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Upload'
+      responses:
+        '200':
+          $ref: '#/components/responses/PhotoResult'
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/integrations/{source}/photos/{id}/image:
+    parameters:
+      - $ref: '#/components/parameters/Source'
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: downloadPhoto
+      summary: 获取图库主图，需 photos:read
+      responses:
+        '200':
+          $ref: '#/components/responses/Image'
+        default:
+          $ref: '#/components/responses/Error'
+    head:
+      operationId: checkPhoto
+      summary: 获取主图响应头，需 photos:read
+      responses:
+        '200': { description: 主图可访问 }
+        default: { description: 访问失败 }
+  /api/v1/integrations/{source}/photos/{id}/preview:
+    parameters:
+      - $ref: '#/components/parameters/Source'
+      - $ref: '#/components/parameters/Id'
+    get:
+      operationId: downloadPhotoPreview
+      summary: 获取缩略图，无缩略图的旧照片返回主图，需 photos:read
+      responses:
+        '200':
+          $ref: '#/components/responses/Image'
+        default:
+          $ref: '#/components/responses/Error'
+    head:
+      operationId: checkPhotoPreview
+      summary: 获取缩略图响应头，需 photos:read
+      responses:
+        '200': { description: 缩略图可访问 }
+        default: { description: 访问失败 }
+components:
+  securitySchemes:
+    photoKey: { type: http, scheme: bearer }
+  parameters:
+    Source:
+      name: source
+      in: path
+      required: true
+      description: 签发图库密钥时设置的来源
+      schema: { type: string, pattern: '^[a-z0-9][a-z0-9-]{1,63}$' }
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, pattern: '^[a-zA-Z0-9_-]{1,160}$' }
+  schemas:
+    UploadKey: { type: string, pattern: '^[A-Za-z0-9_-]{8,128}$' }
+    Metadata:
+      type: object
+      properties:
+        alt: { type: string, minLength: 1, maxLength: 300 }
+        status: { type: string, enum: [draft, published, unpublished] }
+        seriesId: { type: string, minLength: 1, maxLength: 160, nullable: true }
+        eventId: { type: string, minLength: 1, maxLength: 160, nullable: true }
+        sortOrder: { type: integer, minimum: 0, maximum: 1000000 }
+    Upload:
+      type: object
+      required: [file, thumbnail, metadata]
+      additionalProperties: false
+      properties:
+        file:
+          type: string
+          format: binary
+          description: JPEG、PNG 或 WebP 主图，最多 1000000 字节，最长边 16000 像素，最多 4000 万像素
+        thumbnail:
+          type: string
+          format: binary
+          description: 同比例 JPEG、PNG 或 WebP 缩略图，最多 200000 字节，最长边 480 像素
+        metadata:
+          type: string
+          description: 将 Metadata 对象序列化为 JSON 文本字段
+          example: '{"alt":"草坪上的圆桌","status":"draft"}'
+    Photo:
+      allOf:
+        - $ref: '#/components/schemas/Metadata'
+        - type: object
+          required: [id, alt, width, height, seriesId, eventId, sortOrder, status, version, createdAt, updatedAt, url, thumbnailUrl]
+          properties:
+            id: { type: string }
+            width: { type: integer }
+            height: { type: integer }
+            version: { type: integer, minimum: 1 }
+            createdAt: { type: string }
+            updatedAt: { type: string }
+            url: { type: string, description: 需带授权头的主图相对地址 }
+            thumbnailUrl: { type: string, description: 需带授权头的缩略图相对地址 }
+  responses:
+    PhotoResult:
+      description: 照片及版本
+      headers:
+        ETag:
+          schema: { type: string, example: '"v1"' }
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [photo]
+            properties:
+              photo:
+                $ref: '#/components/schemas/Photo'
+    Image:
+      description: 照片二进制内容
+      content:
+        image/jpeg:
+          schema: { type: string, format: binary }
+        image/png:
+          schema: { type: string, format: binary }
+        image/webp:
+          schema: { type: string, format: binary }
+    Error:
+      description: 检查权限、请求内容和版本，409 时先读取最新记录再决定是否重试
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error:
+                type: object
+                required: [code, message]
+                properties:
+                  code: { type: string }
+                  message: { type: string }
