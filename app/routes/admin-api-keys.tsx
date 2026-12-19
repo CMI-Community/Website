@@ -37,6 +37,12 @@ const permissions = [
   ["events:unpublish", "下架活动"],
   ["media:write", "上传海报"],
 ] as const;
+const photoPermissions = [
+  ["photos:read", "读取整个照片库（含历史、草稿和已下架照片）"],
+  ["photos:write", "上传、替换照片和编辑资料"],
+  ["photos:publish", "发布照片及修改已公开照片"],
+  ["photos:unpublish", "下架或撤回已发布照片"],
+] as const;
 export default function AdminApiKeys({ loaderData }: Route.ComponentProps) {
   const [keys, setKeys] = useState<ApiKey[]>([]);
   const [loading, setLoading] = useState(true);
@@ -46,6 +52,7 @@ export default function AdminApiKeys({ loaderData }: Route.ComponentProps) {
   const [source, setSource] = useState("activity-center");
   const [days, setDays] = useState(7);
   const [selected, setSelected] = useState(["events:write", "media:write"]);
+  const [gallery, setGallery] = useState(false);
   const [scopeType, setScopeType] = useState("source");
   const [eventIds, setEventIds] = useState("");
   const [token, setToken] = useState("");
@@ -100,8 +107,9 @@ export default function AdminApiKeys({ loaderData }: Route.ComponentProps) {
             source,
             expiresInDays: days,
             permissions: selected,
-            scope:
-              scopeType === "source"
+            scope: gallery
+              ? { type: "photos" }
+              : scopeType === "source"
                 ? { type: "source" }
                 : {
                     type: "events",
@@ -140,10 +148,41 @@ export default function AdminApiKeys({ loaderData }: Route.ComponentProps) {
   }
   return (
     <AdminShell title="API 授权" environment={loaderData.environment}>
-      <p>给活动中心或 Agent 签发独立密钥，并限定它能操作的活动。</p>
+      <p>为外部工具签发独立密钥。照片和活动分开授权。</p>
       <form className="event-admin__form" onSubmit={issue}>
         <fieldset disabled={busy}>
           <legend>签发密钥</legend>
+          <label>
+            接入对象
+            <select
+              value={gallery ? "photos" : "events"}
+              onChange={(e) => {
+                const photos = e.target.value === "photos";
+                setGallery(photos);
+                setSelected(
+                  photos ? ["photos:read"] : ["events:write", "media:write"],
+                );
+                setSource(photos ? "photo-editor" : "activity-center");
+                setScopeType("source");
+                setToken("");
+                setMessage("");
+                setError("");
+              }}
+            >
+              <option value="events">活动中心</option>
+              <option value="photos">照片管理</option>
+            </select>
+          </label>
+          {gallery && (
+            <p className="event-admin__notice">
+              照片权限适用于整个图库，包含非公开照片。请只授权可信的桌面工具或服务端。
+              <br />
+              接口地址{" "}
+              <code style={{ overflowWrap: "anywhere" }}>
+                /api/v1/integrations/{source}/photos
+              </code>
+            </p>
+          )}
           <div className="event-admin__columns">
             <label>
               名称 *
@@ -152,7 +191,7 @@ export default function AdminApiKeys({ loaderData }: Route.ComponentProps) {
                 maxLength={80}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="如：活动中心同步"
+                placeholder={gallery ? "如：照片编辑器" : "如：活动中心同步"}
               />
             </label>
             <label>
@@ -160,7 +199,8 @@ export default function AdminApiKeys({ loaderData }: Route.ComponentProps) {
               <input
                 required
                 pattern="[a-z0-9][a-z0-9-]*"
-                maxLength={80}
+                maxLength={64}
+                minLength={2}
                 value={source}
                 onChange={(e) => setSource(e.target.value)}
               />
@@ -180,49 +220,69 @@ export default function AdminApiKeys({ loaderData }: Route.ComponentProps) {
           </label>
           <fieldset className="event-admin__permissions">
             <legend>允许的操作</legend>
-            {permissions.map(([value, label]) => (
-              <label key={value}>
-                <input
-                  type="checkbox"
-                  checked={selected.includes(value)}
-                  onChange={(e) =>
-                    setSelected((old) =>
-                      e.target.checked
-                        ? [...old, value]
-                        : old.filter((item) => item !== value),
-                    )
-                  }
-                />
-                {label}
-              </label>
-            ))}
+            {(gallery ? photoPermissions : permissions).map(
+              ([value, label]) => (
+                <label key={value}>
+                  <input
+                    type="checkbox"
+                    disabled={
+                      gallery &&
+                      ["photos:publish", "photos:unpublish"].includes(value) &&
+                      !selected.includes("photos:write")
+                    }
+                    checked={selected.includes(value)}
+                    onChange={(e) =>
+                      setSelected((old) =>
+                        e.target.checked
+                          ? [...old, value]
+                          : old.filter(
+                              (item) =>
+                                item !== value &&
+                                (value !== "photos:write" ||
+                                  item === "photos:read"),
+                            ),
+                      )
+                    }
+                  />
+                  {label}
+                </label>
+              ),
+            )}
           </fieldset>
-          <label>
-            活动范围
-            <select
-              value={scopeType}
-              onChange={(e) => setScopeType(e.target.value)}
-            >
-              <option value="source">此来源的活动（可新增）</option>
-              <option value="events">指定活动 ID（不能新增）</option>
-            </select>
-          </label>
-          {scopeType === "events" && (
-            <label>
-              允许的活动 ID *
-              <textarea
-                required
-                rows={3}
-                value={eventIds}
-                onChange={(e) => setEventIds(e.target.value)}
-                placeholder="每行一个活动 ID"
-              />
-            </label>
+          {gallery ? (
+            <p className="event-admin__note">
+              默认只读。只上传新照片可单选写入。编辑已有照片需同时具备读取与写入权限。发布或下架需额外勾选对应权限。
+            </p>
+          ) : (
+            <>
+              <label>
+                活动范围
+                <select
+                  value={scopeType}
+                  onChange={(e) => setScopeType(e.target.value)}
+                >
+                  <option value="source">此来源的活动（可新增）</option>
+                  <option value="events">指定活动 ID（不能新增）</option>
+                </select>
+              </label>
+              {scopeType === "events" && (
+                <label>
+                  允许的活动 ID *
+                  <textarea
+                    required
+                    rows={3}
+                    value={eventIds}
+                    onChange={(e) => setEventIds(e.target.value)}
+                    placeholder="每行一个活动 ID"
+                  />
+                </label>
+              )}
+              <p className="event-admin__note">
+                默认仅能编辑草稿、上传海报，7
+                天后过期。发布权限允许直接公开活动；只有草稿权限不能修改已发布内容。
+              </p>
+            </>
           )}
-          <p className="event-admin__note">
-            默认仅能编辑草稿、上传海报，7
-            天后过期。发布权限允许直接公开活动；只有草稿权限不能修改已发布内容。
-          </p>
           <button
             className="event-admin__primary"
             disabled={busy || !selected.length}
@@ -294,15 +354,18 @@ export default function AdminApiKeys({ loaderData }: Route.ComponentProps) {
                   {key.permissions
                     .map(
                       (value) =>
-                        permissions.find((item) => item[0] === value)?.[1] ??
-                        value,
+                        [...permissions, ...photoPermissions].find(
+                          (item) => item[0] === value,
+                        )?.[1] ?? value,
                     )
                     .join("、")}
                 </p>
                 <p>
-                  {key.scope.type === "source"
-                    ? "范围：此来源的活动"
-                    : `范围：${key.scope.eventIds?.join("、") ?? ""}`}
+                  {key.scope.type === "photos"
+                    ? "范围：整个照片库"
+                    : key.scope.type === "source"
+                      ? "范围：此来源的活动"
+                      : `范围：${key.scope.eventIds?.join("、") ?? ""}`}
                 </p>
               </div>
               {!key.revokedAt && (

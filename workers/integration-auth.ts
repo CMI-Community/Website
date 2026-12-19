@@ -9,13 +9,22 @@ export const EVENT_PERMISSIONS = [
   "events:unpublish",
   "media:write",
 ] as const;
+export const PHOTO_PERMISSIONS = [
+  "photos:read",
+  "photos:write",
+  "photos:publish",
+  "photos:unpublish",
+] as const;
 export type EventPermission = (typeof EVENT_PERMISSIONS)[number];
+type Permission = EventPermission | (typeof PHOTO_PERMISSIONS)[number];
 export type KeyScope =
-  { type: "source" } | { type: "events"; eventIds: string[] };
+  | { type: "photos" }
+  | { type: "source" }
+  | { type: "events"; eventIds: string[] };
 export interface IntegrationKey {
   id: string;
   source: string;
-  permissions: EventPermission[];
+  permissions: Permission[];
   scope: KeyScope;
   userId: string;
   epoch: string;
@@ -37,13 +46,14 @@ const keyInput = z
     name: z.string().trim().min(1).max(80),
     source: z.string().regex(/^[a-z0-9][a-z0-9-]{1,63}$/),
     permissions: z
-      .array(z.enum(EVENT_PERMISSIONS))
+      .array(z.enum([...EVENT_PERMISSIONS, ...PHOTO_PERMISSIONS]))
       .min(1)
       .max(5)
       .default(["events:write", "media:write"]),
     scope: z
       .discriminatedUnion("type", [
         z.object({ type: z.literal("source") }).strict(),
+        z.object({ type: z.literal("photos") }).strict(),
         z
           .object({
             type: z.literal("events"),
@@ -185,7 +195,7 @@ export async function authenticateIntegration(
 
 export function requirePermission(
   key: IntegrationKey,
-  permission: EventPermission,
+  permission: Permission,
 ): void {
   if (!key.permissions.includes(permission))
     throw new HttpError(403, "PERMISSION_DENIED", "此密钥没有所需权限。");
@@ -263,6 +273,25 @@ export function parseKeyInput(raw: unknown) {
       400,
       "VALIDATION_ERROR",
       "请检查授权名称、来源、权限、范围和有效期。",
+    );
+  const { permissions, scope } = parsed.data;
+  if (
+    permissions.some(
+      (p) => p.startsWith("photos:") !== (scope.type === "photos"),
+    )
+  )
+    throw new HttpError(400, "INVALID_SCOPE", "图库与活动权限需分开签发。");
+  if (
+    scope.type === "photos" &&
+    permissions.some(
+      (p) => p === "photos:publish" || p === "photos:unpublish",
+    ) &&
+    !permissions.includes("photos:write")
+  )
+    throw new HttpError(
+      400,
+      "INVALID_SCOPE",
+      "发布或下架照片需要同时勾选写入。",
     );
   return parsed.data;
 }

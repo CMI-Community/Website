@@ -19,9 +19,7 @@ export async function uploadContentImage(file: File) {
 }
 
 export function adminPhotoPreview(photo: CommunityPhoto, full = false): string {
-  return photo.mediaId
-    ? `/api/v1/admin/media/${encodeURIComponent(photo.mediaId)}`
-    : `/api/v1/admin/photos/${encodeURIComponent(photo.id)}/${full ? "image" : "preview"}`;
+  return `/api/v1/admin/photos/${encodeURIComponent(photo.id)}/${full ? "image" : "preview"}?v=${photo.version}`;
 }
 
 export function matchesContentQuery(query: string, values: unknown[]): boolean {

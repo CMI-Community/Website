@@ -1,11 +1,21 @@
 import { z } from "zod";
 import {
   adminWriteGuard,
+  integrationWriteGuard,
+  requirePermission,
   type EventAdmin,
 } from "../../../workers/integration-auth";
 import { HttpError } from "../../../workers/lib/http";
 import { sanitizePhotoCatalog } from "../photo-museum/photo-catalog";
-import { getPhoto, getSeries } from "./content-repository.server";
+import { PHOTO_BYTES } from "./photo-processing";
+import {
+  commitPhotoFiles,
+  photoFileStatements,
+  replayPhoto,
+  type PhotoActor,
+  type PhotoUpload,
+} from "./photo-upload.server";
+import { photoRecord, getPhoto, getSeries } from "./content-repository.server";
 import { photoInputSchema, seriesInputSchema } from "./content-schema";
 
 export function parseContent<T extends z.ZodType>(
@@ -33,12 +43,13 @@ function parsePatch<T extends z.ZodObject>(
 }
 export async function guardedContentBatch(
   db: D1Database,
-  actor: EventAdmin,
+  actor: PhotoActor,
   statements: D1PreparedStatement[],
   condition = "1",
   bindings: unknown[] = [],
 ) {
-  const guard = adminWriteGuard(actor);
+  const guard =
+    "id" in actor ? integrationWriteGuard(actor) : adminWriteGuard(actor);
   const assertion = crypto.randomUUID();
   try {
     return await db.batch([
@@ -60,7 +71,7 @@ export async function guardedContentBatch(
     if (!active)
       throw new HttpError(
         403,
-        "ADMIN_SESSION_CHANGED",
+        "id" in actor ? "AUTHORIZATION_CHANGED" : "ADMIN_SESSION_CHANGED",
         "管理会话已失效，请重新登录。",
       );
     if (String(error).includes("UNIQUE"))
@@ -114,13 +125,14 @@ async function assertReferences(
 export async function verifiedMedia(db: D1Database, id: string) {
   const row = await db
     .prepare(
-      "SELECT m.width,m.height,a.object_key AS objectKey,a.mime_type AS mimeType FROM event_media m JOIN media_assets a ON a.id=m.media_id WHERE m.media_id=? AND a.status='ready' AND m.storage='private' AND m.verified_at IS NOT NULL",
+      "SELECT m.width,m.height,a.byte_size AS byteSize,a.object_key AS objectKey,a.mime_type AS mimeType FROM event_media m JOIN media_assets a ON a.id=m.media_id WHERE m.media_id=? AND a.status='ready' AND m.storage='private' AND m.verified_at IS NOT NULL",
     )
     .bind(id)
     .first<{
       width: number;
       height: number;
       objectKey: string;
+      byteSize: number;
       mimeType: string;
     }>();
   if (!row) throw new HttpError(422, "MEDIA_NOT_READY", "请先上传有效图片。");
@@ -206,19 +218,31 @@ export async function saveSeries(
 }
 export async function savePhoto(
   db: D1Database,
-  actor: EventAdmin,
+  actor: PhotoActor,
   raw: unknown,
   id?: string,
   version?: number,
+  upload?: PhotoUpload,
 ) {
+  const machine = "id" in actor ? actor : null;
+  if (machine) {
+    if (machine.scope.type !== "photos")
+      throw new HttpError(403, "SCOPE_FORBIDDEN", "需要图库密钥。");
+    requirePermission(machine, "photos:write");
+    if (id) requirePermission(machine, "photos:read");
+    if (!id && !upload)
+      throw new HttpError(415, "UPLOAD_REQUIRED", "请提交照片文件和缩略图。");
+  }
+  if (upload) {
+    const saved = await replayPhoto(db, upload);
+    if (saved) return saved;
+  }
   const existing = id ? await getPhoto(db, id) : null;
   if (id && !existing)
     throw new HttpError(404, "PHOTO_NOT_FOUND", "照片不存在。");
-  const patch = existing
-    ? parsePatch(photoInputSchema.omit({ mediaId: true }).partial(), raw)
-    : null;
   if (existing && version !== existing.version)
     throw new HttpError(409, "VERSION_CONFLICT", "照片已更新，请刷新后重试。");
+  const fields = photoInputSchema.omit({ mediaId: true });
   const input = existing
     ? {
         alt: existing.alt,
@@ -226,66 +250,124 @@ export async function savePhoto(
         seriesId: existing.seriesId,
         eventId: existing.eventId,
         sortOrder: existing.sortOrder,
-        ...patch,
+        ...parsePatch(fields.partial(), raw),
       }
-    : parseContent(photoInputSchema, raw);
+    : upload
+      ? parseContent(fields, raw)
+      : parseContent(photoInputSchema, raw);
+  if (machine) {
+    if (input.status === "published")
+      requirePermission(machine, "photos:publish");
+    if (existing?.status === "published" && input.status !== "published")
+      requirePermission(machine, "photos:unpublish");
+  }
   await assertReferences(db, input.seriesId, input.eventId);
-  const mediaId = existing
-    ? existing.mediaId
-    : (input as z.infer<typeof photoInputSchema>).mediaId;
-  const media = mediaId ? await verifiedMedia(db, mediaId) : null;
-  const key = existing?.id ?? crypto.randomUUID(),
-    now = new Date().toISOString();
-  const statement = existing
-    ? db
+  const mediaId =
+    upload?.full.id ??
+    (existing
+      ? existing.mediaId
+      : (input as z.infer<typeof photoInputSchema>).mediaId);
+  // The original admin JSON contract can reuse already verified, small media only.
+  const linked =
+    !existing && !upload && mediaId ? await verifiedMedia(db, mediaId) : null;
+  if (linked && linked.byteSize > PHOTO_BYTES)
+    throw new HttpError(413, "PHOTO_TOO_LARGE", "请先将图片压缩至 1 MB 以内。");
+  const now = new Date().toISOString();
+  const key = existing?.id ?? crypto.randomUUID();
+  const dimensions = upload?.full ?? existing ?? linked!;
+  const photo = photoRecord({
+    id: key,
+    mediaId,
+    thumbnailMediaId: upload?.thumb.id ?? existing?.thumbnailMediaId ?? null,
+    legacyFullPath: upload ? null : (existing?.legacyFullPath ?? null),
+    legacyThumbnailPath: upload
+      ? null
+      : (existing?.legacyThumbnailPath ?? null),
+    width: dimensions.width,
+    height: dimensions.height,
+    alt: input.alt,
+    status: input.status,
+    seriesId: input.seriesId,
+    eventId: input.eventId,
+    sortOrder: input.sortOrder,
+    version: (existing?.version ?? 0) + 1,
+    createdAt: existing?.createdAt ?? now,
+    updatedAt: now,
+  });
+  const statements = upload
+    ? photoFileStatements(db, upload, actor.userId, photo)
+    : [];
+  if (existing && upload) {
+    statements.push(
+      db
         .prepare(
-          "UPDATE community_photos SET alt=?,status=?,series_id=?,event_id=?,sort_order=?,version=version+1,updated_at=? WHERE id=?",
+          `INSERT INTO community_photo_replacements(photo_id,version,media_id,thumbnail_media_id,legacy_full_path,legacy_thumbnail_path,replaced_at)
+      SELECT id,version,media_id,thumbnail_media_id,legacy_full_path,legacy_thumbnail_path,? FROM community_photos WHERE id=?`,
         )
-        .bind(
-          input.alt,
-          input.status,
-          input.seriesId,
-          input.eventId,
-          input.sortOrder,
-          now,
-          key,
-        )
-    : db
-        .prepare(
-          "INSERT INTO community_photos(id,alt,media_id,width,height,status,series_id,event_id,sort_order,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
-        )
-        .bind(
-          key,
-          input.alt,
-          mediaId,
-          media!.width,
-          media!.height,
-          input.status,
-          input.seriesId,
-          input.eventId,
-          input.sortOrder,
-          now,
-          now,
-        );
-  await guardedContentBatch(
-    db,
-    actor,
-    [
-      statement,
-      audit(
-        db,
-        actor,
-        existing ? "photo.updated" : "photo.created",
-        "community_photo",
-        key,
-      ),
-    ],
+        .bind(now, key),
+    );
+  }
+  const values = [
+    photo.alt,
+    photo.status,
+    photo.seriesId,
+    photo.eventId,
+    photo.sortOrder,
+    photo.mediaId,
+    photo.thumbnailMediaId,
+    photo.legacyFullPath,
+    photo.legacyThumbnailPath,
+    photo.width,
+    photo.height,
+    now,
+    key,
+  ];
+  statements.push(
     existing
-      ? "EXISTS(SELECT 1 FROM community_photos WHERE id=? AND version=?)"
-      : "1",
-    existing ? [key, version] : [],
+      ? db
+          .prepare(
+            `UPDATE community_photos SET alt=?,status=?,series_id=?,event_id=?,sort_order=?,
+      media_id=?,thumbnail_media_id=?,legacy_full_path=?,legacy_thumbnail_path=?,width=?,height=?,updated_at=?,version=version+1 WHERE id=?`,
+          )
+          .bind(...values)
+      : db
+          .prepare(
+            `INSERT INTO community_photos(alt,status,series_id,event_id,sort_order,media_id,thumbnail_media_id,
+      legacy_full_path,legacy_thumbnail_path,width,height,updated_at,id,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+          )
+          .bind(...values, now),
+    db
+      .prepare(
+        "INSERT INTO audit_logs(id,actor_user_id,action,resource_type,resource_id,metadata_json) VALUES(?,?,?,'community_photo',?,?)",
+      )
+      .bind(
+        crypto.randomUUID(),
+        actor.userId,
+        existing ? "photo.updated" : "photo.created",
+        key,
+        JSON.stringify({
+          keyId: machine?.id,
+          source: machine?.source,
+          version: photo.version,
+          status: photo.status,
+          mediaId,
+          thumbnailMediaId: photo.thumbnailMediaId,
+        }),
+      ),
   );
-  return (await getPhoto(db, key))!;
+  const commit = async () => {
+    await guardedContentBatch(
+      db,
+      actor,
+      statements,
+      existing
+        ? "EXISTS(SELECT 1 FROM community_photos WHERE id=? AND version=?)"
+        : "1",
+      existing ? [key, version] : [],
+    );
+    return photo;
+  };
+  return upload ? commitPhotoFiles(db, upload, commit) : commit();
 }
 export async function importLegacyPhotos(
   env: Pick<CloudflareEnv, "DB" | "MEDIA">,

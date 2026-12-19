@@ -20,7 +20,7 @@ function invalidImage(): never {
   throw new HttpError(
     422,
     "INVALID_IMAGE",
-    "海报必须是完整的 JPG、PNG 或 WebP 图片。",
+    "请上传完整的 JPG、PNG 或 WebP 图片。",
   );
 }
 
