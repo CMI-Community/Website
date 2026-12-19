@@ -2,7 +2,7 @@
 
 - 状态：Proposed
 - 日期：2026-12-19
-- 关联工作：[原照片管理 #54](https://github.com/CMI-Community/Website/issues/54)，本地扩展候选
+- 关联工作：[原照片管理 #54](https://github.com/CMI-Community/Website/issues/54)、[批量处理与图库接口 #71](https://github.com/CMI-Community/Website/issues/71)
 - Extends：[ADR 0010](./0010-managed-events-and-scoped-integrations.md)、[ADR 0012](./0012-community-series-and-photo-management.md)
 
 ## 上下文

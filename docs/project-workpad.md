@@ -1,14 +1,15 @@
 # CMI 官网 Project Workpad
 
-Last updated: 2026-12-19 14:42 Asia/Bangkok
+Last updated: 2026-12-19 15:29 Asia/Bangkok
 
 这是本项目唯一动态工作台。它只保存可操作的当前状态和链接，不复制 Issue、PR、日志或聊天全文。
 
 ## Now — 照片管理
 
-- CANDIDATE：延续 [#54](https://github.com/CMI-Community/Website/issues/54)，批量预览、压缩和逐图编辑，附独立授权的[图库接口](./api-photos-v1.md)。[ADR 0017](./adr/0017-photo-uploads-and-integrations.md)
+- CANDIDATE：[任务 #71](https://github.com/CMI-Community/Website/issues/71) · [草稿 PR #72](https://github.com/CMI-Community/Website/pull/72)，批量预览、压缩和逐图编辑，附独立授权的[图库接口](./api-photos-v1.md)。[ADR 0017](./adr/0017-photo-uploads-and-integrations.md)
 - VERIFIED：离线 SQLite 和模拟对象存储下 130 项通过，覆盖外部客户端和后台交叉读写。OBSERVED：本机禁止监听回环地址，Miniflare 与浏览器联调待 CI 复核。
-- PENDING：仅本地候选。上线前需演练 0009、私有图片与旧链接回读、权限撤销和恢复流程。未发布，未签发任何线上密钥。
+- OBSERVED：[首次 CI](https://github.com/CMI-Community/Website/actions/runs/50464994041) 在依赖审计停止。更新 React Router 与开发工具至 8.5.5，Vite 至 8.3.7，保留原审计和测试要求。
+- PENDING：草稿分支。上线前需演练 0009、私有图片与旧链接回读、权限撤销和恢复流程。未发布，未签发任何线上密钥。
 
 ## Snapshot — 官网 Blog
 
