@@ -52,10 +52,15 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     await expect(hero.locator(".cm-primary")).toHaveAttribute("href", /^https:\/\/wa.me\/66641565702/);
     const trigger = page.locator(".cm-header").getByRole("button", { name: "Services", exact: true });
     const links = page.locator(".cm-services a");
-    await expect(async () => {
-      if (!await links.first().isVisible()) await trigger.click();
-      await expect(links).toHaveCount(2, { timeout: 1000 });
-    }).toPass({ timeout: 15_000 });
+    // A language switch loads a new document. Its navigation is visible before hydration.
+    const openServices = async (name: "Services" | "业务") => {
+      const control = page.locator(".cm-header").getByRole("button", { name, exact: true });
+      await expect(async () => {
+        if (!await links.first().isVisible()) await control.click();
+        await expect(links).toHaveCount(2, { timeout: 1000 });
+      }).toPass({ timeout: 15_000 });
+    };
+    await openServices("Services");
     await expect(links.first()).toHaveAttribute("href", "https://3dprint.cmi.community/");
     await expect(links.last()).toHaveAttribute("href", prints);
     await expect(page.locator(".cm-services")).toBeInViewport({ ratio: 0.99 });
@@ -65,6 +70,10 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     await page.getByRole("button", { name: "Programs", exact: true }).click();
     await expect(page.locator('.cm-menu-programs a[href="/series"]')).toHaveText("View all series");
     await page.keyboard.press("Escape");
+    const official = hero.locator(".cm-contact-modal img");
+    await expect(official).toHaveAttribute("loading", "eager");
+    await expect(official).toHaveAttribute("fetchpriority", "high");
+    expect(requests.some(url => url.endsWith("/welcome/official.png"))).toBe(true);
     await hero.locator(".cm-wechat").click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await expect(page.locator("body")).not.toContainText(COMMUNITY_LINKS.wechat);
@@ -86,7 +95,7 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     await expect(page.locator(".cm-card").nth(1)).toContainText("浮世绘");
     await expect(page.locator('.cm-card[data-program="ai-3d"]')).toHaveAttribute("href", workshop);
     await expect(page.locator('.cm-card[data-program="ukiyo-e"]')).toHaveAttribute("href", prints);
-    await page.locator(".cm-header").getByRole("button", { name: "业务", exact: true }).click();
+    await openServices("业务");
     await expect(links).toHaveCount(2);
     await expect(links.last()).toHaveAttribute("href", prints);
     await page.locator(".cm-header").getByRole("button", { name: "栏目", exact: true }).click();

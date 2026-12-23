@@ -1,6 +1,6 @@
 # CMI 官网 Project Workpad
 
-Last updated: 2026-12-23 17:39 Asia/Bangkok
+Last updated: 2026-12-23 17:56 Asia/Bangkok
 
 这是本项目唯一动态工作台。它只保存可操作的当前状态和链接，不复制 Issue、PR、日志或聊天全文。
 
@@ -11,7 +11,7 @@ Last updated: 2026-12-23 17:39 Asia/Bangkok
 - OBSERVED 浮世绘图录中英文可访问。打印平台域名暂未解析，菜单保留部署提示。名片实际指向另一站的英文报名区，本站发布不改变该站。
 - VERIFIED 公开海报快照按图片去重共 58 张。空想食堂和食天然各只收录四张已核对的海报。后续补图维护 [栏目选择逻辑](../app/modules/welcome/catalog.ts)。
 - VERIFIED 正式站 390px 与 1440px 的同页跳转、活动海报、533 张照片与海报墙已回读。服务配置、活动和数据库结构沿用现有版本。
-- CANDIDATE [#63](https://github.com/CMI-Community/Website/issues/63) 首页首屏恢复社区渠道，新增 LINE 活动群，微信只显示公众号，保留 WhatsApp。栏目菜单提供全部系列，活动合作须知只在页脚。活动之后可直接滚动浏览照片和海报。
+- CANDIDATE [#63](https://github.com/CMI-Community/Website/issues/63) 首页首屏恢复社区渠道，新增 LINE 活动群，微信只显示公众号，保留 WhatsApp。栏目菜单提供全部系列，活动合作须知只在页脚。活动之后可直接滚动浏览照片和海报。预发布回读发现首屏弹窗二维码可能被照片请求延迟，已提前加载并增加浏览器断言。
 
 ## Snapshot — 照片管理
 
