@@ -90,14 +90,6 @@ export default function Home({ loaderData }: Route.ComponentProps) {
     <div className="cmi-home-page">
       <section className="home-hero" id="events" aria-labelledby="activity-timeline-title">
         <ActivityTimeline {...loaderData.activityTimeline} zh={zh} />
-        <p className="home-cooperation-entry">
-          <a href="/series">{zh ? "按系列浏览活动" : "Browse all series"} →</a>
-          <a href="/cooperation">{zh ? "活动合作须知" : "Event partnerships"} ↗</a>
-        </p>
-        <nav className="home-museum-entries" aria-label={zh ? "进入社区档案" : "CMI museums"}>
-          <a href="#photo-museum">{zh ? "照片馆" : "Photo Museum"} ↓</a>
-          <a href="#event-museum">{zh ? "海报馆" : "Event Museum"} ↓</a>
-        </nav>
       </section>
 
       <section className="home-photo-section" id="photo-museum" aria-label={zh ? "照片馆" : "Photo Museum"}>

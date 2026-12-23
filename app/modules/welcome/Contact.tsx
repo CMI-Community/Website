@@ -1,30 +1,33 @@
-import { useRef, useState } from "react";
-import { ArrowUpRight, Check, Copy, QrCode, WechatLogo, WhatsappLogo, X } from "@phosphor-icons/react/ssr";
+import { useRef } from "react";
+import { ArrowUpRight, DiscordLogo, GithubLogo, QrCode, RedditLogo, WechatLogo, WhatsappLogo, X } from "@phosphor-icons/react/ssr";
 import { COMMUNITY_LINKS } from "../../shared/community-socials";
 import { programs, whatsappUrl, type Language, type Program } from "./programs";
 
 type Props = { lang: Language; slug?: Program };
-function WeChatId({ lang }: Props) {
-  const [status, setStatus] = useState<"copied" | "manual" | null>(null);
+export function CommunityChannels({ lang }: Pick<Props, "lang">) {
   const zh = lang === "zh";
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(COMMUNITY_LINKS.wechat);
-      setStatus("copied");
-    } catch {
-      setStatus("manual");
-    }
-  }
-  return <div className="cm-wechat-id">
-    <span>{zh ? "微信号" : "WeChat ID"}</span>
-    <div><strong>{COMMUNITY_LINKS.wechat}</strong>
-      <button type="button" onClick={copy} aria-label={zh ? "复制微信号" : "Copy WeChat ID"}>
-        {status === "copied" ? <Check size={18} /> : <Copy size={18} />}
-        {status === "copied" ? zh ? "已复制" : "Copied" : zh ? "复制" : "Copy"}
-      </button>
-    </div>
-    <span role="status">{status === "manual" ? zh ? "请长按上方微信号手动复制" : "Select and hold the ID above to copy it." : ""}</span>
-  </div>;
+  return <nav className="cm-channels" aria-label={zh ? "社区社交平台" : "CMI on social media"}>
+    <a href={COMMUNITY_LINKS.bilibili} target="_blank" rel="noreferrer">
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+        <rect x="2" y="6" width="20" height="15" rx="4" />
+        <path d="M7 2.5 10 6m7-3.5L14 6m-6 6v3m8-3v3" />
+      </svg>
+      {zh ? "哔哩哔哩" : "Bilibili"}
+    </a>
+    <a href={COMMUNITY_LINKS.xiaohongshu} target="_blank" rel="noreferrer">
+      <span aria-hidden="true" className="cm-rednote" />
+      {zh ? "小红书" : "RedNote"}
+    </a>
+    <a href={COMMUNITY_LINKS.discord} target="_blank" rel="noreferrer">
+      <DiscordLogo size={25} weight="fill" aria-hidden="true" />Discord
+    </a>
+    <a href={COMMUNITY_LINKS.github} target="_blank" rel="noreferrer">
+      <GithubLogo size={24} weight="fill" aria-hidden="true" />GitHub
+    </a>
+    <a href={COMMUNITY_LINKS.reddit} target="_blank" rel="noreferrer">
+      <RedditLogo size={25} weight="fill" aria-hidden="true" />Reddit
+    </a>
+  </nav>;
 }
 
 function AccountQR({ lang }: Props) {
@@ -42,15 +45,14 @@ export function Contact({ lang, slug }: Props) {
       <WhatsappLogo size={23} weight="bold" />WhatsApp<ArrowUpRight className="cm-launch" size={16} weight="bold" />
     </a>
     <button className="cm-button cm-wechat" type="button" onClick={() => dialog.current?.showModal()} aria-haspopup="dialog">
-      <WechatLogo size={24} weight="fill" />{zh ? "微信" : "WeChat"}<QrCode className="cm-launch" size={16} weight="bold" />
+      <WechatLogo size={24} weight="fill" />{zh ? "微信公众号" : "WeChat Official"}<QrCode className="cm-launch" size={16} weight="bold" />
     </button>
-    <dialog className="cm-modal cm-contact-modal" ref={dialog} aria-label={zh ? "微信联系 CMI" : "Contact CMI on WeChat"} onClick={e => {
+    <dialog className="cm-modal cm-contact-modal" ref={dialog} aria-label={zh ? "CMI 微信公众号" : "CMI on WeChat"} onClick={e => {
       if (e.target === dialog.current) dialog.current?.close();
     }}>
       <div>
         <button className="cm-icon-button cm-close" type="button" onClick={() => dialog.current?.close()} aria-label={zh ? "关闭" : "Close"}><X size={22}/></button>
-        <h2>{zh ? "微信联系 CMI" : "CMI on WeChat"}</h2>
-        <WeChatId lang={lang} />
+        <h2>{zh ? "CMI 微信公众号" : "CMI on WeChat"}</h2>
         <AccountQR lang={lang} />
       </div>
     </dialog>
@@ -64,7 +66,6 @@ export function Join({ lang, slug }: Required<Props>) {
       <p>{programs[slug].ask[lang]}</p>
       <Contact lang={lang} slug={slug} />
     </div>
-    <WeChatId lang={lang} />
     <AccountQR lang={lang} />
   </section>;
 }

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { COMMUNITY_LINKS } from "../../app/shared/community-socials";
 
 const workshop = "https://program.cmi.community/3D-AI-workshop#gifts";
 const prints = "https://tool.cmi.community/ukiyo-e/";
@@ -35,7 +36,19 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     await expect(page.locator(".cm-header")).not.toContainText("Projects");
     await expect(page.locator('.cm-footer a[href="https://discord.gg/BbaPPTRr9d"]')).toBeVisible();
     await expect(page.locator('.cm-footer a[href^="https://space.bilibili.com/3706956986452842"]')).toBeVisible();
-    await expect(page.locator(".cm-actions a")).toHaveAttribute("href", /^https:\/\/wa.me\/66641565702/);
+    const hero = page.locator(".cm-hero");
+    await expect(hero.locator(".cm-channels a")).toHaveCount(5);
+    for (const id of ["bilibili", "xiaohongshu", "discord", "github", "reddit"] as const) {
+      const link = hero.locator(`a[href="${COMMUNITY_LINKS[id]}"]`);
+      await expect(link).toBeInViewport({ ratio: 0.98 });
+      await expect(link).toHaveAttribute("target", "_blank");
+    }
+    await expect(hero.getByRole("button", { name: "WeChat Official" })).toBeInViewport();
+    await expect(hero.locator(".cm-primary")).toBeInViewport();
+    await expect(page.locator('main a:is([href="#photo-museum"], [href="#event-museum"], [href="/series"], [href="/cooperation"])')).toHaveCount(0);
+    await expect(page.locator('a[href="/cooperation"]')).toHaveCount(1);
+    await expect(page.locator('.cm-footer a[href="/cooperation"]')).toHaveText("Event partnerships");
+    await expect(hero.locator(".cm-primary")).toHaveAttribute("href", /^https:\/\/wa.me\/66641565702/);
     const trigger = page.locator(".cm-header").getByRole("button", { name: "Services", exact: true });
     const links = page.locator(".cm-services a");
     await expect(async () => {
@@ -48,8 +61,14 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     await page.keyboard.press("Escape");
     await expect(links).toHaveCount(0);
     await expect(trigger).toBeFocused();
-    await page.locator(".cm-wechat").click();
-    await expect(page.getByRole("dialog")).toContainText("LinkLinkGuan");
+    await page.getByRole("button", { name: "Programs", exact: true }).click();
+    await expect(page.locator('.cm-menu-programs a[href="/series"]')).toHaveText("View all series");
+    await page.keyboard.press("Escape");
+    await hero.locator(".cm-wechat").click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(page.locator("body")).not.toContainText(COMMUNITY_LINKS.wechat);
+    await expect(page.getByRole("dialog").locator("img")).toHaveJSProperty("complete", true);
+    await expect.poll(() => page.getByRole("dialog").locator("img").evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
     await expect(page.getByRole("dialog").locator("img")).toHaveAttribute("src", "/welcome/official.png");
     await page.keyboard.press("Escape");
     expect(requests.some((url) => url.includes("/lanna-museum/"))).toBe(false);
@@ -70,7 +89,12 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     await expect(links).toHaveCount(2);
     await expect(links.last()).toHaveAttribute("href", prints);
     await page.locator(".cm-header").getByRole("button", { name: "栏目", exact: true }).click();
-    await expect(page.locator(".cm-menu-programs a")).toHaveCount(7);
+    await expect(page.locator(".cm-menu-programs a")).toHaveCount(8);
+    await expect(page.locator('.cm-menu-programs a[href="/series"]')).toHaveText("查看全部系列");
+    await expect(page.locator('.cm-footer a[href="/cooperation"]')).toHaveText("活动合作须知");
+    await expect(hero.locator(".cm-wechat")).toHaveText("微信公众号");
+    await expect(hero.locator(".cm-channels")).toContainText("哔哩哔哩");
+    await expect(hero.locator(".cm-channels")).toContainText("小红书");
     await expect(page.locator(".cm-menu-programs a", { hasText: "AI + 3D" })).toHaveAttribute("href", workshop);
     await expect(page.locator(".cm-menu-programs a", { hasText: "浮世绘" })).toHaveAttribute("href", prints);
     await expect(page.locator('.cm-card[data-program="ai-dojo"]')).toHaveAttribute("href", dojo + "?lang=zh");
@@ -81,5 +105,7 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     await expect(page.locator(".cm-projects a", { hasText: "#26" })).toHaveAttribute("href", "/project/waytoagi/26-lanna-museum");
     await expect(page.locator(".cm-projects a", { hasText: "#27" })).toHaveAttribute("href", waytoagiUrl);
     await expect(page.locator(".cm-join")).toBeAttached();
+    await expect(page.locator("body")).not.toContainText(COMMUNITY_LINKS.wechat);
+    await expect(page.locator(".cm-join > .cm-qr img")).toHaveAttribute("src", "/welcome/official.png");
   });
 }
