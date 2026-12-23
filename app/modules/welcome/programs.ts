@@ -93,8 +93,24 @@ export function programEntryUrl(slug: Program, lang: Language) {
 }
 export const titleFor = (slug: Program, lang: Language) =>
   (slug === "talk" ? "" : "CMI ") + programs[slug].name[lang];
-export function whatsappUrl(lang: Language, slug?: Program) {
+export const whatsappNumber = "+66641565702";
+export type ContactTopic = "general" | "group" | "printing" | "partnership";
+
+export function contactUrl(lang: Language, topic: ContactTopic = "general", slug?: Program) {
+  const params = new URLSearchParams();
+  if (lang === "zh") params.set("lang", lang);
+  if (topic !== "general") params.set("topic", topic);
+  if (slug) params.set("program", slug);
+  return "/contact" + (params.size ? "?" + params : "");
+}
+
+export function whatsappUrl(lang: Language, slug?: Program, topic: ContactTopic = "general") {
+  const zh = lang === "zh";
   const subject = slug ? titleFor(slug, lang) : "CMI Community";
-  const message = lang === "zh" ? "你好！我想了解" + subject + "。" : "Hi! I’d like to know more about " + subject + ".";
-  return "https://wa.me/66641565702?text=" + encodeURIComponent(message);
+  const message = topic === "printing"
+    ? zh ? "你好！我想咨询 3D 打印定制和报价。" : "Hi! Could I get a quote for a custom 3D print?"
+    : topic === "partnership"
+      ? zh ? "你好！我想与 CMI 聊聊活动合作。" : "Hi! I’d like to discuss an event partnership with CMI."
+      : zh ? "你好！我想了解" + subject + "。" : "Hi! I’d like to know more about " + subject + ".";
+  return "https://wa.me/" + whatsappNumber.slice(1) + "?text=" + encodeURIComponent(message);
 }

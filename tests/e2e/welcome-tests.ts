@@ -20,6 +20,89 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     }
   });
 
+  test("personal chat, group invitation and official account have distinct bilingual paths", async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "clipboard", { value: {
+        writeText: async (value: string) => {
+          if (document.documentElement.lang === "zh-CN") throw new Error("Clipboard blocked");
+          document.body.dataset.copied = value;
+        },
+      } });
+    });
+    for (const zh of [false, true]) {
+      await page.goto("/" + (zh ? "?lang=zh" : ""), { waitUntil: "domcontentloaded" });
+      const hero = page.locator(".cm-hero");
+      const group = hero.getByRole("link", { name: zh ? "微信加群" : "Join WeChat group", exact: true });
+      const contact = hero.getByRole("link", { name: zh ? "联系我们" : "Contact us", exact: true });
+      const dialog = page.getByRole("dialog");
+      await expect(group).toBeInViewport();
+      await expect(group).toHaveAttribute("href", zh ? "/contact?lang=zh&topic=group" : "/contact?topic=group");
+      await group.click();
+      // A link activated before hydration falls back to the same server-rendered content.
+      const groupContent = page.locator(".cm-contact-details");
+      await expect(groupContent).toBeVisible();
+      await expect(groupContent.getByRole("textbox")).toHaveValue(COMMUNITY_LINKS.wechat);
+      await expect(groupContent).toContainText(zh ? "想加入 CMI 微信群" : "friend request");
+      await expect(groupContent.locator("img,a")).toHaveCount(0);
+      await groupContent.getByRole("button").click();
+      if (zh) {
+        await expect(groupContent.getByRole("status")).toContainText("长按");
+        await expect(groupContent.locator("input")).toBeFocused();
+        expect(await groupContent.getByRole("textbox").evaluate((node: HTMLInputElement) =>
+          node.value.slice(node.selectionStart ?? 0, node.selectionEnd ?? 0))).toBe(COMMUNITY_LINKS.wechat);
+      } else {
+        await expect(page.locator("body")).toHaveAttribute("data-copied", COMMUNITY_LINKS.wechat);
+        await expect(groupContent.getByRole("button")).toHaveText("Copied");
+      }
+      if (await dialog.isVisible()) {
+        await page.keyboard.press("Escape");
+        await expect(group).toBeFocused();
+      } else {
+        await page.goBack({ waitUntil: "domcontentloaded" });
+      }
+      await contact.click();
+      await expect(dialog).toBeVisible();
+      await expect(dialog.locator(".cm-method")).toHaveCount(2);
+      const chat = dialog.getByRole("link");
+      await expect(chat).toHaveAttribute("href", /^https:\/\/wa\.me\/66641565702\?text=/);
+      await expect(dialog.locator('[data-kind="wechat"] input')).toHaveValue(COMMUNITY_LINKS.wechat);
+      await expect(dialog.locator('[data-kind="whatsapp"] input')).toHaveValue("+66641565702");
+      await dialog.locator('[data-kind="whatsapp"] button').click();
+      if (zh) await expect(dialog.getByRole("status")).toContainText("长按");
+      else await expect(page.locator("body")).toHaveAttribute("data-copied", "+66641565702");
+      await dialog.getByRole("button", { name: zh ? "关闭" : "Close" }).click();
+      await expect(dialog).toHaveCount(0);
+      await expect(hero.locator(".cm-wechat")).toHaveAttribute("href", "/welcome/official.png");
+    }
+  });
+
+  test("contact links work without JavaScript and preserve the inquiry language", async ({ browser, baseURL }) => {
+    test.setTimeout(75_000);
+    const context = await browser.newContext({ baseURL, javaScriptEnabled: false });
+    try {
+      const page = await context.newPage();
+      for (const zh of [false, true]) {
+        await page.goto(zh ? "/cooperation" : "/cooperation?lang=en", { waitUntil: "domcontentloaded" });
+        await expect(page.locator("html")).toHaveAttribute("lang", zh ? "zh-CN" : "en");
+        await expect(page.locator(".cooperation-section")).toHaveCount(6);
+        await page.locator(".cooperation-contact").first().click();
+        await expect(page.locator("[data-kind=wechat] input")).toHaveValue(COMMUNITY_LINKS.wechat);
+        expect(decodeURIComponent((await page.locator(".cm-start-chat").getAttribute("href"))!)).toContain(zh ? "活动合作" : "partnership");
+        await page.goto(zh ? "/contact?lang=zh&topic=printing" : "/contact?topic=printing", { waitUntil: "domcontentloaded" });
+        expect(decodeURIComponent((await page.locator(".cm-start-chat").getAttribute("href"))!)).toContain(zh ? "报价" : "quote");
+        await page.goto(zh ? "/?lang=zh" : "/", { waitUntil: "domcontentloaded" });
+        await page.locator(".cm-hero .cm-group").click();
+        await expect(page.locator(".cm-contact-details input")).toHaveValue(COMMUNITY_LINKS.wechat);
+        await expect(page.locator(".cm-copy button")).toHaveCount(0);
+        await expect(page.locator(".cm-copy")).toContainText(zh ? "长按" : "Press and hold");
+        await expect(page.locator(".cm-start-chat")).toHaveCount(0);
+      }
+    } finally {
+      await context.close();
+    }
+  });
+
   test("English landing page, bilingual services and AI Dojo routes", async ({ page, request }) => {
     test.setTimeout(60_000);
     expect((await request.get("/", { maxRedirects: 0 })).status()).toBe(200);
@@ -44,12 +127,14 @@ export function defineWelcomeTests(waytoagiUrl: string) {
       await expect(link).toBeInViewport({ ratio: 0.98 });
       await expect(link).toHaveAttribute("target", "_blank");
     }
-    await expect(hero.getByRole("button", { name: "WeChat Official" })).toBeInViewport();
-    await expect(hero.locator(".cm-primary")).toBeInViewport();
-    await expect(page.locator('main a:is([href="#photo-museum"], [href="#event-museum"], [href="/series"], [href="/cooperation"])')).toHaveCount(0);
-    await expect(page.locator('a[href="/cooperation"]')).toHaveCount(1);
-    await expect(page.locator('.cm-footer a[href="/cooperation"]')).toHaveText("Event partnerships");
-    await expect(hero.locator(".cm-primary")).toHaveAttribute("href", /^https:\/\/wa.me\/66641565702/);
+    await expect(hero.getByRole("link", { name: "WeChat Official" })).toBeInViewport();
+    await expect(hero.getByRole("link", { name: "Contact us", exact: true })).toBeInViewport();
+    await expect(hero.getByRole("link", { name: "Join WeChat group" })).toBeInViewport();
+    await expect(hero.locator(".cm-whatsapp")).toBeInViewport();
+    await expect(page.locator('main a:is([href="#photo-museum"], [href="#event-museum"], [href="/series"], [href^="/cooperation"])')).toHaveCount(0);
+    await expect(page.locator('a[href^="/cooperation"]')).toHaveCount(1);
+    await expect(page.locator('.cm-footer a[href^="/cooperation"]')).toHaveText("Event partnerships");
+    await expect(hero.locator(".cm-whatsapp")).toHaveAttribute("href", /^https:\/\/wa.me\/66641565702/);
     const trigger = page.locator(".cm-header").getByRole("button", { name: "Services", exact: true });
     const links = page.locator(".cm-services a");
     // A language switch loads a new document. Its navigation is visible before hydration.
@@ -61,7 +146,7 @@ export function defineWelcomeTests(waytoagiUrl: string) {
       }).toPass({ timeout: 15_000 });
     };
     await openServices("Services");
-    await expect(links.first()).toHaveAttribute("href", "https://3dprint.cmi.community/");
+    await expect(links.first()).toHaveAttribute("href", "/contact?topic=printing");
     await expect(links.last()).toHaveAttribute("href", prints);
     await expect(page.locator(".cm-services")).toBeInViewport({ ratio: 0.99 });
     await page.keyboard.press("Escape");
@@ -101,8 +186,11 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     await page.locator(".cm-header").getByRole("button", { name: "栏目", exact: true }).click();
     await expect(page.locator(".cm-menu-programs a")).toHaveCount(8);
     await expect(page.locator('.cm-menu-programs a[href="/series"]')).toHaveText("查看全部系列");
-    await expect(page.locator('.cm-footer a[href="/cooperation"]')).toHaveText("活动合作须知");
+    await expect(page.locator('.cm-footer a[href^="/cooperation"]')).toHaveText("活动合作须知");
     await expect(hero.locator(".cm-wechat")).toHaveText("微信公众号");
+    await expect(hero.locator(".cm-group")).toHaveText("微信加群");
+    await expect(hero.locator(".cm-primary")).toHaveText("联系我们");
+    await expect(links).toHaveCount(0);
     await expect(hero.getByRole("link", { name: "加入 CMI LINE 群" })).toHaveAttribute("href", COMMUNITY_LINKS.lineGroup);
     await expect(page.locator(".cm-footer").getByRole("link", { name: "LINE 群" })).toHaveAttribute("href", COMMUNITY_LINKS.lineGroup);
     await expect(hero.locator(".cm-channels")).toContainText("哔哩哔哩");

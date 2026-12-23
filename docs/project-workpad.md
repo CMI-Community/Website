@@ -1,11 +1,12 @@
 # CMI 官网 Project Workpad
 
-Last updated: 2026-12-23 18:09 Asia/Bangkok
+Last updated: 2026-12-23 18:36 Asia/Bangkok
 
 这是本项目唯一动态工作台。它只保存可操作的当前状态和链接，不复制 Issue、PR、日志或聊天全文。
 
 ## Now — 市集访客入口
 
+- CANDIDATE [#63](https://github.com/CMI-Community/Website/issues/63) 区分微信加群、联系咨询和关注公众号。首屏保留 WhatsApp 快捷入口，活动合作须知补充英语和双语咨询入口。打印平台未开放时从业务菜单先进入询价页。
 - VERIFIED [正式发布 v0.9.2](./releases/v0.9.2.md) 的首屏有八个联系方式，含 LINE 群和 WhatsApp。微信只显示提前加载的公众号二维码。全部系列在栏目下拉中，首页合作须知在页脚。访客可以从近期活动往下滚动浏览两座展馆。
 - VERIFIED [正式发布 v0.9.1](./releases/v0.9.1.md) 的中英文首页、栏目与市集页直接打开[工坊礼物区](https://program.cmi.community/3D-AI-workshop#gifts)和[浮世绘图录](https://tool.cmi.community/ukiyo-e/)。业务菜单使用相同图录地址。原有两个栏目书签仅作跳转，AI 道场档案不变。
 - VERIFIED [正式发布 v0.9.0](./releases/v0.9.0.md) · [任务 #63](https://github.com/CMI-Community/Website/issues/63) · [EXP-2026-001](./experiments/EXP-2026-001-market-entry.md)。沿用官网根路径，按社区介绍、七个栏目、近期活动、照片馆、海报馆的顺序展示。保留两个展馆的旧锚点。

@@ -5,7 +5,7 @@ import { COMMUNITY_LINKS } from "../../shared/community-socials";
 import { CommunityChannels, Contact, Join } from "./Contact";
 import { Gallery } from "./Gallery";
 import { Brand, Navigation } from "./Navigation";
-import { homeOrder, identity, programEntryUrl, programUrl, programs, titleFor, marketEnd, type Program, type Language } from "./programs";
+import { contactUrl, homeOrder, identity, programEntryUrl, programUrl, programs, titleFor, marketEnd, type Program, type Language } from "./programs";
 import type { GalleryItem } from "./catalog";
 
 type Props = { lang: Language };
@@ -15,7 +15,9 @@ function Footer({ lang }: Props) {
   const zh = lang === "zh";
   return <footer className="cm-footer"><div className="cm-wrap">
     <Brand lang={lang} />
-    <a href="/cooperation">{zh ? "活动合作须知" : "Event partnerships"}</a>
+    <a href={contactUrl(lang)}>{zh ? "联系我们" : "Contact us"}</a>
+    <a href={contactUrl(lang, "group")}>{zh ? "微信加群" : "Join WeChat group"}</a>
+    <a href={zh ? "/cooperation" : "/cooperation?lang=en"}>{zh ? "活动合作须知" : "Event partnerships"}</a>
     <a href={COMMUNITY_LINKS.lineGroup} target="_blank" rel="noreferrer">{zh ? "LINE 群" : "LINE group"}</a>
     <a href={COMMUNITY_LINKS.xiaohongshu}>{zh ? "小红书" : "RedNote"}</a>
     <a href={COMMUNITY_LINKS.bilibili}>Bilibili</a>

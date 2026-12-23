@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { ArrowRight, ArrowUpRight, CaretDown, Cube, Globe, Images, List, X } from "@phosphor-icons/react/ssr";
-import { menuOrder, programEntryUrl, programUrl, titleFor, type Language, type Program } from "./programs";
+import { contactUrl, menuOrder, programEntryUrl, programUrl, titleFor, type Language, type Program } from "./programs";
 import "./welcome.css";
 
 const services = {
@@ -80,9 +80,9 @@ export function Navigation({ lang, current }: Props) {
           <div className="cm-drop">
             {trigger("services", zh ? "业务" : "Services")}
             {panel === "services" && <div id={panelId} className="cm-menu cm-services">
-              <a href={services.printing} target="_blank" rel="noreferrer">
+              <a href={services.printingInSetup ? contactUrl(lang, "printing") : services.printing}>
                 <Cube size={23} /><span>{zh ? "3D 打印定制服务" : "Custom 3D printing"}
-                  {services.printingInSetup && <small>{zh ? "平台部署中，可先用 WhatsApp 咨询" : "In setup · Ask us on WhatsApp for now"}</small>}
+                  {services.printingInSetup && <small>{zh ? "平台筹备中，点此用微信或 WhatsApp 询价" : "Request a quote via WhatsApp or WeChat"}</small>}
                 </span><ArrowUpRight size={17} />
               </a>
               <a href={programEntryUrl("ukiyo-e", lang)} target="_blank" rel="noreferrer">

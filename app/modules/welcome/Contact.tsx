@@ -1,7 +1,8 @@
-import { useRef } from "react";
-import { ArrowUpRight, DiscordLogo, GithubLogo, QrCode, RedditLogo, WechatLogo, WhatsappLogo, X } from "@phosphor-icons/react/ssr";
+import { useRef, useState, type MouseEvent } from "react";
+import { ArrowUpRight, ChatsCircle, DiscordLogo, DownloadSimple, GithubLogo, QrCode, RedditLogo, UsersThree, WechatLogo, WhatsappLogo, X } from "@phosphor-icons/react/ssr";
 import { COMMUNITY_LINKS } from "../../shared/community-socials";
-import { programs, whatsappUrl, type Language, type Program } from "./programs";
+import { ContactDetails, contactTitles } from "./ContactDetails";
+import { contactUrl, programs, whatsappUrl, type Language, type Program } from "./programs";
 
 type Props = { lang: Language; slug?: Program };
 export function CommunityChannels({ lang }: Pick<Props, "lang">) {
@@ -51,20 +52,53 @@ function AccountQR({ lang, priority = false }: Pick<Props, "lang"> & { priority?
 export function Contact({ lang, slug }: Props) {
   const zh = lang === "zh";
   const dialog = useRef<HTMLDialogElement>(null);
+  const official = useRef<HTMLDialogElement>(null);
+  const [topic, setTopic] = useState<"general" | "group" | null>(null);
+
+  // An ordinary link still works before hydration, in a new tab or without dialog support.
+  function open(e: MouseEvent<HTMLAnchorElement>, next: "general" | "group" | "official") {
+    const target = next === "official" ? official.current : dialog.current;
+    if (!target?.showModal || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    e.currentTarget.focus({ preventScroll: true });
+    if (next !== "official") setTopic(next);
+    target.showModal();
+  }
+
   return <div className="cm-actions">
-    <a className="cm-button cm-primary" href={whatsappUrl(lang, slug)} target="_blank" rel="noreferrer">
-      <WhatsappLogo size={23} weight="bold" />WhatsApp<ArrowUpRight className="cm-launch" size={16} weight="bold" />
+    <a className="cm-button cm-primary" href={contactUrl(lang, "general", slug)}
+      aria-haspopup="dialog" onClick={e => open(e, "general")}>
+      <ChatsCircle size={22} weight="fill" />{contactTitles.general[lang]}
     </a>
-    <button className="cm-button cm-wechat" type="button" onClick={() => dialog.current?.showModal()} aria-haspopup="dialog">
-      <WechatLogo size={24} weight="fill" />{zh ? "微信公众号" : "WeChat Official"}<QrCode className="cm-launch" size={16} weight="bold" />
-    </button>
-    <dialog className="cm-modal cm-contact-modal" ref={dialog} aria-label={zh ? "CMI 微信公众号" : "CMI on WeChat"} onClick={e => {
-      if (e.target === dialog.current) dialog.current?.close();
-    }}>
+    <a className="cm-button cm-group" href={contactUrl(lang, "group", slug)}
+      aria-haspopup="dialog" onClick={e => open(e, "group")}>
+      <UsersThree size={23} weight="fill" />{zh ? "微信加群" : "Join WeChat group"}
+    </a>
+    <a className="cm-quick cm-whatsapp" href={whatsappUrl(lang, slug)} target="_blank" rel="noreferrer">
+      <WhatsappLogo size={19} weight="bold" />WhatsApp<ArrowUpRight size={14} weight="bold" />
+    </a>
+    <a className="cm-quick cm-wechat" href="/welcome/official.png"
+      aria-haspopup="dialog" onClick={e => open(e, "official")}>
+      <WechatLogo size={21} weight="fill" />{zh ? "微信公众号" : "WeChat Official"}<QrCode size={15} weight="bold" />
+    </a>
+    <dialog className="cm-modal cm-contact-dialog" ref={dialog} aria-label={contactTitles[topic ?? "general"][lang]}
+      onClose={() => setTopic(null)} onClick={e => { if (e.target === dialog.current) dialog.current?.close(); }}>
       <div>
         <button className="cm-icon-button cm-close" type="button" onClick={() => dialog.current?.close()} aria-label={zh ? "关闭" : "Close"}><X size={22}/></button>
+        {topic && <ContactDetails topic={topic} lang={lang} slug={slug} />}
+      </div>
+    </dialog>
+    <dialog className="cm-modal cm-contact-modal" ref={official} aria-label={zh ? "CMI 微信公众号" : "CMI on WeChat"}
+      onClick={e => { if (e.target === official.current) official.current?.close(); }}>
+      <div>
+        <button className="cm-icon-button cm-close" type="button" onClick={() => official.current?.close()} aria-label={zh ? "关闭" : "Close"}><X size={22}/></button>
         <h2>{zh ? "CMI 微信公众号" : "CMI on WeChat"}</h2>
         <AccountQR lang={lang} priority />
+        <a className="cm-save-qr" href="/welcome/official.png" download="CMI-WeChat.png">
+          <DownloadSimple size={19} />{zh ? "保存二维码" : "Save QR code"}
+        </a>
+        <p>{zh ? "在同一部手机上，保存或截图后，用微信「扫一扫」从相册选取二维码。" :
+          "On this phone, save the code or take a screenshot. In WeChat, open Scan and choose it from your photos."}</p>
       </div>
     </dialog>
   </div>;
