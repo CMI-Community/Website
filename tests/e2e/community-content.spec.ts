@@ -150,7 +150,7 @@ test("administrator publishes a series and related photos, browses the gallery a
     await visitor.emulateMedia({ reducedMotion: "reduce" });
     for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 }, { width: 844, height: 390 }]) {
       await visitor.setViewportSize(viewport);
-      await visitor.goto(`/?photoViewport=${viewport.width}#photo-museum`, { waitUntil: "domcontentloaded" });
+      await visitor.goto(`/?lang=zh&photoViewport=${viewport.width}#photo-museum`, { waitUntil: "domcontentloaded" });
       const museum = visitor.locator(".photo-museum");
       await expect(museum).toHaveAttribute("data-paused", "true");
       await expect(museum).toBeInViewport({ ratio: 0.8 });

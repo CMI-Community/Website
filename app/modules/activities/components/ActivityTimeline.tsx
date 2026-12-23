@@ -14,6 +14,7 @@ import {
 import "./activity-timeline.css";
 
 interface ActivityTimelineProps {
+  zh?: boolean;
   upcoming: readonly ActivityDefinition[];
   ongoing: readonly ActivityDefinition[];
   completed: readonly ActivityDefinition[];
@@ -31,7 +32,7 @@ type TiltStyle = CSSProperties & {
   "--activity-shine-y"?: string;
 };
 
-const STATUS_LABELS: Record<ActivityStatus, string> = {
+const ZH_STATUS_LABELS: Record<ActivityStatus, string> = {
   upcoming: "即将举行",
   ongoing: "进行中",
   completed: "已完成",
@@ -61,8 +62,9 @@ function updateTilt(event: ReactPointerEvent<HTMLElement>) {
   event.currentTarget.style.setProperty("--activity-shine-y", `${(vertical * 100).toFixed(1)}%`);
 }
 
-export function ActivityTimeline({ upcoming, ongoing, completed }: ActivityTimelineProps) {
+export function ActivityTimeline({ upcoming, ongoing, completed, zh = true }: ActivityTimelineProps) {
   const [selected, setSelected] = useState<TimelineEntry | null>(null);
+  const STATUS_LABELS = zh ? ZH_STATUS_LABELS : { upcoming: "Upcoming", ongoing: "In progress", completed: "Past" };
   const trackRef = useRef<HTMLDivElement>(null);
   const upcomingGroupRef = useRef<HTMLElement>(null);
   const completedGroupRef = useRef<HTMLElement>(null);
@@ -151,7 +153,7 @@ export function ActivityTimeline({ upcoming, ongoing, completed }: ActivityTimel
         <button
           className="activity-timeline__poster-button"
           type="button"
-          aria-label={`放大海报（${STATUS_LABELS[status]}）：${activity.title}`}
+          aria-label={zh ? `放大海报（${STATUS_LABELS[status]}）：${activity.title}` : `View poster · ${activity.title}`}
           onClick={(event) => {
             lastTriggerRef.current = event.currentTarget;
             setSelected(entry);
@@ -181,7 +183,7 @@ export function ActivityTimeline({ upcoming, ongoing, completed }: ActivityTimel
             />
             <i aria-hidden="true" />
           </span>
-          <span className="activity-timeline__zoom" aria-hidden="true">点击放大 ＋</span>
+          <span className="activity-timeline__zoom" aria-hidden="true">{zh ? "点击放大 ＋" : "Enlarge ＋"}</span>
         </button>
         <div className="activity-timeline__copy">
           <span className={`activity-timeline__status activity-timeline__status--${status}`}>
@@ -192,9 +194,9 @@ export function ActivityTimeline({ upcoming, ongoing, completed }: ActivityTimel
           {activity.location && <p className="activity-timeline__location">{activity.location}</p>}
           <p className="activity-timeline__summary">{activity.summary}</p>
           <a href={activity.detailUrl} target="_blank" rel="noreferrer">
-            查看活动详情 <span aria-hidden="true">↗</span>
+            {zh ? "查看活动详情" : "Event details"} <span aria-hidden="true">↗</span>
           </a>
-          {activity.registrationUrl && <a href={activity.registrationUrl} target="_blank" rel="noreferrer">报名活动 ↗</a>}
+          {activity.registrationUrl && <a href={activity.registrationUrl} target="_blank" rel="noreferrer">{zh ? "报名活动 ↗" : "Register ↗"}</a>}
         </div>
       </article>
     );
@@ -204,29 +206,28 @@ export function ActivityTimeline({ upcoming, ongoing, completed }: ActivityTimel
     <section className="activity-timeline" aria-labelledby="activity-timeline-title">
       <header className="activity-timeline__header">
         <div className="activity-timeline__intro">
-          <span>NEXT / RECENT · 近期活动</span>
-          <h2 id="activity-timeline-title">最近，可以一起做什么</h2>
+          <h2 id="activity-timeline-title">{zh ? "最近，可以一起做什么" : "Current and recent events"}</h2>
         </div>
-        <nav className="activity-timeline__jumps" aria-label="定位近期活动分组">
+        <nav className="activity-timeline__jumps" aria-label={zh ? "定位近期活动分组" : "Jump to a group"}>
           <button
             type="button"
             aria-controls="activity-timeline-active"
             onClick={() => scrollToGroup(upcomingGroupRef.current)}
           >
-            即将举行 <b>{String(activeEntries.length).padStart(2, "0")}</b>
+            {STATUS_LABELS.upcoming} <b>{String(activeEntries.length).padStart(2, "0")}</b>
           </button>
           <button
             type="button"
             aria-controls="activity-timeline-completed"
             onClick={() => scrollToGroup(completedGroupRef.current)}
           >
-            已完成 <b>{String(completedEntries.length).padStart(2, "0")}</b>
+            {STATUS_LABELS.completed} <b>{String(completedEntries.length).padStart(2, "0")}</b>
           </button>
         </nav>
         {totalCount > 1 && (
-          <nav className="activity-timeline__controls" aria-label="横向浏览近期活动">
-            <button type="button" onClick={() => scrollTrack(-1)} aria-label="查看前一组活动">←</button>
-            <button type="button" onClick={() => scrollTrack(1)} aria-label="查看后一组活动">→</button>
+          <nav className="activity-timeline__controls" aria-label={zh ? "横向浏览近期活动" : "Browse recent events"}>
+            <button type="button" onClick={() => scrollTrack(-1)} aria-label={zh ? "查看前一组活动" : "Previous events"}>←</button>
+            <button type="button" onClick={() => scrollTrack(1)} aria-label={zh ? "查看后一组活动" : "Next events"}>→</button>
           </nav>
         )}
       </header>
@@ -235,7 +236,7 @@ export function ActivityTimeline({ upcoming, ongoing, completed }: ActivityTimel
         className="activity-timeline__track"
         ref={trackRef}
         tabIndex={0}
-        aria-label={`即将举行或进行中 ${activeEntries.length} 场，已完成 ${completedEntries.length} 场，可横向滚动`}
+        aria-label={zh ? `即将举行或进行中 ${activeEntries.length} 场，已完成 ${completedEntries.length} 场，可横向滚动` : `${activeEntries.length} active, ${completedEntries.length} past events`}
       >
         <section
           className="activity-timeline__group"
@@ -244,21 +245,21 @@ export function ActivityTimeline({ upcoming, ongoing, completed }: ActivityTimel
           ref={upcomingGroupRef}
         >
           <header className="activity-timeline__group-header">
-            <h3 id="activity-timeline-active-title">即将举行</h3>
+            <h3 id="activity-timeline-active-title">{STATUS_LABELS.upcoming}</h3>
             <span>{String(activeEntries.length).padStart(2, "0")}</span>
           </header>
           <div className="activity-timeline__group-list">
             {activeEntries.length ? (
               activeEntries.map((entry, index) => renderCard(entry, index, index === 0))
             ) : (
-              <p className="activity-timeline__empty">暂无即将举行的活动</p>
+              <p className="activity-timeline__empty">{zh ? "暂无即将举行的活动" : "No upcoming events yet"}</p>
             )}
           </div>
         </section>
 
-        <div className="activity-timeline__now" role="separator" aria-label="现在">
+        <div className="activity-timeline__now" role="separator" aria-label={zh ? "现在" : "Now"}>
           <span>NOW</span>
-          <b>现在</b>
+          <b>{zh ? "现在" : "•"}</b>
         </div>
 
         <section
@@ -268,7 +269,7 @@ export function ActivityTimeline({ upcoming, ongoing, completed }: ActivityTimel
           ref={completedGroupRef}
         >
           <header className="activity-timeline__group-header">
-            <h3 id="activity-timeline-completed-title">已完成</h3>
+            <h3 id="activity-timeline-completed-title">{STATUS_LABELS.completed}</h3>
             <span>{String(completedEntries.length).padStart(2, "0")}</span>
           </header>
           <div className="activity-timeline__group-list">
@@ -277,7 +278,7 @@ export function ActivityTimeline({ upcoming, ongoing, completed }: ActivityTimel
                 renderCard(entry, index, activeEntries.length === 0 && index === 0)
               ))
             ) : (
-              <p className="activity-timeline__empty">近期还没有已完成活动</p>
+              <p className="activity-timeline__empty">{zh ? "近期还没有已完成活动" : "No recent events"}</p>
             )}
           </div>
         </section>
@@ -302,9 +303,9 @@ export function ActivityTimeline({ upcoming, ongoing, completed }: ActivityTimel
               type="button"
               onClick={closeDialog}
               ref={closeRef}
-              aria-label="关闭活动海报"
+              aria-label={zh ? "关闭活动海报" : "Close poster"}
             >
-              关闭 ×
+              {zh ? "关闭 ×" : "Close ×"}
             </button>
             <figure>
               <img
@@ -321,9 +322,9 @@ export function ActivityTimeline({ upcoming, ongoing, completed }: ActivityTimel
                 <h2 id={dialogTitleId}>{selected.activity.title}</h2>
                 {selected.activity.location && <p>{selected.activity.location}</p>}
                 <p>{selected.activity.summary}</p>
-                {selected.activity.registrationUrl && <a href={selected.activity.registrationUrl} target="_blank" rel="noreferrer">报名活动 ↗</a>}
+                {selected.activity.registrationUrl && <a href={selected.activity.registrationUrl} target="_blank" rel="noreferrer">{zh ? "报名活动 ↗" : "Register ↗"}</a>}
                 <a href={selected.activity.detailUrl} target="_blank" rel="noreferrer">
-                  打开活动详情 <span aria-hidden="true">↗</span>
+                  {zh ? "打开活动详情" : "Open event details"} <span aria-hidden="true">↗</span>
                 </a>
               </figcaption>
             </figure>

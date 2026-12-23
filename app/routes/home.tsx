@@ -1,40 +1,30 @@
-import { useEffect, useRef, useState } from "react";
+import { Welcome } from "../modules/welcome/Welcome";
+import { identity } from "../modules/welcome/programs";
 import type { Route } from "./+types/home";
-import {
-  partitionActivities,
-} from "../modules/activities/activity-catalog";
+import { partitionActivities } from "../modules/activities/activity-catalog";
 import { listPublicActivities, loadPublicPosterCatalog } from "../modules/activities/event-public";
 import { ActivityTimeline } from "../modules/activities/components/ActivityTimeline";
 import { CmiPosterWall } from "../modules/poster-wall/components/CmiPosterWall.jsx";
 import { PhotoMuseum } from "../modules/photo-museum/components/PhotoMuseum";
-import { ProjectMenu } from "../modules/projects/components/ProjectMenu";
 import { loadMuseumPhotoCatalog } from "../modules/community-content/content-repository.server";
 import { cloudflareContext } from "../shared/cloudflare-context";
-import { COMMUNITY_LINKS, COMMUNITY_SOCIALS, type CommunitySocial } from "../shared/community-socials";
 import "../modules/poster-wall/components/cmi-poster-wall.css";
 import "./home.css";
 
-type SectionId = "home" | "photo-museum" | "event-museum";
-
-const SECTION_IDS: SectionId[] = ["home", "photo-museum", "event-museum"];
-
-export function meta() {
-  const title = "CMI Community｜清迈华人数字游民社区";
-  const description = "CMI Community（2023—2026），一个在清迈的华人数字游民社区。Connect, Make, Impact。";
+export function meta({ loaderData }: Route.MetaArgs) {
+  const lang = loaderData?.zh ? "zh" : "en";
+  const title = lang === "zh" ? "CMI Community｜清迈华人数字游民社区" : "CMI Community · Chiang Mai";
   return [
     { title },
-    { name: "description", content: description },
+    { name: "description", content: identity[lang] },
     { tagName: "link", rel: "canonical", href: "https://cmi.community/" },
     { property: "og:type", content: "website" },
     { property: "og:site_name", content: "CMI Community" },
     { property: "og:title", content: title },
-    { property: "og:description", content: description },
+    { property: "og:description", content: identity[lang] },
     { property: "og:url", content: "https://cmi.community/" },
-    { property: "og:image", content: "https://cmi.community/social/cmi-home-og.png" },
+    { property: "og:image", content: "https://cmi.community/welcome/hero.webp" },
     { name: "twitter:card", content: "summary_large_image" },
-    { name: "twitter:title", content: title },
-    { name: "twitter:description", content: description },
-    { name: "twitter:image", content: "https://cmi.community/social/cmi-home-og.png" },
   ];
 }
 
@@ -61,6 +51,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
   const mergedEventPosters = posterResult.status === "fulfilled" ? posterResult.value.posters : [];
 
   return {
+    zh: new URL(request.url).searchParams.get("lang") === "zh",
     activityTimeline: {
       upcoming: activityLifecycle.upcoming,
       ongoing: activityLifecycle.ongoing,
@@ -85,231 +76,42 @@ export async function loader({ context, request }: Route.LoaderArgs) {
   };
 }
 
-function SocialGlyph({ id }: { id: CommunitySocial["id"] }) {
-  const glyphs: Record<CommunitySocial["id"], string> = {
-    discord: "D+",
-    bilibili: "B",
-    official: "CMI",
-    xiaohongshu: "RED",
-    reddit: "r/",
-    github: "GH",
-    wechat: "微",
-  };
-  return <span className="home-social__glyph" aria-hidden="true">{glyphs[id]}</span>;
-}
-
-function HeroSocials() {
-  const [qrOpen, setQrOpen] = useState(false);
-  const [copyState, setCopyState] = useState("");
-
-  useEffect(() => {
-    if (!copyState) return undefined;
-    const timer = window.setTimeout(() => setCopyState(""), 2200);
-    return () => window.clearTimeout(timer);
-  }, [copyState]);
-
-  const copyWechat = async () => {
-    try {
-      await navigator.clipboard.writeText(COMMUNITY_LINKS.wechat);
-      setCopyState("微信号已复制");
-    } catch {
-      setCopyState(`微信号：${COMMUNITY_LINKS.wechat}`);
-    }
-  };
-
-  return (
-    <aside className="home-social" aria-label="找到 CMI Community">
-      <div className="home-social__heading">
-        <span>FIND / JOIN CMI</span>
-        <b>人在社区就在</b>
-      </div>
-      <div className="home-social__grid">
-        {COMMUNITY_SOCIALS.map((social) => {
-          const body = (
-            <>
-              <SocialGlyph id={social.id} />
-              <span className="home-social__copy">
-                <b>{social.label}</b>
-                <small>{social.detail}</small>
-              </span>
-              {"href" in social && <span className="home-social__arrow" aria-hidden="true">↗</span>}
-            </>
-          );
-
-          if ("href" in social) {
-            return (
-              <a
-                className="home-social__item"
-                href={social.href}
-                target="_blank"
-                rel="noreferrer"
-                key={social.id}
-              >
-                {body}
-              </a>
-            );
-          }
-
-          return (
-            <button
-              className="home-social__item"
-              type="button"
-              key={social.id}
-              onClick={social.action === "qr" ? () => setQrOpen((value) => !value) : copyWechat}
-              aria-expanded={social.action === "qr" ? qrOpen : undefined}
-            >
-              {body}
-            </button>
-          );
-        })}
-      </div>
-
-      {qrOpen && (
-        <div className="home-social__qr" role="dialog" aria-label="CMI 公众号二维码">
-          <img src="/social/cmi-official-account-qr.jpg" alt="CMI 公众号关注二维码" />
-          <div><b>微信扫码关注</b><span>公众号 · C M I</span></div>
-          <button type="button" onClick={() => setQrOpen(false)} aria-label="关闭二维码">×</button>
-        </div>
-      )}
-      {copyState && <p className="home-social__toast" role="status">{copyState}</p>}
-    </aside>
-  );
-}
-
-function MuseumUnavailable({ kind }: { kind: "photo" | "event" }) {
-  return (
-    <div className="home-museum-unavailable" role="status">
-      <p>{kind === "photo" ? "PHOTO MUSEUM" : "EVENT MUSEUM"}</p>
-      <h2>{kind === "photo" ? "照片档案正在连接" : "海报档案正在连接"}</h2>
-      <span>这一座 Museum 暂时不可用，社区首页和另一座 Museum 不受影响。</span>
-      <button type="button" onClick={() => window.location.reload()}>重新连接</button>
-    </div>
-  );
+function MuseumUnavailable({ kind, zh }: { kind: "photo" | "event"; zh: boolean }) {
+  return <div className="home-museum-unavailable" role="status">
+    <p>{kind === "photo" ? "PHOTO MUSEUM" : "EVENT MUSEUM"}</p>
+    <h2>{zh ? kind === "photo" ? "照片档案正在连接" : "海报档案正在连接" : "Archive temporarily unavailable"}</h2>
+    <button type="button" onClick={() => window.location.reload()}>{zh ? "重新连接" : "Try again"}</button>
+  </div>;
 }
 
 export default function Home({ loaderData }: Route.ComponentProps) {
-  const [navVisible, setNavVisible] = useState(false);
-  const [activeSection, setActiveSection] = useState<SectionId>("home");
-  const heroRef = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    const hero = heroRef.current;
-    if (!hero) return undefined;
-    const observer = new IntersectionObserver(
-      ([entry]) => setNavVisible(entry.boundingClientRect.bottom <= 64 || !entry.isIntersecting),
-      { threshold: 0, rootMargin: "-64px 0px 0px 0px" },
-    );
-    observer.observe(hero);
-    return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
-    const sections = SECTION_IDS.map((id) => document.getElementById(id)).filter(
-      (section): section is HTMLElement => Boolean(section),
-    );
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-        if (visible && SECTION_IDS.includes(visible.target.id as SectionId)) {
-          setActiveSection(visible.target.id as SectionId);
-        }
-      },
-      { threshold: [0.2, 0.45, 0.7], rootMargin: "-12% 0px -46% 0px" },
-    );
-    sections.forEach((section) => observer.observe(section));
-    return () => observer.disconnect();
-  }, []);
-
-  return (
-    <main className="cmi-home-page">
-      <nav
-        className="home-sticky-nav"
-        data-visible={navVisible ? "true" : "false"}
-        aria-label="首页区域导航"
-        aria-hidden={!navVisible}
-      >
-        <a className="home-sticky-nav__brand" href="#home" tabIndex={navVisible ? 0 : -1} aria-current={activeSection === "home" ? "page" : undefined}>
-          <img src="/brand/cmi-community-logo.png" alt="" />
-          <span>CMI</span>
-        </a>
-        <div className="home-sticky-nav__sections">
-          <a href="#photo-museum" tabIndex={navVisible ? 0 : -1} aria-current={activeSection === "photo-museum" ? "page" : undefined}>Photo Museum</a>
-          <a href="#event-museum" tabIndex={navVisible ? 0 : -1} aria-current={activeSection === "event-museum" ? "page" : undefined}>Event Museum</a>
-          <a href="/blog" tabIndex={navVisible ? 0 : -1}>Blog</a>
-          <a href="https://tool.cmi.community/" tabIndex={navVisible ? 0 : -1}>工具</a>
-          <a href="/cooperation" tabIndex={navVisible ? 0 : -1}>活动合作须知</a>
-          {navVisible && <ProjectMenu placement="sticky" />}
-        </div>
-      </nav>
-
-      <section className="home-hero" id="home" ref={heroRef} aria-labelledby="home-title">
-        <div className="home-hero__grain" aria-hidden="true" />
-        <header className="home-hero__topline">
-          <a href="#home" className="home-hero__brand">
-            <img src="/brand/cmi-community-logo.png" alt="CMI Community Logo" />
-            <span>CMI COMMUNITY</span>
-          </a>
-          <nav className="home-hero__navigation" aria-label="首页顶部导航">
-            <p className="home-hero__location"><span>CHIANG MAI</span><b>18.7883° N · 98.9853° E</b></p>
-            <a className="home-hero__cooperation" href="/cooperation">活动合作须知</a>
-            <a className="home-hero__cooperation" href="https://tool.cmi.community/">工具</a>
-            <a className="home-hero__cooperation" href="/blog">Blog</a>
-            <ProjectMenu placement="hero" />
-          </nav>
-        </header>
-
-        <div className="home-hero__statement">
-          <div className="home-hero__years"><span>2023</span><i /> <span>2026</span></div>
-          <h1 id="home-title"><span>CMI</span> <em>Community</em></h1>
-          <p className="home-hero__identity">一个在清迈的华人数字游民社区</p>
-          <div className="home-hero__meaning" aria-label="CMI 的含义是 Connect、Make、Impact">
-            <p><b>C</b><span>Connect</span><small>连接彼此</small></p>
-            <p><b>M</b><span>Make</span><small>一起创造</small></p>
-            <p><b>I</b><span>Impact</span><small>让影响发生</small></p>
-          </div>
-          <p className="home-hero__manifesto">连接彼此，一起创造，让影响发生。</p>
-        </div>
-
-        <ActivityTimeline {...loaderData.activityTimeline} />
-
+  const zh = loaderData.zh;
+  return <Welcome lang={zh ? "zh" : "en"}>
+    <div className="cmi-home-page">
+      <section className="home-hero" id="events" aria-labelledby="activity-timeline-title">
+        <ActivityTimeline {...loaderData.activityTimeline} zh={zh} />
         <p className="home-cooperation-entry">
-          <a href="/series">按系列浏览活动 <span aria-hidden="true">→</span></a>
-          <span>希望在 CMI 发起一场交流？</span>
-          <a href="/cooperation">活动合作须知 <span aria-hidden="true">↗</span></a>
+          <a href="/series">{zh ? "按系列浏览活动" : "Browse all series"} →</a>
+          <a href="/cooperation">{zh ? "活动合作须知" : "Event partnerships"} ↗</a>
         </p>
-
-        <nav className="home-museum-entries" aria-label="进入 CMI Museums">
-          <a href="#photo-museum">
-            <span className="home-museum-entry__index">01 / COMMUNITY MEMORY</span>
-            <div><b>Photo</b><em>Museum</em></div>
-            <p>看见一起生活、创造与相遇的现场</p>
-            <span className="home-museum-entry__arrow" aria-hidden="true">↓</span>
-          </a>
-          <a href="#event-museum">
-            <span className="home-museum-entry__index">02 / LIVING ARCHIVE</span>
-            <div><b>Event</b><em>Museum</em></div>
-            <p>进入 2023—2026 活动海报档案</p>
-            <span className="home-museum-entry__arrow" aria-hidden="true">↓</span>
-          </a>
+        <nav className="home-museum-entries" aria-label={zh ? "进入社区档案" : "CMI museums"}>
+          <a href="#photo-museum">{zh ? "照片馆" : "Photo Museum"} ↓</a>
+          <a href="#event-museum">{zh ? "海报馆" : "Event Museum"} ↓</a>
         </nav>
-
-        <HeroSocials />
-        <a className="home-hero__scroll-cue" href="#photo-museum"><span>向下进入社区记忆</span><b aria-hidden="true">↓</b></a>
       </section>
 
-      <section className="home-photo-section" id="photo-museum" aria-label="Photo Museum">
+      <section className="home-photo-section" id="photo-museum" aria-label={zh ? "照片馆" : "Photo Museum"}>
         {loaderData.photoMuseum.available ? (
-          <PhotoMuseum photos={loaderData.photoMuseum.photos} assetBase={loaderData.photoMuseum.assetBase} />
+          <PhotoMuseum zh={zh} photos={loaderData.photoMuseum.photos} assetBase={loaderData.photoMuseum.assetBase} />
         ) : (
-          <MuseumUnavailable kind="photo" />
+          <MuseumUnavailable zh={zh} kind="photo" />
         )}
       </section>
 
-      <section className="home-event-section" id="event-museum" aria-label="Event Museum">
+      <section className="home-event-section" id="event-museum" aria-label={zh ? "海报馆" : "Event Museum"}>
         {loaderData.eventMuseum.available ? (
           <CmiPosterWall
+            zh={zh}
             posters={loaderData.eventMuseum.posters}
             assetBase={loaderData.eventMuseum.assetBase}
             height="100svh"
@@ -317,9 +119,9 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             className="cmi-poster-wall--homepage"
           />
         ) : (
-          <MuseumUnavailable kind="event" />
+          <MuseumUnavailable zh={zh} kind="event" />
         )}
       </section>
-    </main>
-  );
+    </div>
+  </Welcome>;
 }

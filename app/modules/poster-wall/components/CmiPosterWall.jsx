@@ -8,17 +8,17 @@ import { comparePosterPalettes, shufflePosters } from '../poster-colors'
 import { loadPosterPalettes } from './posterPaletteLoader.js'
 
 const SORT_ORDERS = [
-  { value: 'date-desc', label: '时间倒序', title: '时间倒序（未来 → 过去）' },
-  { value: 'date-asc', label: '时间正序', title: '时间正序（过去 → 未来）' },
-  { value: 'random', label: '随机排序', title: '随机排序' },
-  { value: 'color', label: '色彩排序', title: '色彩排序（按色谱）' },
+  { value: 'date-desc', en: 'Newest', label: '时间倒序', title: '时间倒序（未来 → 过去）' },
+  { value: 'date-asc', en: 'Oldest', label: '时间正序', title: '时间正序（过去 → 未来）' },
+  { value: 'random', en: 'Random', label: '随机排序', title: '随机排序' },
+  { value: 'color', en: 'Color', label: '色彩排序', title: '色彩排序（按色谱）' },
 ]
 
 const DIRECTIONS = [
-  { value: 'left', label: '向左', glyph: '←' },
-  { value: 'right', label: '向右', glyph: '→' },
-  { value: 'up', label: '向上', glyph: '↑' },
-  { value: 'down', label: '向下', glyph: '↓' },
+  { value: 'left', en: 'Left', label: '向左', glyph: '←' },
+  { value: 'right', en: 'Right', label: '向右', glyph: '→' },
+  { value: 'up', en: 'Up', label: '向上', glyph: '↑' },
+  { value: 'down', en: 'Down', label: '向下', glyph: '↓' },
 ]
 
 function clamp(value, min, max) {
@@ -71,13 +71,13 @@ function splitIntoLanes(items, count) {
   return lanes
 }
 
-function PosterTile({ poster, assetBase, onSelect, index, eager = false, duplicate = false }) {
+function PosterTile({ zh, poster, assetBase, onSelect, index, eager = false, duplicate = false }) {
   return (
     <button
       className="cmi-poster-tile"
       type="button"
       onClick={() => onSelect(poster)}
-      aria-label={`查看海报：${poster.title}`}
+      aria-label={`${zh ? "查看海报：" : "View poster: "}${poster.title}`}
       data-poster-key={poster.id}
       tabIndex={duplicate ? -1 : undefined}
       aria-hidden={duplicate ? 'true' : undefined}
@@ -100,7 +100,7 @@ function PosterTile({ poster, assetBase, onSelect, index, eager = false, duplica
   )
 }
 
-function SynchronousFlow({ posters, assetBase, direction, speed, paused, onSelect, size }) {
+function SynchronousFlow({ zh, posters, assetBase, direction, speed, paused, onSelect, size }) {
   const vertical = direction === 'up' || direction === 'down'
   const laneCount = vertical
     ? clamp(Math.ceil(size.width / 190), 3, 8)
@@ -120,7 +120,7 @@ function SynchronousFlow({ posters, assetBase, direction, speed, paused, onSelec
     <div
       className={`cmi-flow-wall cmi-flow-wall--sync cmi-flow-wall--${vertical ? 'vertical' : 'horizontal'} cmi-flow-wall--${direction}`}
       data-paused={paused ? 'true' : 'false'}
-      aria-label={`同步滚动海报墙，${DIRECTIONS.find(item => item.value === direction)?.label}`}
+      aria-label={zh ? `同步滚动海报墙，${DIRECTIONS.find(item => item.value === direction)?.label}` : `Synchronized poster wall, ${direction}`}
       style={{
         '--sync-lanes': laneCount,
         '--sync-tile-width': `${tileWidth}px`,
@@ -133,6 +133,7 @@ function SynchronousFlow({ posters, assetBase, direction, speed, paused, onSelec
           <div className="cmi-flow-set" key={repeat} aria-hidden={repeat === 1 ? 'true' : undefined}>
             {items.map((poster, index) => (
               <PosterTile
+                zh={zh}
                 key={`${repeat}-${index}-${poster.id}`}
                 poster={poster}
                 assetBase={assetBase}
@@ -149,7 +150,7 @@ function SynchronousFlow({ posters, assetBase, direction, speed, paused, onSelec
   )
 }
 
-function FlowWall({ posters, assetBase, direction, speed, paused, onSelect, size }) {
+function FlowWall({ zh, posters, assetBase, direction, speed, paused, onSelect, size }) {
   const vertical = direction === 'up' || direction === 'down'
   const laneCount = vertical
     ? clamp(Math.ceil(size.width / 190), 3, 8)
@@ -160,7 +161,7 @@ function FlowWall({ posters, assetBase, direction, speed, paused, onSelect, size
     <div
       className={`cmi-flow-wall cmi-flow-wall--${vertical ? 'vertical' : 'horizontal'} cmi-flow-wall--${direction}`}
       data-paused={paused ? 'true' : 'false'}
-      aria-label={`流动海报墙，${DIRECTIONS.find((item) => item.value === direction)?.label}`}
+      aria-label={zh ? `流动海报墙，${DIRECTIONS.find((item) => item.value === direction)?.label}` : `Scrolling poster wall, ${direction}`}
     >
       {lanes.map((lane, laneIndex) => (
         <div className="cmi-flow-lane" key={`${direction}-${laneIndex}`}>
@@ -175,6 +176,7 @@ function FlowWall({ posters, assetBase, direction, speed, paused, onSelect, size
               <div className="cmi-flow-set" key={repeat} aria-hidden={repeat === 1 ? 'true' : undefined}>
                 {lane.map((poster, posterIndex) => (
                   <PosterTile
+                    zh={zh}
                     key={`${repeat}-${poster.id}`}
                     poster={poster}
                     assetBase={assetBase}
@@ -193,7 +195,7 @@ function FlowWall({ posters, assetBase, direction, speed, paused, onSelect, size
   )
 }
 
-function FlipWall({ posters, assetBase, paused, onSelect, size, frequency, flipSpeed, probability, batchSize }) {
+function FlipWall({ zh, posters, assetBase, paused, onSelect, size, frequency, flipSpeed, probability, batchSize }) {
   const compact = size.width < 720
   const gap = compact ? 3 : 5
   const horizontalPadding = compact ? 8 : 14
@@ -315,7 +317,7 @@ function FlipWall({ posters, assetBase, paused, onSelect, size, frequency, flipS
       data-active-count={activeCount}
       data-probability={safeProbability}
       data-batch-size={safeBatchSize}
-      aria-label={`动态翻转静态海报墙，每分钟 ${safeFrequency} 个节拍，单卡概率 ${safeProbability}%，最多同时翻动 ${safeBatchSize} 张，速度 ${safeFlipSpeed} 倍`}
+      aria-label={zh ? `动态翻转静态海报墙，每分钟 ${safeFrequency} 个节拍，单卡概率 ${safeProbability}%，最多同时翻动 ${safeBatchSize} 张，速度 ${safeFlipSpeed} 倍` : "Rotating poster wall"}
     >
       {cells.map((cell, index) => {
         const front = posters[cell.front % posters.length]
@@ -328,7 +330,7 @@ function FlipWall({ posters, assetBase, paused, onSelect, size, frequency, flipS
             type="button"
             key={index}
             onClick={() => onSelect(visible)}
-            aria-label={`查看海报：${visible.title}`}
+            aria-label={`${zh ? "查看海报：" : "View poster: "}${visible.title}`}
             data-poster-key={visible.id}
             data-turn={cell.turn}
           >
@@ -350,7 +352,7 @@ function FlipWall({ posters, assetBase, paused, onSelect, size, frequency, flipS
   )
 }
 
-function DetailDrawer({ poster, assetBase, onClose }) {
+function DetailDrawer({ zh, poster, assetBase, onClose }) {
   const drawerRef = useRef(null)
 
   useEffect(() => {
@@ -363,11 +365,11 @@ function DetailDrawer({ poster, assetBase, onClose }) {
   }, [onClose])
 
   if (!poster) return null
-  const issueLabel = poster.series.issue ? `第 ${poster.series.issue} 期` : '社区活动'
+  const issueLabel = poster.series.issue ? (zh ? `第 ${poster.series.issue} 期` : `#${poster.series.issue}`) : (zh ? '社区活动' : 'Community event')
 
   return (
     <div className="cmi-detail-layer">
-      <button className="cmi-detail-backdrop" type="button" aria-label="关闭详情" onClick={onClose} />
+      <button className="cmi-detail-backdrop" type="button" aria-label={zh ? "关闭详情" : "Close details"} onClick={onClose} />
       <aside
         className="cmi-detail"
         role="dialog"
@@ -378,8 +380,8 @@ function DetailDrawer({ poster, assetBase, onClose }) {
       >
         <header className="cmi-detail__header">
           <p>CMI LIVING ARCHIVE</p>
-          <button type="button" onClick={onClose} aria-label="关闭海报详情">
-            <span>关闭</span>
+          <button type="button" onClick={onClose} aria-label={zh ? "关闭海报详情" : "Close poster details"}>
+            <span>{zh ? "关闭" : "Close"}</span>
             <b aria-hidden="true">×</b>
           </button>
         </header>
@@ -387,7 +389,7 @@ function DetailDrawer({ poster, assetBase, onClose }) {
         <figure className="cmi-detail__poster">
           <img src={getPosterUrl(poster, assetBase)} alt={poster.title} />
           <figcaption>
-            档案编号<br />{poster.id}
+            {zh ? "档案编号" : "Archive ID"}<br />{poster.id}
           </figcaption>
         </figure>
 
@@ -400,30 +402,30 @@ function DetailDrawer({ poster, assetBase, onClose }) {
 
           <dl className="cmi-detail__facts">
             <div>
-              <dt>活动时间</dt>
+              <dt>{zh ? "活动时间" : "Date"}</dt>
               <dd>{poster.eventTime}</dd>
             </div>
             <div>
-              <dt>发起 / 组织</dt>
+              <dt>{zh ? "发起 / 组织" : "Organizer"}</dt>
               <dd>{poster.initiator}</dd>
             </div>
             <div>
-              <dt>系列</dt>
+              <dt>{zh ? "系列" : "Series"}</dt>
               <dd>{poster.series.name} · {issueLabel}</dd>
             </div>
             <div>
-              <dt>微信发布</dt>
+              <dt>{zh ? "微信发布" : "Published on WeChat"}</dt>
               <dd>{poster.publishedAt}</dd>
             </div>
           </dl>
 
           <section className="cmi-detail__section">
-            <p className="cmi-detail__eyebrow">内容提要 / ABSTRACT</p>
+            <p className="cmi-detail__eyebrow">{zh ? "内容提要 / ABSTRACT" : "Summary"}</p>
             <p className="cmi-detail__summary">{poster.summary}</p>
           </section>
 
           <a className="cmi-detail__source" href={poster.articleUrl} target="_blank" rel="noreferrer">
-            <span>打开微信原文</span>
+            <span>{zh ? "打开微信原文" : "View on WeChat"}</span>
             <span aria-hidden="true">↗</span>
           </a>
         </div>
@@ -436,6 +438,7 @@ function DetailDrawer({ poster, assetBase, onClose }) {
  * 可独立嵌入的 CMI 社区历史海报墙。
  *
  * @param {object} props
+ * @param {boolean} [props.zh=true] Show Chinese controls.
  * @param {Array<object>} props.posters 海报数据；图片文件名是每条数据的主键。
  * @param {string} props.assetBase 优化后海报图片的公共路径。
  * @param {string} [props.logoUrl='/brand/cmi-community-logo.png'] CMI 社区 Logo 的公共路径。
@@ -462,6 +465,7 @@ function DetailDrawer({ poster, assetBase, onClose }) {
  * @param {string} [props.className=''] 传给组件根节点的附加类名。
  */
 export function CmiPosterWall({
+  zh = true,
   posters,
   assetBase = '/posters/',
   logoUrl = '/brand/cmi-community-logo.png',
@@ -565,12 +569,12 @@ export function CmiPosterWall({
       data-mode={mode}
       data-sort-order={sortOrder}
       data-scroll-style={scrollStyle}
-      aria-label="CMI Community Event Poster Museum 海报墙"
+      aria-label={zh ? "CMI Community Event Poster Museum 海报墙" : "CMI Community poster wall"}
     >
       <div className="cmi-poster-wall__grain" aria-hidden="true" />
       <header className="cmi-archive-head">
         <div className="cmi-archive-head__brand">
-          <img src={logoUrl} alt="CMI 社区 Logo" />
+          <img src={logoUrl} alt={zh ? "CMI 社区 Logo" : "CMI Community logo"} />
           <h1 aria-label="CMI Community｜Event Poster Museum，2023–2026">
             <span className="cmi-archive-head__main-title">
               <span className="cmi-archive-head__name">CMI Community</span>
@@ -593,7 +597,7 @@ export function CmiPosterWall({
               aria-controls="cmi-feedback-title"
             >
               <span aria-hidden="true">＋</span>
-              留言
+              {zh ? "留言" : "Feedback"}
             </button>
           )}
         </div>
@@ -605,7 +609,7 @@ export function CmiPosterWall({
             <button
               className="cmi-controls-backdrop"
               type="button"
-              aria-label="收起显示设置"
+              aria-label={zh ? "收起显示设置" : "Hide settings"}
               onClick={() => setControlsOpen(false)}
             />
           )}
@@ -616,42 +620,42 @@ export function CmiPosterWall({
             aria-expanded={controlsOpen}
             aria-controls="cmi-wall-controls"
           >
-            <span>{controlsOpen ? '收起' : '设置'}</span>
+            <span>{controlsOpen ? (zh ? '收起' : 'Hide') : (zh ? '设置' : 'Settings')}</span>
             <b aria-hidden="true">{controlsOpen ? '×' : '＋'}</b>
           </button>
           <nav
             className="cmi-wall-controls"
             id="cmi-wall-controls"
-            aria-label="海报墙显示设置"
+            aria-label={zh ? "海报墙显示设置" : "Poster settings"}
             data-mode={mode}
             data-mobile-open={controlsOpen ? 'true' : 'false'}
           >
-          <div className="cmi-control-group cmi-control-group--mode" role="group" aria-label="显示模式">
+          <div className="cmi-control-group cmi-control-group--mode" role="group" aria-label={zh ? "显示模式" : "Mode"}>
             <button type="button" aria-pressed={mode === 'flow'} className={mode === 'flow' ? 'is-active' : ''} onClick={() => setMode('flow')}>
-              流动墙
+              {zh ? "流动墙" : "Scroll"}
             </button>
             <button type="button" aria-pressed={mode === 'flip'} className={mode === 'flip' ? 'is-active' : ''} onClick={() => setMode('flip')}>
-              翻转墙
+              {zh ? "翻转墙" : "Flip"}
             </button>
           </div>
 
-          <div className="cmi-sort-control" role="group" aria-label="活动排序">
-            <span>排序</span>
+          <div className="cmi-sort-control" role="group" aria-label={zh ? "活动排序" : "Sort events"}>
+            <span>{zh ? "排序" : "Sort"}</span>
             <div className="cmi-sort-options">
               {SORT_ORDERS.map(order => (
-                <button key={order.value} type="button" title={order.title} aria-label={order.title}
+                <button key={order.value} type="button" title={zh ? order.title : order.en} aria-label={zh ? order.title : order.en}
                   aria-pressed={sortOrder === order.value} className={sortOrder === order.value ? 'is-active' : ''}
-                  onClick={() => chooseSort(order.value)}>{order.label}</button>
+                  onClick={() => chooseSort(order.value)}>{zh ? order.label : order.en}</button>
               ))}
             </div>
-            {sortOrder === 'random' && <button type="button" className="cmi-sort-again" onClick={() => chooseSort('random')}>重新打乱</button>}
+            {sortOrder === 'random' && <button type="button" className="cmi-sort-again" onClick={() => chooseSort('random')}>{zh ? "重新打乱" : "Shuffle"}</button>}
             {sortOrder === 'color' && (
               <span className="cmi-color-status" role="status" aria-live="polite">
                 {!paletteProgress || paletteProgress.completed < paletteProgress.total
-                  ? `正在分析色彩 ${paletteProgress?.completed ?? 0}/${posters.length}`
-                  : `红 → 紫 · 黑白灰${paletteProgress.failed ? ` · ${paletteProgress.failed} 张未能分析` : ''}`}
+                  ? `${zh ? "正在分析色彩" : "Analyzing colors"} ${paletteProgress?.completed ?? 0}/${posters.length}`
+                  : `${zh ? "红 → 紫 · 黑白灰" : "Red → violet · Grayscale"}${paletteProgress.failed ? ` · ${paletteProgress.failed} ${zh ? "张未能分析" : "unavailable"}` : ''}`}
                 {paletteProgress?.failed > 0 && paletteProgress.completed === paletteProgress.total && (
-                  <button type="button" onClick={() => setPaletteAttempt(value => value + 1)}>重试分析</button>
+                  <button type="button" onClick={() => setPaletteAttempt(value => value + 1)}>{zh ? "重试分析" : "Retry"}</button>
                 )}
               </span>
             )}
@@ -659,15 +663,15 @@ export function CmiPosterWall({
 
           {mode === 'flow' && (
             <>
-              <div className="cmi-control-group cmi-control-group--scroll" role="group" aria-label="滚动方式">
+              <div className="cmi-control-group cmi-control-group--scroll" role="group" aria-label={zh ? "滚动方式" : "Scrolling style"}>
                 <button type="button" aria-pressed={scrollStyle === 'sync'} className={scrollStyle === 'sync' ? 'is-active' : ''} onClick={() => setScrollStyle('sync')}>
-                  同步滚动
+                  {zh ? "同步滚动" : "In sync"}
                 </button>
                 <button type="button" aria-pressed={scrollStyle === 'differential'} className={scrollStyle === 'differential' ? 'is-active' : ''} onClick={() => setScrollStyle('differential')}>
-                  差速滚动
+                  {zh ? "差速滚动" : "Variable"}
                 </button>
               </div>
-              <div className="cmi-control-group cmi-control-group--direction" aria-label="流动方向">
+              <div className="cmi-control-group cmi-control-group--direction" aria-label={zh ? "流动方向" : "Direction"}>
                 {DIRECTIONS.map((item) => (
                   <button
                     type="button"
@@ -675,15 +679,15 @@ export function CmiPosterWall({
                     className={direction === item.value ? 'is-active' : ''}
                     onClick={() => setDirection(item.value)}
                     aria-pressed={direction === item.value}
-                    aria-label={item.label}
-                    title={item.label}
+                    aria-label={zh ? item.label : item.en}
+                    title={zh ? item.label : item.en}
                   >
                     {item.glyph}
                   </button>
                 ))}
               </div>
               <label className="cmi-speed-control">
-                <span>流速</span>
+                <span>{zh ? "流速" : "Speed"}</span>
                 <input
                   type="range"
                   min="0.55"
@@ -697,58 +701,58 @@ export function CmiPosterWall({
           )}
 
           {mode === 'flip' && (
-            <div className="cmi-flip-tuning" aria-label="翻转动画设置">
+            <div className="cmi-flip-tuning" aria-label={zh ? "翻转动画设置" : "Flip settings"}>
               <label className="cmi-tune-control">
-                <span>节拍 <output>{flipFrequency} 轮/分</output></span>
+                <span>{zh ? "节拍" : "Rate"} <output>{flipFrequency} {zh ? '轮/分' : 'rpm'}</output></span>
                 <input
                   type="range"
                   min="30"
                   max="120"
                   step="6"
                   value={flipFrequency}
-                  aria-label="翻动频率"
+                  aria-label={zh ? "翻动频率" : "Flip rate"}
                   onChange={(event) =>
                     setFlipFrequency(boundedNumber(event.target.value, flipFrequency, 30, 120))
                   }
                 />
               </label>
               <label className="cmi-tune-control">
-                <span>单卡概率 <output>{flipProbability}%</output></span>
+                <span>{zh ? "单卡概率" : "Chance"} <output>{flipProbability}%</output></span>
                 <input
                   type="range"
                   min="5"
                   max="45"
                   step="1"
                   value={flipProbability}
-                  aria-label="单卡翻动概率"
+                  aria-label={zh ? "单卡翻动概率" : "Flip probability"}
                   onChange={(event) =>
                     setFlipProbability(boundedNumber(event.target.value, flipProbability, 5, 45))
                   }
                 />
               </label>
               <label className="cmi-tune-control">
-                <span>同时翻动 <output>{flipBatchSize} 张</output></span>
+                <span>{zh ? "同时翻动" : "Batch"} <output>{flipBatchSize} {zh ? '张' : 'posters'}</output></span>
                 <input
                   type="range"
                   min="1"
                   max="8"
                   step="1"
                   value={flipBatchSize}
-                  aria-label="同时翻动数量"
+                  aria-label={zh ? "同时翻动数量" : "Batch size"}
                   onChange={(event) =>
                     setFlipBatchSize(Math.round(boundedNumber(event.target.value, flipBatchSize, 1, 8)))
                   }
                 />
               </label>
               <label className="cmi-tune-control">
-                <span>翻速 <output>{flipSpeed.toFixed(1)}×</output></span>
+                <span>{zh ? "翻速" : "Speed"} <output>{flipSpeed.toFixed(1)}×</output></span>
                 <input
                   type="range"
                   min="0.5"
                   max="2"
                   step="0.1"
                   value={flipSpeed}
-                  aria-label="翻动速度"
+                  aria-label={zh ? "翻动速度" : "Flip speed"}
                   onChange={(event) => setFlipSpeed(boundedNumber(event.target.value, flipSpeed, 0.5, 2))}
                 />
               </label>
@@ -757,7 +761,7 @@ export function CmiPosterWall({
 
           <button className="cmi-pause-control" type="button" aria-pressed={paused} onClick={() => setPaused((value) => !value)}>
             <span aria-hidden="true">{paused ? '▶' : 'Ⅱ'}</span>
-            {paused ? '继续' : '暂停'}
+            {paused ? (zh ? '继续' : 'Resume') : (zh ? '暂停' : 'Pause')}
           </button>
           </nav>
         </>
@@ -766,6 +770,7 @@ export function CmiPosterWall({
       <main className="cmi-wall-stage">
         {mode === 'flow' ? (
           <FlowDisplay
+            zh={zh}
             key={`${sortOrder}-${scrollStyle}-${direction}`}
             posters={orderedPosters}
             assetBase={assetBase}
@@ -777,6 +782,7 @@ export function CmiPosterWall({
           />
         ) : (
           <FlipWall
+            zh={zh}
             key={`${sortOrder}-${sortOrder === 'random' ? randomSeed : 0}-${sortOrder === 'color' ? palettes.size : 0}`}
             posters={orderedPosters}
             assetBase={assetBase}
@@ -797,6 +803,7 @@ export function CmiPosterWall({
 
       {selected && (
         <DetailDrawer
+          zh={zh}
           poster={selected}
           assetBase={assetBase}
           onClose={closeDetail}
