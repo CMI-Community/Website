@@ -1,3 +1,4 @@
+import { defineWelcomeTests } from "./welcome-tests";
 import { execFileSync } from "node:child_process";
 import { expect, test } from "@playwright/test";
 import { defineLannaProjectTests } from "./lanna-tests";
@@ -128,18 +129,10 @@ function d1(command: string): string {
   );
 }
 
-test("root renders the formal community homepage with independent museum fallbacks", async ({ page, request }) => {
-  const response = await request.get("/", { maxRedirects: 0 });
-  expect(response.status()).toBe(200);
-  await page.goto("/", { waitUntil: "domcontentloaded" });
-  await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("heading", { name: "CMI Community", exact: true })).toBeVisible();
-  await expect(page.getByText("一个在清迈的华人数字游民社区")).toBeVisible();
-  await expect(page.locator(".home-social__item")).toHaveCount(7);
-  const discord = page.locator('.home-social__item[href="https://discord.gg/BbaPPTRr9d"]');
-  await expect(discord).toBeVisible();
-  await expect(discord).not.toHaveClass(/is-featured/);
-  await expect(page.locator(".home-sticky-nav__discord")).toHaveCount(0);
+defineWelcomeTests(WAYTOAGI_ACTIVITY_URL);
+
+test("community archive retains independent museum fallbacks", async ({ page }) => {
+  await page.goto("/?lang=zh", { waitUntil: "domcontentloaded" });
   if (await page.locator(".photo-museum").count()) {
     const primaryLanes = page.locator(
       '.photo-museum__lane .photo-museum__set:not([aria-hidden="true"])',
@@ -156,93 +149,8 @@ test("root renders the formal community homepage with independent museum fallbac
   }
 });
 
-test("Projects menu exposes series and issues from both navigation states", async ({ page }) => {
-  test.setTimeout(60_000);
-  const homepageRequests: string[] = [];
-  page.on("request", (request) => homepageRequests.push(request.url()));
-  await page.goto("/", { waitUntil: "domcontentloaded" });
-
-  const heroTrigger = page.locator(".home-hero__topline .project-menu__trigger");
-  await expect(heroTrigger).toBeVisible();
-  await expect(heroTrigger).toHaveAccessibleName("Projects 项目系列");
-  await expect(page.locator(".home-sticky-nav .project-menu__trigger")).toHaveCount(0);
-
-  const heroPanel = page.locator(".home-hero__topline .project-menu__panel");
-  await expect(async () => {
-    if (!(await heroPanel.isVisible())) {
-      await heroTrigger.focus();
-      await page.keyboard.press("Enter");
-    }
-    await expect(heroPanel).toBeVisible({ timeout: 1000 });
-  }).toPass({ timeout: 15_000 });
-  await expect(heroPanel.getByText("01 / 一级目录 · SERIES")).toBeVisible();
-  await expect(heroPanel.getByText("02 / 二级目录 · ISSUES")).toBeVisible();
-  await expect(heroPanel.getByText("WaytoAGI 切磋大会 · 清迈场")).toBeVisible();
-  await expect(heroPanel.getByText("WaytoAGI 发起 · CMI Community 组织清迈场")).toBeVisible();
-  const externalIssue = heroPanel.getByRole("link", { name: /第 27 期 · 即兴戏剧 \+ AI 短剧共创/ });
-  await expect(externalIssue).toContainText("2026.08.30");
-  await expect(externalIssue).toHaveAttribute("href", WAYTOAGI_ACTIVITY_URL);
-  await expect(externalIssue).toHaveAttribute("target", "_blank");
-  const nativeIssue = heroPanel.getByRole("link", { name: /第 26 期 · 博物馆奇妙日/ });
-  await expect(nativeIssue).toContainText("2026.07.26");
-  await expect(nativeIssue).toHaveAttribute("href", "/project/waytoagi/26-lanna-museum");
-  await expect(nativeIssue).not.toHaveAttribute("target", "_blank");
-  await expect(nativeIssue).not.toHaveAttribute("rel", "noreferrer");
-  expect(homepageRequests.some((url) => url.includes("/lanna-museum/"))).toBe(false);
-  expect(homepageRequests.some((url) => url.includes("/media/projects/waytoagi/26-lanna-museum/"))).toBe(false);
-
-  const panelBounds = await heroPanel.evaluate((panel) => {
-    const rect = panel.getBoundingClientRect();
-    return { left: rect.left, right: rect.right, viewportWidth: window.innerWidth };
-  });
-  expect(panelBounds.left).toBeGreaterThanOrEqual(0);
-  expect(panelBounds.right).toBeLessThanOrEqual(panelBounds.viewportWidth + 1);
-
-  await page.keyboard.press("Escape");
-  await expect(heroPanel).toHaveCount(0);
-  await expect(heroTrigger).toBeFocused();
-
-  await heroTrigger.click();
-  await externalIssue.evaluate((link) => {
-    link.addEventListener("click", (event) => event.preventDefault(), { once: true });
-  });
-  await externalIssue.click();
-  await expect(heroPanel).toHaveCount(0);
-  await expect(heroTrigger).toBeFocused();
-
-  await heroTrigger.click();
-  await page.locator("body").dispatchEvent("pointerdown", {
-    pointerType: "mouse",
-    clientX: 2,
-    clientY: 2,
-  });
-  await expect(heroPanel).toHaveCount(0);
-
-  await page.locator('.home-museum-entries a[href="#photo-museum"]').click();
-  await expect(page.locator('.home-sticky-nav[data-visible="true"]')).toBeVisible();
-  const stickyTrigger = page.locator(".home-sticky-nav .project-menu__trigger");
-  await expect(stickyTrigger).toBeVisible();
-  await stickyTrigger.click();
-  const stickyPanel = page.locator(".home-sticky-nav .project-menu__panel");
-  await expect(stickyPanel).toBeVisible();
-  await expect(stickyPanel.getByRole("link", { name: /第 26 期 · 博物馆奇妙日/ })).toHaveAttribute(
-    "href",
-    "/project/waytoagi/26-lanna-museum",
-  );
-
-  const stickyBounds = await stickyPanel.evaluate((panel) => {
-    const rect = panel.getBoundingClientRect();
-    return { left: rect.left, right: rect.right, viewportWidth: window.innerWidth };
-  });
-  expect(stickyBounds.left).toBeGreaterThanOrEqual(0);
-  expect(stickyBounds.right).toBeLessThanOrEqual(stickyBounds.viewportWidth + 1);
-
-  await stickyPanel.getByRole("link", { name: /第 26 期 · 博物馆奇妙日/ }).click();
-  await expect(page).toHaveURL(/\/project\/waytoagi\/26-lanna-museum$/);
-});
-
 test("activity timeline keeps future and completed events around NOW", async ({ page }, testInfo) => {
-  await page.goto(`/?__activityNow=${encodeURIComponent(new Date(ACTIVITY_TIMELINE_TEST_NOW).toISOString())}`, {
+  await page.goto(`/?lang=zh&__activityNow=${encodeURIComponent(new Date(ACTIVITY_TIMELINE_TEST_NOW).toISOString())}`, {
     waitUntil: "domcontentloaded",
   });
   const section = page.locator(".activity-timeline");
@@ -361,7 +269,7 @@ test("page fits the active viewport", async ({ page }) => {
 });
 
 test("poster wall keeps time ordering independent of synchronous and differential motion", async ({ page }) => {
-  await page.goto("/?__activityNow=2026-09-19T08%3A00%3A00.000Z", { waitUntil: "domcontentloaded" });
+  await page.goto("/?lang=zh&__activityNow=2026-09-19T08%3A00%3A00.000Z", { waitUntil: "domcontentloaded" });
   const wall = page.locator("#event-museum .cmi-poster-wall");
   await wall.scrollIntoViewIfNeeded();
   await expect(wall).toHaveAttribute("data-scroll-style", "sync");
@@ -474,7 +382,7 @@ test("poster random order stays stable and color order follows actual image pixe
 
 test("activity timeline removes its 3D motion when reduced motion is requested", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto(`/?__activityNow=${encodeURIComponent(new Date(ACTIVITY_TIMELINE_TEST_NOW).toISOString())}`, {
+  await page.goto(`/?lang=zh&__activityNow=${encodeURIComponent(new Date(ACTIVITY_TIMELINE_TEST_NOW).toISOString())}`, {
     waitUntil: "domcontentloaded",
   });
   const posterButton = page.locator(".activity-timeline__activity").first().getByRole("button");

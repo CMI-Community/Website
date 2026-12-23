@@ -12,6 +12,7 @@ import type { PhotoRecord } from "../photo-catalog";
 import "./photo-museum.css";
 
 interface PhotoMuseumProps {
+  zh?: boolean;
   photos: PhotoRecord[];
   assetBase: string;
 }
@@ -26,11 +27,13 @@ function assetUrl(assetBase: string, path: string): string {
 function PhotoCard({
   photo,
   assetBase,
+  zh,
   onOpen,
   duplicate = false,
 }: {
   photo: PhotoRecord;
   assetBase: string;
+  zh: boolean;
   onOpen: (photo: PhotoRecord, trigger: HTMLButtonElement) => void;
   duplicate?: boolean;
 }) {
@@ -44,11 +47,11 @@ function PhotoCard({
       onClick={(event) => onOpen(photo, event.currentTarget)}
       tabIndex={duplicate ? -1 : 0}
       data-photo-id={photo.id}
-      aria-label={`放大查看：${photo.alt}`}
+      aria-label={`${zh ? "放大查看：" : "View photo: "}${photo.alt}`}
     >
       {failed ? (
         <span className="photo-museum__image-error" role="img" aria-label={photo.alt}>
-          <b>影像暂时无法显示</b>
+          <b>{zh ? "影像暂时无法显示" : "Image unavailable"}</b>
           <small>{photo.id}</small>
         </span>
       ) : (
@@ -71,6 +74,7 @@ function PhotoCard({
 function PhotoLane({
   photos,
   assetBase,
+  zh,
   direction,
   laneIndex,
   onOpen,
@@ -79,6 +83,7 @@ function PhotoLane({
   assetBase: string;
   direction: "left" | "right";
   laneIndex: number;
+  zh: boolean;
   onOpen: (photo: PhotoRecord, trigger: HTMLButtonElement) => void;
 }) {
   const laneStyle = {
@@ -100,6 +105,7 @@ function PhotoLane({
           >
             {photos.map((photo) => (
               <PhotoCard
+                zh={zh}
                 photo={photo}
                 assetBase={assetBase}
                 onOpen={onOpen}
@@ -114,7 +120,7 @@ function PhotoLane({
   );
 }
 
-export function PhotoMuseum({ photos, assetBase }: PhotoMuseumProps) {
+export function PhotoMuseum({ photos, assetBase, zh = true }: PhotoMuseumProps) {
   const orderedPhotos = useMemo(
     () => [...photos].sort((a, b) => a.displayOrder - b.displayOrder),
     [photos],
@@ -234,21 +240,22 @@ export function PhotoMuseum({ photos, assetBase }: PhotoMuseumProps) {
       <header className="photo-museum__header">
         <div>
           <p>PHOTO MUSEUM · COMMUNITY MEMORY</p>
-          <h2>我们一起留下的现场</h2>
+          <h2>{zh ? "我们一起留下的现场" : "Moments together"}</h2>
         </div>
         <div className="photo-museum__header-meta">
           <span>{String(orderedPhotos.length).padStart(2, "0")} FRAGMENTS</span>
           <span>CHIANG MAI</span>
           <button type="button" onClick={() => setPaused((value) => !value)} aria-pressed={paused}>
             <b aria-hidden="true">{paused ? "▶" : "Ⅱ"}</b>
-            {paused ? "继续流动" : "暂停流动"}
+            {paused ? (zh ? "继续流动" : "Resume") : (zh ? "暂停流动" : "Pause")}
           </button>
         </div>
       </header>
 
-      <div className="photo-museum__viewport" aria-label="CMI Community 动态照片墙">
+      <div className="photo-museum__viewport" aria-label={zh ? "CMI Community 动态照片墙" : "CMI Community photo wall"}>
         {lanes.map((lanePhotos, laneIndex) => (
           <PhotoLane
+            zh={zh}
             photos={lanePhotos}
             assetBase={assetBase}
             direction={laneIndex % 2 === 0 ? "left" : "right"}
@@ -260,8 +267,8 @@ export function PhotoMuseum({ photos, assetBase }: PhotoMuseumProps) {
       </div>
 
       <footer className="photo-museum__footer">
-        <span>每一张照片保持原始比例</span>
-        <span>点击进入全屏浏览</span>
+        <span>{zh ? "每一张照片保持原始比例" : "Photos in their original proportions"}</span>
+        <span>{zh ? "点击进入全屏浏览" : "Select a photo for full screen"}</span>
       </footer>
 
       {selectedPhoto && selectedIndex !== null && createPortal(
@@ -269,21 +276,21 @@ export function PhotoMuseum({ photos, assetBase }: PhotoMuseumProps) {
           className="photo-lightbox"
           role="dialog"
           aria-modal="true"
-          aria-label={`照片 ${selectedIndex + 1} / ${orderedPhotos.length}`}
+          aria-label={`${zh ? "照片" : "Photo"} ${selectedIndex + 1} / ${orderedPhotos.length}`}
           ref={dialogRef}
         >
-          <button className="photo-lightbox__backdrop" tabIndex={-1} type="button" onClick={closePhoto} aria-label="关闭照片背景" />
+          <button className="photo-lightbox__backdrop" tabIndex={-1} type="button" onClick={closePhoto} aria-label={zh ? "关闭照片背景" : "Close photo"} />
           <header className="photo-lightbox__header">
             <div>
               <b>PHOTO MUSEUM</b>
               <span>{String(selectedIndex + 1).padStart(2, "0")} / {String(orderedPhotos.length).padStart(2, "0")}</span>
             </div>
             <button type="button" onClick={closePhoto} ref={closeButtonRef}>
-              关闭 <span aria-hidden="true">×</span>
+              {zh ? "关闭" : "Close"} <span aria-hidden="true">×</span>
             </button>
           </header>
           <figure onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
-            {failedPhotoId === selectedPhoto.id ? <p role="status">照片暂时无法显示，请切换其他照片或关闭。</p> : <img
+            {failedPhotoId === selectedPhoto.id ? <p role="status">{zh ? "照片暂时无法显示，请切换其他照片或关闭。" : "Photo unavailable. Try another photo or close the viewer."}</p> : <img
               key={selectedPhoto.id}
               src={assetUrl(assetBase, selectedPhoto.fullPath)}
               alt={selectedPhoto.alt}
@@ -292,10 +299,10 @@ export function PhotoMuseum({ photos, assetBase }: PhotoMuseumProps) {
               onError={() => setFailedPhotoId(selectedPhoto.id)}
             />}
           </figure>
-          <nav className="photo-lightbox__controls" aria-label="照片切换">
-            <button type="button" onClick={() => movePhoto(-1)} aria-label="上一张照片">← <span>上一张</span></button>
+          <nav className="photo-lightbox__controls" aria-label={zh ? "照片切换" : "Photo navigation"}>
+            <button type="button" onClick={() => movePhoto(-1)} aria-label={zh ? "上一张照片" : "Previous photo"}>← <span>{zh ? "上一张" : "Previous"}</span></button>
             <p>{selectedPhoto.alt}</p>
-            <button type="button" onClick={() => movePhoto(1)} aria-label="下一张照片"><span>下一张</span> →</button>
+            <button type="button" onClick={() => movePhoto(1)} aria-label={zh ? "下一张照片" : "Next photo"}><span>{zh ? "下一张" : "Next"}</span> →</button>
           </nav>
         </div>, document.body,
       )}

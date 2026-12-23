@@ -175,7 +175,7 @@ test("admin creates, previews, publishes, edits and unpublishes a real local eve
       .locator("article>img")
       .getAttribute("src");
     expect((await request.get(mediaUrl!)).status()).toBe(200);
-    await publicPage.goto("/", { waitUntil: "domcontentloaded" });
+    await publicPage.goto("/?lang=zh", { waitUntil: "domcontentloaded" });
     await expect(
       publicPage.getByRole("heading", { name: title, exact: true }),
     ).toBeVisible();
@@ -203,7 +203,7 @@ test("admin creates, previews, publishes, edits and unpublishes a real local eve
     await expect(page.getByRole("status")).toContainText("活动已下架");
     expect((await request.get(`/events/${id}`)).status()).toBe(404);
     expect((await request.get(mediaUrl!)).status()).toBe(404);
-    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await page.goto("/?lang=zh", { waitUntil: "domcontentloaded" });
     await expect(
       page.getByRole("heading", { name: title + " · 已修改", exact: true }),
     ).toHaveCount(0);

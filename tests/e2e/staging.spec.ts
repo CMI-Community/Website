@@ -1,3 +1,4 @@
+import { defineWelcomeTests } from "./welcome-tests";
 import { expect, test } from "@playwright/test";
 import { defineLannaProjectTests } from "./lanna-tests";
 
@@ -50,85 +51,14 @@ function expectedActivityTimeline(activities: RemoteActivity[], now: number) {
   return { ongoing: ongoing.slice(0, 5), upcoming, completed, museumReady };
 }
 
-test("staging serves the formal three-screen homepage", async ({ page, request }) => {
-  const root = await request.get("/", { maxRedirects: 0 });
-  expect(root.status()).toBe(200);
-
-  await page.goto("/", { waitUntil: "domcontentloaded" });
-  await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("heading", { name: "CMI Community", exact: true })).toBeVisible();
-  await expect(page.getByText("一个在清迈的华人数字游民社区")).toBeVisible();
-  await expect(page.locator(".home-social__item")).toHaveCount(7);
-  const discord = page.locator('.home-social__item[href="https://discord.gg/BbaPPTRr9d"]');
-  await expect(discord).toBeVisible();
-  await expect(discord).not.toHaveClass(/is-featured/);
-  await expect(page.locator(".home-sticky-nav__discord")).toHaveCount(0);
-  await expect(
-    page.locator('.home-social__item[href^="https://space.bilibili.com/3706956986452842"]'),
-  ).toBeVisible();
-});
-
-test("Projects menu is available before and after the hero", async ({ page }) => {
-  const homepageRequests: string[] = [];
-  page.on("request", (request) => homepageRequests.push(request.url()));
-  await page.goto("/", { waitUntil: "domcontentloaded" });
-
-  const heroTrigger = page.locator(".home-hero__topline .project-menu__trigger");
-  await expect(heroTrigger).toBeVisible();
-  await expect(page.locator(".home-sticky-nav .project-menu__trigger")).toHaveCount(0);
-  await heroTrigger.click();
-
-  const heroPanel = page.locator(".home-hero__topline .project-menu__panel");
-  await expect(heroPanel).toBeVisible({ timeout: 15_000 });
-  await expect(heroPanel.getByText("01 / 一级目录 · SERIES")).toBeVisible();
-  await expect(heroPanel.getByText("02 / 二级目录 · ISSUES")).toBeVisible();
-  await expect(heroPanel.getByText("WaytoAGI 切磋大会 · 清迈场")).toBeVisible();
-  const externalIssue = heroPanel.getByRole("link", { name: /第 27 期 · 即兴戏剧 \+ AI 短剧共创/ });
-  await expect(externalIssue).toContainText("2026.08.30");
-  await expect(externalIssue).toHaveAttribute("href", WAYTOAGI_ACTIVITY_URL);
-  await expect(externalIssue).toHaveAttribute("target", "_blank");
-  const nativeIssue = heroPanel.getByRole("link", { name: /第 26 期 · 博物馆奇妙日/ });
-  await expect(nativeIssue).toContainText("2026.07.26");
-  await expect(nativeIssue).toHaveAttribute("href", "/project/waytoagi/26-lanna-museum");
-  await expect(nativeIssue).not.toHaveAttribute("target", "_blank");
-  expect(homepageRequests.some((url) => url.includes("/lanna-museum/"))).toBe(false);
-  expect(homepageRequests.some((url) => url.includes("/media/projects/waytoagi/26-lanna-museum/"))).toBe(false);
-
-  await page.keyboard.press("Escape");
-  await expect(heroPanel).toHaveCount(0);
-  await expect(heroTrigger).toBeFocused();
-
-  await page.evaluate(() => document.fonts.ready);
-  await page.locator('.home-museum-entries a[href="#photo-museum"]').click();
-  await expect(page.locator("#photo-museum")).toBeInViewport({ timeout: 15_000 });
-  await expect(page.locator('.home-sticky-nav[data-visible="true"]')).toBeVisible({
-    timeout: 15_000,
-  });
-  const stickyTrigger = page.locator(".home-sticky-nav .project-menu__trigger");
-  await stickyTrigger.click();
-  const stickyPanel = page.locator(".home-sticky-nav .project-menu__panel");
-  await expect(stickyPanel).toBeVisible();
-  await expect(stickyPanel.getByRole("link", { name: /第 26 期 · 博物馆奇妙日/ })).toHaveAttribute(
-    "href",
-    "/project/waytoagi/26-lanna-museum",
-  );
-
-  const dimensions = await page.evaluate(() => ({
-    scrollWidth: document.documentElement.scrollWidth,
-    clientWidth: document.documentElement.clientWidth,
-  }));
-  expect(dimensions.scrollWidth).toBeLessThanOrEqual(dimensions.clientWidth + 1);
-
-  await page.goto("/project/waytoagi/26-lanna-museum", { waitUntil: "domcontentloaded" });
-  await expect(page).toHaveURL(/\/project\/waytoagi\/26-lanna-museum$/);
-});
+defineWelcomeTests(WAYTOAGI_ACTIVITY_URL);
 
 test("deployed timeline matches current public activities around NOW", async ({ page, request }, testInfo) => {
   const response = await request.get("/api/v1/events");
   expect(response.status()).toBe(200);
   const { events } = await response.json() as { events: RemoteActivity[] };
   expect(new Set(events.map((event) => event.id)).size).toBe(events.length);
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.goto("/?lang=zh", { waitUntil: "domcontentloaded" });
   const section = page.locator(".activity-timeline");
   const expected = expectedActivityTimeline(events, Date.now());
   const active = [...expected.ongoing, ...expected.upcoming];
@@ -218,17 +148,12 @@ test("deployed timeline matches current public activities around NOW", async ({ 
 
 test("Photo Museum preserves every image and supports navigation and full-screen viewing", async ({ page }) => {
   test.setTimeout(60_000);
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.goto("/?lang=zh", { waitUntil: "domcontentloaded" });
   await page.evaluate(() => document.fonts.ready);
   await page.locator('.home-museum-entries a[href="#photo-museum"]').click();
   await expect(page.locator("#photo-museum")).toBeInViewport();
-  await expect(page.locator('.home-sticky-nav[data-visible="true"]')).toBeVisible({
-    timeout: 15_000,
-  });
-  await expect(page.locator('.home-sticky-nav a[aria-current="page"]')).toHaveAttribute(
-    "href",
-    "#photo-museum",
-  );
+  await expect(page.locator(".cm-header")).toBeVisible();
+  await expect(page).toHaveURL(/#photo-museum$/);
   await page.getByRole("button", { name: "暂停流动" }).click();
 
   const primaryLanes = page.locator(
@@ -269,7 +194,7 @@ test("Photo Museum preserves every image and supports navigation and full-screen
   await expect(page.locator(".photo-lightbox")).toHaveCount(0);
 
   await page
-    .locator('.home-sticky-nav a[href="#event-museum"]')
+    .locator('.home-museum-entries a[href="#event-museum"]')
     .evaluate((link: HTMLAnchorElement) => link.click());
   await expect(page).toHaveURL(/#event-museum$/);
   const eventMuseum = page.locator("#event-museum .cmi-poster-wall--homepage");
