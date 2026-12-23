@@ -3,10 +3,9 @@ import { ArrowUpRight, CaretDown, Cube, Globe, Images, List, X } from "@phosphor
 import { menuOrder, programEntryUrl, programUrl, titleFor, type Language, type Program } from "./programs";
 import "./welcome.css";
 
-export const services = {
+const services = {
   printing: "https://3dprint.cmi.community/",
   printingInSetup: true,
-  prints: (lang: Language) => "https://tool.cmi.community/ukiyo-e/?lang=" + lang,
 };
 
 type Panel = "programs" | "services" | "more";
@@ -83,7 +82,7 @@ export function Navigation({ lang, current }: Props) {
                   {services.printingInSetup && <small>{zh ? "平台部署中，可先用 WhatsApp 咨询" : "In setup · Ask us on WhatsApp for now"}</small>}
                 </span><ArrowUpRight size={17} />
               </a>
-              <a href={services.prints(lang)} target="_blank" rel="noreferrer">
+              <a href={programEntryUrl("ukiyo-e", lang)} target="_blank" rel="noreferrer">
                 <Images size={23} /><span>{zh ? "浮世绘作品" : "Ukiyo-e collection"}</span><ArrowUpRight size={17} />
               </a>
             </div>}

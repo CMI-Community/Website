@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { EventMuseumPoster } from "../app/modules/activities/activity-catalog";
 import { programPosters } from "../app/modules/welcome/catalog";
-import { homeOrder, isProgram, menuOrder, programUrl, programs, whatsappUrl } from "../app/modules/welcome/programs";
+import { homeOrder, isProgram, menuOrder, programEntryUrl, programUrl, programs, whatsappUrl } from "../app/modules/welcome/programs";
 
 function poster(title: string, series = "", imagePath = "test.webp"): EventMuseumPoster {
   return {
@@ -17,11 +17,22 @@ describe("public program directory", () => {
     expect(new Set(homeOrder.map(key => programs[key].art))).toHaveLength(7);
     expect(isProgram("toString")).toBe(false);
     for (const key of menuOrder) {
-      expect(programUrl(key, "zh")).toBe("/programs/" + key + "?lang=zh");
-      expect(programUrl(key, "en")).toBe("/programs/" + key);
+      if (key !== "ai-3d" && key !== "ukiyo-e") {
+        expect(programUrl(key, "zh")).toBe("/programs/" + key + "?lang=zh");
+        expect(programUrl(key, "en")).toBe("/programs/" + key);
+      }
       for (const lang of ["en", "zh"] as const) {
         expect(programs[key].description[lang]).toBeTruthy();
         expect(new URL(whatsappUrl(lang, key)).searchParams.get("text")).toContain(programs[key].name[lang]);
+      }
+    }
+  });
+
+  it("uses one workshop anchor and the tools directory link regardless of language", () => {
+    for (const lang of ["en", "zh"] as const) {
+      for (const url of [programUrl, programEntryUrl]) {
+        expect(url("ai-3d", lang)).toBe("https://program.cmi.community/3D-AI-workshop#gifts");
+        expect(url("ukiyo-e", lang)).toBe("https://tool.cmi.community/ukiyo-e/");
       }
     }
   });
