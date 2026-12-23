@@ -2,7 +2,7 @@ import type { PropsWithChildren } from "react";
 import { ArrowDown, ArrowLeft, ArrowUpRight, Asterisk, MapPin } from "@phosphor-icons/react/ssr";
 import { getProjectIssuePath, PROJECT_SERIES } from "../projects/project-catalog";
 import { COMMUNITY_LINKS } from "../../shared/community-socials";
-import { Contact, Join } from "./Contact";
+import { CommunityChannels, Contact, Join } from "./Contact";
 import { Gallery } from "./Gallery";
 import { Brand, Navigation } from "./Navigation";
 import { homeOrder, identity, programEntryUrl, programUrl, programs, titleFor, marketEnd, type Program, type Language } from "./programs";
@@ -15,8 +15,8 @@ function Footer({ lang }: Props) {
   const zh = lang === "zh";
   return <footer className="cm-footer"><div className="cm-wrap">
     <Brand lang={lang} />
-    <a href="/series">{zh ? "全部系列" : "Series archive"}</a>
     <a href="/cooperation">{zh ? "活动合作须知" : "Event partnerships"}</a>
+    <a href={COMMUNITY_LINKS.lineGroup} target="_blank" rel="noreferrer">{zh ? "LINE 群" : "LINE group"}</a>
     <a href={COMMUNITY_LINKS.xiaohongshu}>{zh ? "小红书" : "RedNote"}</a>
     <a href={COMMUNITY_LINKS.bilibili}>Bilibili</a>
     <a href={COMMUNITY_LINKS.discord}>Discord</a>
@@ -46,6 +46,7 @@ export function Welcome({ lang, children }: PropsWithChildren<Props>) {
               </div>
               <p>{identity[lang]}</p>
               <Contact lang={lang} />
+              <CommunityChannels lang={lang} />
             </div>
             <div className="cm-glass" aria-hidden="true"><img src="/welcome/hero.webp" width="1536" height="1024" alt="" fetchPriority="high" /></div>
           </div>

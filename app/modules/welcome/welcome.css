@@ -31,6 +31,8 @@ body:has(.cm-header){background:#faf9f5}
 .cm-menu a{min-height:46px;padding:10px 12px;gap:10px;border-radius:12px;justify-content:space-between}
 .cm-menu a:hover,.cm-menu a:focus-visible{background:#f4f2eb}
 .cm-menu a span[aria-hidden]{opacity:.42}
+.cm-menu .cm-all-series{position:relative;margin-top:9px;font-weight:800}
+.cm-all-series::before{content:"";position:absolute;inset:-5px 12px auto;border-top:1px solid var(--line)}
 .cm-services{width:326px}
 .cm-services a{justify-content:start;padding:13px 12px}
 .cm-services a span{flex:1}
@@ -60,6 +62,11 @@ body:has(.cm-header){background:#faf9f5}
 .cm-actions .cm-wechat{background:#ffffff73;box-shadow:inset 0 1px 3px #fff9}
 .cm-actions .cm-wechat:hover{background:#fff}
 .cm-launch{margin-left:5px}
+.cm-channels{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));width:min(100%,405px);margin-top:17px}
+.cm-channels a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:52px;color:#373e39;font-size:12px;line-height:1.2;letter-spacing:-.012em;font-weight:680;transition:color .16s,transform .16s}
+.cm-channels a:hover,.cm-channels a:focus-visible{color:#924423;transform:translateY(-2px)}
+.cm-rednote{display:grid;place-items:center;width:25px;height:25px;border-radius:7px;background:currentColor;font-size:0}
+.cm-rednote::after{content:"小红书";color:var(--base);font:800 8px/1 "PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:-.09em}
 .cm-shell .cm-text-link,.cm-back{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;font-size:15px;font-weight:700;letter-spacing:-.02em}
 .cm-programs{padding-block:42px 76px}
 .cm-section-title{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-bottom:24px}
@@ -136,13 +143,8 @@ body:has(.cm-header){background:#faf9f5}
 .cm-caption{display:block;margin:13px 0 3px;font-weight:750;font-size:16px;line-height:1.4;letter-spacing:-.03em}
 .cm-poster small{color:var(--muted);font-size:13px}
 .cm-no-image{display:block;padding:20px;font-size:15px;text-align:center}
-.cm-join{display:grid;grid-template-columns:1.7fr 1fr auto;align-items:center;gap:6%;border-top:1px solid var(--line);padding:48px 0}
+.cm-join{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6%;border-top:1px solid var(--line);padding:48px 0}
 .cm-join p{margin:14px 0 22px;max-width:31em;font-size:16px}
-.cm-wechat-id{min-width:191px;text-align:left}
-.cm-wechat-id>div{display:flex;align-items:center;justify-content:space-between;gap:16px}
-.cm-wechat-id strong{font-size:20px;user-select:all;font-weight:750;letter-spacing:-.045em}
-.cm-wechat-id>span{display:block;color:var(--muted);font-size:13px}
-.cm-wechat-id button{font-size:13px;display:inline-flex;align-items:center;gap:5px;font-weight:720;padding:9px 11px;border-radius:22px;background:#e6e9e2}
 .cm-qr{text-align:center;font-weight:680;font-size:13px}
 .cm-qr img{width:154px;height:auto;margin:0 auto 9px;border:6px solid white;border-radius:9px}
 .cm-modal{border:0;position:fixed;padding:0;color:var(--ink);border-radius:24px;background:var(--paper);box-shadow:0 20px 50px #0002;margin:auto;overscroll-behavior:contain}
@@ -150,9 +152,8 @@ body:has(.cm-header){background:#faf9f5}
 .cm-modal[open]{animation:cm-in .18s ease-out}
 .cm-contact-modal{width:min(92vw,390px);max-height:91dvh}
 .cm-contact-modal>div{padding:34px 30px 26px}
-.cm-contact-modal h2{font-size:25px}
+.cm-contact-modal h2{text-align:center;margin:6px 0 18px;font-size:23px}
 .cm-contact-modal .cm-qr img{width:min(225px,65vw)}
-.cm-contact-modal .cm-wechat-id{margin:19px 0 22px;padding-block:15px;border-block:1px solid var(--line)}
 .cm-modal .cm-icon-button{width:42px;height:42px;display:inline-grid;flex-shrink:0;place-items:center;border-radius:50%;background:#ffffff1a}
 .cm-modal .cm-icon-button:hover{background:#8883}
 .cm-modal .cm-icon-button:disabled{visibility:hidden}
@@ -176,6 +177,9 @@ body:has(.cm-header){background:#faf9f5}
   .cm-brand{font-size:17px;gap:5px}
   .cm-brand img{width:46px;height:46px}
   .cm-intro{padding-left:4%}
+  .cm-intro .cm-launch{display:none}
+  .cm-intro .cm-button{padding-inline:16px}
+  .cm-channels{max-width:354px}
   .cm-intro h1{font-size:8.4vw}
   .cm-hero-inner{min-height:466px}
   .cm-program-grid{gap:16px}
@@ -205,14 +209,13 @@ body:has(.cm-header){background:#faf9f5}
   .cm-intro p{font-size:15px;max-width:22em}
   .cm-hero-inner{min-height:419px}
   .cm-glass{width:60%;left:46%}
-  .cm-detail .cm-actions .cm-launch{display:none}
+  .cm-detail .cm-actions .cm-launch,.cm-join .cm-launch{display:none}
+  .cm-intro .cm-button{padding-inline:12px;gap:7px}
   .cm-detail h1{font-size:40px}
   .cm-poster-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
   .cm-gallery .cm-section-title{align-items:start;flex-direction:column}
   .cm-projects{grid-template-columns:1fr;gap:16px}
-  .cm-join{grid-template-columns:1fr auto;gap:20px}
-  .cm-join .cm-qr{grid-column:2;grid-row:1/3}
-  .cm-join .cm-wechat-id{width:230px}
+  .cm-join{gap:20px}
 }
 @media(max-width:740px){
   html:has(.cm-header){scroll-padding-top:63px}
@@ -229,15 +232,17 @@ body:has(.cm-header){background:#faf9f5}
   .cm-menu,.cm-services,.cm-mobile-more .cm-menu{left:auto;right:0;width:min(360px,94vw);top:calc(100% + 5px)}
   .cm-menu a{min-height:47px}
   .cm-menu-programs{left:0;right:auto}
-  .cm-hero-inner{flex-direction:column;justify-content:center;min-height:0;gap:5px;padding:14px 0 38px}
+  .cm-hero-inner{flex-direction:column;justify-content:center;min-height:0;gap:3px;padding:8px 0 23px}
   .cm-hero::before{background-size:145% 61%,145% 60%;background-image:url("/welcome/corners.webp"),url("/welcome/corners.webp");background-position:right -4vw top -3vw,left -7vw bottom -6vw;mask-image:linear-gradient(#000 0%,#000 15%,transparent 35%,transparent 67%,#000 85%)}
-  .cm-glass{order:-1;position:relative;top:auto;left:auto;transform:none;width:min(94%,386px)}
+  .cm-glass{order:-1;position:relative;top:auto;left:auto;transform:none;width:min(90%,365px)}
   .cm-intro{text-align:center;display:flex;flex-direction:column;align-items:center;width:100%;padding:0}
   .cm-intro h1{font-size:clamp(34px,10.7vw,66px);line-height:1.1;white-space:nowrap}
   .cm-intro h1 em{display:inline;font-size:1.085em;margin-left:0}
   .cm-values,.cm-shell:lang(zh) .cm-values{justify-content:center;gap:15px;font-size:16px;margin-top:12px}
-  .cm-intro p{margin:10px 0 22px;font-size:15px;text-wrap:balance;line-height:1.5}
+  .cm-intro p{margin:10px 0 17px;font-size:15px;text-wrap:balance;line-height:1.5}
   .cm-intro .cm-actions{justify-content:center}
+  .cm-channels{margin-top:13px;width:min(100%,350px)}
+  .cm-channels a{font-size:clamp(11px,3vw,12px)}
   .cm-programs{padding:28px 0 40px}
   .cm-program-grid{gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
   .cm-program-grid .cm-card,.cm-program-grid .cm-card:nth-child(n+4){grid-column:span 1;border-radius:15px}
@@ -278,8 +283,6 @@ body:has(.cm-header){background:#faf9f5}
   .cm-poster-mat{border-radius:10px}
   .cm-join{grid-template-columns:1fr;gap:24px;justify-items:center;text-align:center;padding:34px 0}
   .cm-join .cm-actions{justify-content:center}
-  .cm-join .cm-qr{grid-column:auto;grid-row:auto}
-  .cm-join .cm-wechat-id{margin-inline:auto}
   .cm-viewer{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0}
   .cm-view-frame{padding:env(safe-area-inset-top) 10px env(safe-area-inset-bottom)}
   .cm-modal .cm-view-frame>footer b{font-size:13px}
@@ -301,8 +304,8 @@ body:has(.cm-header){background:#faf9f5}
   .cm-navigation{gap:6px}
   .cm-navigation .cm-trigger{gap:2px}
   .cm-shell .cm-text-link{font-size:12px}
-  .cm-intro .cm-launch,.cm-join .cm-launch{display:none}
-  .cm-detail .cm-detail-actions .cm-button{padding-inline:12px}
+  .cm-actions .cm-button{gap:5px;padding-inline:8px;font-size:12px}
+  .cm-detail .cm-detail-actions .cm-button{padding-inline:8px;font-size:12px}
   .cm-values{font-size:14px}
   .cm-program-grid .cm-card h3,.cm-program-grid .cm-card:nth-child(n+4) h3{font-size:14px}
 }
@@ -318,10 +321,7 @@ body:has(.cm-header){background:#faf9f5}
 .cm-single .cm-poster-mat{aspect-ratio:2/3}
 @media(min-width:821px){
   .cm-single{display:grid;grid-template-columns:min(30%,330px) minmax(0,1fr);column-gap:9%;align-items:center;max-width:1130px}
-  .cm-single .cm-join{grid-template-columns:1fr auto;gap:32px 20px;border:0}
-  .cm-single .cm-join>div:first-child{grid-column:1/-1;padding-bottom:30px;border-bottom:1px solid var(--line)}
-  .cm-single .cm-join .cm-wechat-id{max-width:250px}
-  .cm-single .cm-join .cm-qr{grid-column:2;grid-row:2}
+  .cm-single .cm-join{gap:24px;border:0}
 }
 @media(max-width:820px){
   .cm-single .cm-gallery .cm-section-title{align-items:center}

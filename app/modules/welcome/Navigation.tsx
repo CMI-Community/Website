@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { ArrowUpRight, CaretDown, Cube, Globe, Images, List, X } from "@phosphor-icons/react/ssr";
+import { ArrowRight, ArrowUpRight, CaretDown, Cube, Globe, Images, List, X } from "@phosphor-icons/react/ssr";
 import { menuOrder, programEntryUrl, programUrl, titleFor, type Language, type Program } from "./programs";
 import "./welcome.css";
 
@@ -72,6 +72,9 @@ export function Navigation({ lang, current }: Props) {
               {menuOrder.map(key => <a key={key} href={programEntryUrl(key, lang)} aria-current={current === key && key !== "ai-dojo" ? "page" : undefined}>
                 {titleFor(key, lang)} <span aria-hidden="true">↗</span>
               </a>)}
+              <a className="cm-all-series" href="/series">
+                {zh ? "查看全部系列" : "View all series"} <ArrowRight size={17} aria-hidden="true" />
+              </a>
             </div>}
           </div>
           <div className="cm-drop">

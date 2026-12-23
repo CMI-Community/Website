@@ -150,7 +150,12 @@ test("Photo Museum preserves every image and supports navigation and full-screen
   test.setTimeout(60_000);
   await page.goto("/?lang=zh", { waitUntil: "domcontentloaded" });
   await page.evaluate(() => document.fonts.ready);
-  await page.locator('.home-museum-entries a[href="#photo-museum"]').click();
+  const goToMuseum = async (id: "photo-museum" | "event-museum") => {
+    const menu = page.locator('.cm-header [data-panel="more"]');
+    if (await menu.isVisible()) await menu.click();
+    await page.locator(`.cm-header a[href="#${id}"]:visible`).click();
+  };
+  await goToMuseum("photo-museum");
   await expect(page.locator("#photo-museum")).toBeInViewport();
   await expect(page.locator(".cm-header")).toBeVisible();
   await expect(page).toHaveURL(/#photo-museum$/);
@@ -193,9 +198,7 @@ test("Photo Museum preserves every image and supports navigation and full-screen
   await page.keyboard.press("Escape");
   await expect(page.locator(".photo-lightbox")).toHaveCount(0);
 
-  await page
-    .locator('.home-museum-entries a[href="#event-museum"]')
-    .evaluate((link: HTMLAnchorElement) => link.click());
+  await goToMuseum("event-museum");
   await expect(page).toHaveURL(/#event-museum$/);
   const eventMuseum = page.locator("#event-museum .cmi-poster-wall--homepage");
   await eventMuseum.scrollIntoViewIfNeeded();

@@ -1,4 +1,5 @@
 export const COMMUNITY_LINKS = {
+  lineGroup: "https://line.me/ti/g/6dALjXJfTL",
   discord: "https://discord.gg/BbaPPTRr9d",
   bilibili: "https://space.bilibili.com/3706956986452842?spm_id_from=333.337.search-card.all.click",
   xiaohongshu: "https://xhslink.cn/m/3C1MCJgpWq6",
