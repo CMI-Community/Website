@@ -1,15 +1,15 @@
 # CMI 官网 Project Workpad
 
-Last updated: 2026-12-23 16:53 Asia/Bangkok
+Last updated: 2026-12-23 17:08 Asia/Bangkok
 
 这是本项目唯一动态工作台。它只保存可操作的当前状态和链接，不复制 Issue、PR、日志或聊天全文。
 
 ## Now — 市集访客入口
 
-- CANDIDATE [任务 #63](https://github.com/CMI-Community/Website/issues/63) · [EXP-2026-001](./experiments/EXP-2026-001-market-entry.md)。沿用官网根路径，按社区介绍、七个栏目、近期活动、照片馆、海报馆的顺序展示。保留两个展馆的旧锚点。
+- VERIFIED [正式发布 v0.9.0](./releases/v0.9.0.md) · [任务 #63](https://github.com/CMI-Community/Website/issues/63) · [EXP-2026-001](./experiments/EXP-2026-001-market-entry.md)。沿用官网根路径，按社区介绍、七个栏目、近期活动、照片馆、海报馆的顺序展示。保留两个展馆的旧锚点。
 - OBSERVED 浮世绘图录中英文可访问。打印平台域名暂未解析，菜单保留部署提示。名片实际指向另一站的英文报名区，本站发布不改变该站。
 - VERIFIED 公开海报快照按图片去重共 58 张。空想食堂和食天然各只收录四张已核对的海报。后续补图维护 [栏目选择逻辑](../app/modules/welcome/catalog.ts)。
-- PENDING 在预发布和正式域复查同页导航、时间线、展馆与七个栏目。服务配置、活动和数据库结构沿用现有版本。
+- VERIFIED 正式站 390px 与 1440px 的同页跳转、活动海报、533 张照片与海报墙已回读。服务配置、活动和数据库结构沿用现有版本。
 
 ## Snapshot — 照片管理
 
