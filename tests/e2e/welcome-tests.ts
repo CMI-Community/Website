@@ -37,8 +37,9 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     await expect(page.locator('.cm-footer a[href="https://discord.gg/BbaPPTRr9d"]')).toBeVisible();
     await expect(page.locator('.cm-footer a[href^="https://space.bilibili.com/3706956986452842"]')).toBeVisible();
     const hero = page.locator(".cm-hero");
-    await expect(hero.locator(".cm-channels a")).toHaveCount(5);
-    for (const id of ["bilibili", "xiaohongshu", "discord", "github", "reddit"] as const) {
+    await expect(hero.locator(".cm-channels a")).toHaveCount(6);
+    await expect(hero.getByRole("link", { name: "Join the CMI LINE group" })).toHaveAttribute("href", "https://line.me/ti/g/6dALjXJfTL");
+    for (const id of ["lineGroup", "bilibili", "xiaohongshu", "discord", "github", "reddit"] as const) {
       const link = hero.locator(`a[href="${COMMUNITY_LINKS[id]}"]`);
       await expect(link).toBeInViewport({ ratio: 0.98 });
       await expect(link).toHaveAttribute("target", "_blank");
@@ -93,6 +94,8 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     await expect(page.locator('.cm-menu-programs a[href="/series"]')).toHaveText("查看全部系列");
     await expect(page.locator('.cm-footer a[href="/cooperation"]')).toHaveText("活动合作须知");
     await expect(hero.locator(".cm-wechat")).toHaveText("微信公众号");
+    await expect(hero.getByRole("link", { name: "加入 CMI LINE 群" })).toHaveAttribute("href", COMMUNITY_LINKS.lineGroup);
+    await expect(page.locator(".cm-footer").getByRole("link", { name: "LINE 群" })).toHaveAttribute("href", COMMUNITY_LINKS.lineGroup);
     await expect(hero.locator(".cm-channels")).toContainText("哔哩哔哩");
     await expect(hero.locator(".cm-channels")).toContainText("小红书");
     await expect(page.locator(".cm-menu-programs a", { hasText: "AI + 3D" })).toHaveAttribute("href", workshop);

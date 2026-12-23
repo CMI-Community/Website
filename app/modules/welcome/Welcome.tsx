@@ -16,6 +16,7 @@ function Footer({ lang }: Props) {
   return <footer className="cm-footer"><div className="cm-wrap">
     <Brand lang={lang} />
     <a href="/cooperation">{zh ? "活动合作须知" : "Event partnerships"}</a>
+    <a href={COMMUNITY_LINKS.lineGroup} target="_blank" rel="noreferrer">{zh ? "LINE 群" : "LINE group"}</a>
     <a href={COMMUNITY_LINKS.xiaohongshu}>{zh ? "小红书" : "RedNote"}</a>
     <a href={COMMUNITY_LINKS.bilibili}>Bilibili</a>
     <a href={COMMUNITY_LINKS.discord}>Discord</a>

@@ -7,6 +7,15 @@ type Props = { lang: Language; slug?: Program };
 export function CommunityChannels({ lang }: Pick<Props, "lang">) {
   const zh = lang === "zh";
   return <nav className="cm-channels" aria-label={zh ? "社区社交平台" : "CMI on social media"}>
+    <a href={COMMUNITY_LINKS.lineGroup} target="_blank" rel="noreferrer"
+      aria-label={zh ? "加入 CMI LINE 群" : "Join the CMI LINE group"}>
+      <svg width="26" height="26" aria-hidden="true" viewBox="0 0 26 26">
+        <path fill="currentColor" d="M25 11.8c0-5.3-5.4-9.6-12-9.6S1 6.5 1 11.8c0 4.8 4.2 8.6 10 9.4.8.1 1 .4.9 1l-.3 1.6c-.1.7.3.9 1 .6C16.5 22.8 25 17.1 25 11.8Z" />
+        <path stroke="var(--base)" fill="none" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round"
+          d="M5.6 9.7v4.4H8m1.8-4.4v4.4m2.1 0V9.7l3.3 4.4V9.7m5.1 0h-2.9v4.4h2.9m-2.9-2.2h2.7" />
+      </svg>
+      {zh ? "LINE 群" : "LINE"}
+    </a>
     <a href={COMMUNITY_LINKS.bilibili} target="_blank" rel="noreferrer">
       <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
         <rect x="2" y="6" width="20" height="15" rx="4" />

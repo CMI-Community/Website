@@ -62,7 +62,7 @@ body:has(.cm-header){background:#faf9f5}
 .cm-actions .cm-wechat{background:#ffffff73;box-shadow:inset 0 1px 3px #fff9}
 .cm-actions .cm-wechat:hover{background:#fff}
 .cm-launch{margin-left:5px}
-.cm-channels{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:min(100%,405px);margin-top:17px}
+.cm-channels{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));width:min(100%,405px);margin-top:17px}
 .cm-channels a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:52px;color:#373e39;font-size:12px;line-height:1.2;letter-spacing:-.012em;font-weight:680;transition:color .16s,transform .16s}
 .cm-channels a:hover,.cm-channels a:focus-visible{color:#924423;transform:translateY(-2px)}
 .cm-rednote{display:grid;place-items:center;width:25px;height:25px;border-radius:7px;background:currentColor;font-size:0}
@@ -242,7 +242,7 @@ body:has(.cm-header){background:#faf9f5}
   .cm-intro p{margin:10px 0 17px;font-size:15px;text-wrap:balance;line-height:1.5}
   .cm-intro .cm-actions{justify-content:center}
   .cm-channels{margin-top:13px;width:min(100%,350px)}
-  .cm-channels a{font-size:11.5px}
+  .cm-channels a{font-size:clamp(11px,3vw,12px)}
   .cm-programs{padding:28px 0 40px}
   .cm-program-grid{gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
   .cm-program-grid .cm-card,.cm-program-grid .cm-card:nth-child(n+4){grid-column:span 1;border-radius:15px}
