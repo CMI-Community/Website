@@ -1,6 +1,24 @@
 import { expect, test } from "@playwright/test";
 
+const workshop = "https://program.cmi.community/3D-AI-workshop#gifts";
+const prints = "https://tool.cmi.community/ukiyo-e/";
+
 export function defineWelcomeTests(waytoagiUrl: string) {
+  test("market links go directly to the workshop and collection and old bookmarks resolve", async ({ page, request }) => {
+    for (const suffix of ["", "?lang=zh"]) {
+      await page.goto("/programs/shangri-la" + suffix, { waitUntil: "domcontentloaded" });
+      const links = page.locator(".cm-related a");
+      await expect(links).toHaveCount(2);
+      await expect(links.first()).toHaveAttribute("href", workshop);
+      await expect(links.last()).toHaveAttribute("href", prints);
+      for (const [slug, target] of [["ai-3d", workshop], ["ukiyo-e", prints]]) {
+        const response = await request.get("/programs/" + slug + suffix, { maxRedirects: 0 });
+        expect(response.status()).toBe(302);
+        expect(response.headers().location).toBe(target);
+      }
+    }
+  });
+
   test("English landing page, bilingual services and AI Dojo routes", async ({ page, request }) => {
     test.setTimeout(60_000);
     expect((await request.get("/", { maxRedirects: 0 })).status()).toBe(200);
@@ -10,8 +28,8 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.getByRole("heading", { name: "CMI Community", exact: true })).toBeVisible();
     await expect(page.locator(".cm-card")).toHaveCount(7);
-    await expect(page.locator(".cm-card").first()).toHaveAttribute("href", "/programs/ai-3d");
-    await expect(page.locator(".cm-card").nth(1)).toHaveAttribute("href", "/programs/ukiyo-e");
+    await expect(page.locator(".cm-card").first()).toHaveAttribute("href", workshop);
+    await expect(page.locator(".cm-card").nth(1)).toHaveAttribute("href", prints);
     const dojo = "https://program.cmi.community/ai-dojo";
     await expect(page.locator('.cm-card[data-program="ai-dojo"]')).toHaveAttribute("href", dojo);
     await expect(page.locator(".cm-header")).not.toContainText("Projects");
@@ -25,7 +43,7 @@ export function defineWelcomeTests(waytoagiUrl: string) {
       await expect(links).toHaveCount(2, { timeout: 1000 });
     }).toPass({ timeout: 15_000 });
     await expect(links.first()).toHaveAttribute("href", "https://3dprint.cmi.community/");
-    await expect(links.last()).toHaveAttribute("href", "https://tool.cmi.community/ukiyo-e/?lang=en");
+    await expect(links.last()).toHaveAttribute("href", prints);
     await expect(page.locator(".cm-services")).toBeInViewport({ ratio: 0.99 });
     await page.keyboard.press("Escape");
     await expect(links).toHaveCount(0);
@@ -46,11 +64,15 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     await expect(page).toHaveURL(/\/\?lang=zh#events$/);
     await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
     await expect(page.locator(".cm-card").nth(1)).toContainText("浮世绘");
+    await expect(page.locator('.cm-card[data-program="ai-3d"]')).toHaveAttribute("href", workshop);
+    await expect(page.locator('.cm-card[data-program="ukiyo-e"]')).toHaveAttribute("href", prints);
     await page.locator(".cm-header").getByRole("button", { name: "业务", exact: true }).click();
     await expect(links).toHaveCount(2);
-    await expect(links.last()).toHaveAttribute("href", "https://tool.cmi.community/ukiyo-e/?lang=zh");
+    await expect(links.last()).toHaveAttribute("href", prints);
     await page.locator(".cm-header").getByRole("button", { name: "栏目", exact: true }).click();
     await expect(page.locator(".cm-menu-programs a")).toHaveCount(7);
+    await expect(page.locator(".cm-menu-programs a", { hasText: "AI + 3D" })).toHaveAttribute("href", workshop);
+    await expect(page.locator(".cm-menu-programs a", { hasText: "浮世绘" })).toHaveAttribute("href", prints);
     await expect(page.locator('.cm-card[data-program="ai-dojo"]')).toHaveAttribute("href", dojo + "?lang=zh");
     await expect(page.locator(".cm-menu-programs a", { hasText: "AI 道场" })).toHaveAttribute("href", dojo + "?lang=zh");
     await page.goto("/programs/ai-dojo?lang=zh", { waitUntil: "domcontentloaded" });

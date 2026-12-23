@@ -4,7 +4,7 @@ import { getProjectIssuePath, PROJECT_SERIES } from "../projects/project-catalog
 import { COMMUNITY_LINKS } from "../../shared/community-socials";
 import { Contact, Join } from "./Contact";
 import { Gallery } from "./Gallery";
-import { Brand, Navigation, services } from "./Navigation";
+import { Brand, Navigation } from "./Navigation";
 import { homeOrder, identity, programEntryUrl, programUrl, programs, titleFor, marketEnd, type Program, type Language } from "./programs";
 import type { GalleryItem } from "./catalog";
 
@@ -98,14 +98,9 @@ function Details({ slug, lang, ended }: Pick<Detail, "slug" | "lang" | "ended">)
         <span>{zh ? "清迈时间 18:00–22:00 · 酒店二楼 Kad Kafé 旁草坪" : "6–10 pm local time · Level 2 lawn, next to Kad Kafé"}</span></div>
     </div>
     <div className="cm-related">
-      {(["ai-3d", "ukiyo-e"] as const).map(p => <a key={p} className="cm-text-link" href={programUrl(p, lang)}>{programs[p].name[lang]} <ArrowUpRight size={17} /></a>)}
+      {(["ai-3d", "ukiyo-e"] as const).map(p => <a key={p} className="cm-text-link" href={programEntryUrl(p, lang)}>{programs[p].name[lang]} <ArrowUpRight size={17} /></a>)}
     </div>
   </>;
-  if (slug === "ukiyo-e" || slug === "ai-3d") return <div className="cm-related">
-    <a className="cm-text-link" target="_blank" rel="noreferrer" href={slug === "ukiyo-e" ? services.prints(lang) : "https://program.cmi.community/3D-AI-workshop?lang=" + lang}>
-      {slug === "ukiyo-e" ? zh ? "打开浮世绘作品图录" : "Explore the print collection" : zh ? "查看工坊指南" : "See the workshop guide"}<ArrowUpRight size={18} />
-    </a>
-  </div>;
   return null;
 }
 

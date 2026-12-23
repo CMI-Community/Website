@@ -76,7 +76,14 @@ export const isProgram = (slug: string): slug is Program => Object.hasOwn(progra
 // The market shortcuts and the navigation can be curated independently of D1 series.
 export const homeOrder: Program[] = ["ai-3d", "ukiyo-e", "shangri-la", "ai-dojo", "kitchen", "natural-food", "talk"];
 export const menuOrder: Program[] = ["ai-3d", "ukiyo-e", "shangri-la", "kitchen", "natural-food", "talk", "ai-dojo"];
+// These destinations replace the local detail page, including for old bookmarks.
+export const directProgramUrls: Partial<Record<Program, string>> = {
+  "ai-3d": "https://program.cmi.community/3D-AI-workshop#gifts",
+  "ukiyo-e": "https://tool.cmi.community/ukiyo-e/",
+};
 export function programUrl(slug: Program | undefined, lang: Language) {
+  const direct = slug && directProgramUrls[slug];
+  if (direct) return direct;
   return (slug ? "/programs/" + slug : "/") + (lang === "zh" ? "?lang=zh" : "");
 }
 // The printed Dojo QR leads to the standalone home. Keep /programs/ai-dojo for its event archive.
