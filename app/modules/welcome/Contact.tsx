@@ -39,9 +39,11 @@ export function CommunityChannels({ lang }: Pick<Props, "lang">) {
   </nav>;
 }
 
-function AccountQR({ lang }: Props) {
+function AccountQR({ lang, priority = false }: Pick<Props, "lang"> & { priority?: boolean }) {
   return <figure className="cm-qr">
-    <img src="/welcome/official.png" width={240} height={240} alt={lang === "zh" ? "CMI 微信公众号二维码" : "CMI WeChat official account QR code"} loading="lazy" />
+    <img src="/welcome/official.png" width={1163} height={1550}
+      loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"}
+      alt={lang === "zh" ? "CMI 微信公众号二维码" : "CMI WeChat official account QR code"} />
     <figcaption>{lang === "zh" ? "扫码关注 CMI 微信公众号" : "Scan to follow CMI on WeChat"}</figcaption>
   </figure>;
 }
@@ -62,7 +64,7 @@ export function Contact({ lang, slug }: Props) {
       <div>
         <button className="cm-icon-button cm-close" type="button" onClick={() => dialog.current?.close()} aria-label={zh ? "关闭" : "Close"}><X size={22}/></button>
         <h2>{zh ? "CMI 微信公众号" : "CMI on WeChat"}</h2>
-        <AccountQR lang={lang} />
+        <AccountQR lang={lang} priority />
       </div>
     </dialog>
   </div>;
