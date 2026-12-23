@@ -1,3 +1,6 @@
+import { useLocation } from "react-router";
+import { contactUrl, programUrl } from "../modules/welcome/programs";
+import type { Route } from "./+types/cooperation";
 import "./cooperation.css";
 
 const sections = [
@@ -54,9 +57,66 @@ const sections = [
   },
 ];
 
-export function meta() {
-  const title = "CMI 活动合作须知｜CMI Community";
-  const description = "在提出合作之前，了解 CMI 对真实实践、合作目的、平等对话与参与者自主选择的期待。讨论稿，供合作沟通使用。";
+const englishSections = [
+  {
+    id: "people-and-questions",
+    label: "People and questions",
+    title: "Who would this event help?",
+    paragraphs: [
+      "Who would you like to meet? What are they dealing with? What could your experience help them explore? An event can serve a small group, as long as it offers something specific to those people. Tell us how your idea connects with their lives.",
+    ],
+  },
+  {
+    id: "real-practice",
+    label: "Firsthand experience",
+    title: "Share what you actually do",
+    paragraphs: [
+      "We welcome mistakes, questions and work in progress. You don’t need a track record of success. Please distinguish between what you’ve done, what you’ve observed and what you suspect. Keep confidential details private. A sales pitch with less promotion still leaves people wondering what you’ve learned.",
+    ],
+  },
+  {
+    id: "purpose",
+    label: "Your goals",
+    title: "Be open about your goals",
+    paragraphs: [
+      "If you want to introduce a business, meet clients, recruit people or explore a partnership, tell us up front. The experience should also benefit people who choose to leave without buying, joining or staying in touch. If your main goal is promotion or sales, say so clearly.",
+    ],
+  },
+  {
+    id: "equal-dialogue",
+    label: "Equal participation",
+    title: "Leave room for everyone to think and speak",
+    paragraphs: [
+      "Speakers, partners, hosts and participants all bring experience. A title or an affiliation gives no one the last word. A participant’s question, story or disagreement deserves a thoughtful response.",
+      "Speakers and hosts should listen, welcome follow-up questions and be open to revising their views. Make time for participants to talk to each other too. People can take part and build relationships without agreeing on everything.",
+      "Expertise varies. Everyone has the same right to speak, challenge ideas and make up their own mind.",
+    ],
+  },
+  {
+    id: "invitation",
+    label: "Consent and endorsement",
+    title: "What an invitation means",
+    paragraphs: [
+      "Hosting an event does not imply that CMI endorses a partner’s views, products or business. Attending an event does not imply consent to join an organization, receive sales pitches or be contacted afterwards. Each person chooses whether to stay in touch.",
+    ],
+  },
+  {
+    id: "confirming-cooperation",
+    label: "Proposing an event",
+    title: "Start a conversation",
+    paragraphs: [
+      "Tell us who would lead the session, what they’ve worked on, the question you’d like to explore, who the event is for and what you hope to gain from the collaboration.",
+      "We consider the fit for our community, our capacity and our schedule. We’re happy to explain our thinking and hear other perspectives. An initial conversation leaves the decision open. Timing or fit can prevent us from going ahead even when we value the work.",
+    ],
+  },
+];
+
+const isEnglish = (search: string) => new URLSearchParams(search).get("lang") === "en";
+
+export function meta({ location }: Route.MetaArgs) {
+  const en = isEnglish(location.search);
+  const title = en ? "Event partnerships · CMI Community" : "CMI 活动合作须知｜CMI Community";
+  const description = en ? "How to propose a community event in Chiang Mai and contact CMI about a partnership." : "在提出合作之前，了解 CMI 对真实实践、合作目的、平等对话与参与者自主选择的期待。讨论稿，供合作沟通使用。";
   return [
     { title },
     { name: "description", content: description },
@@ -71,31 +131,40 @@ export function meta() {
 }
 
 export default function Cooperation() {
+  const en = isEnglish(useLocation().search);
+  const lang = en ? "en" : "zh";
+  const content = en ? englishSections : sections;
+  const home = programUrl(undefined, lang);
+  const contact = <a className="cooperation-contact" href={contactUrl(lang, "partnership")}>
+    {en ? "Contact us" : "联系我们"} <span aria-hidden="true">→</span>
+  </a>;
   return (
     <div className="cooperation-page" id="top">
-      <a className="cooperation-skip" href="#cooperation-content">跳到正文</a>
+      <a className="cooperation-skip" href="#cooperation-content">{en ? "Skip to content" : "跳到正文"}</a>
       <header className="cooperation-header">
-        <a className="cooperation-brand" href="/" aria-label="CMI Community 首页">
+        <a className="cooperation-brand" href={home} aria-label={en ? "CMI Community home" : "CMI Community 首页"}>
           <img src="/brand/cmi-community-logo.png" alt="" width="40" height="40" />
           <span>CMI COMMUNITY</span>
         </a>
-        <a className="cooperation-home" href="/">返回首页 <span aria-hidden="true">↗</span></a>
+        <a className="cooperation-language" lang={en ? "zh-CN" : "en"} href={en ? "/cooperation" : "/cooperation?lang=en"}>{en ? "中文" : "English"}</a>
+        <a className="cooperation-home" href={home}>{en ? "Home" : "返回首页"} <span aria-hidden="true">↗</span></a>
       </header>
 
       <main className="cooperation-main">
         <div className="cooperation-intro">
-          <p className="cooperation-eyebrow">ACTIVITY COOPERATION</p>
-          <h1>CMI 活动合作须知</h1>
-          <p className="cooperation-draft">讨论稿 · 供合作沟通使用</p>
-          <p className="cooperation-opening">在提出合作之前，我们希望先说清楚几件事。</p>
-          <p>我们欢迎不同经验和观点，也欢迎有商业目的的合作。但社区伙伴的时间、注意力和信任，不能被默认当作可供使用的资源。我们更关心：这次相遇，为什么值得发生？</p>
+          <p className="cooperation-eyebrow">CMI COMMUNITY · CHIANG MAI</p>
+          <h1>{en ? "Event partnerships" : "CMI 活动合作须知"}</h1>
+          <p className="cooperation-draft">{en ? "Draft for discussion" : "讨论稿 · 供合作沟通使用"}</p>
+          <p className="cooperation-opening">{en ? "Thinking of hosting an event with CMI?" : "在提出合作之前，我们希望先说清楚几件事。"}</p>
+          <p>{en ? "We welcome different viewpoints and commercial partnerships. We ask everyone to respect the time, attention and trust of community members. What would make this gathering worth their time?" : "我们欢迎不同经验和观点，也欢迎有商业目的的合作。但社区伙伴的时间、注意力和信任，不能被默认当作可供使用的资源。我们更关心：这次相遇，为什么值得发生？"}</p>
+          {contact}
         </div>
 
         <div className="cooperation-layout">
-          <nav className="cooperation-contents" aria-label="合作须知目录">
-            <p className="cooperation-eyebrow">阅读目录</p>
+          <nav className="cooperation-contents" aria-label={en ? "On this page" : "合作须知目录"}>
+            <p className="cooperation-eyebrow">{en ? "ON THIS PAGE" : "阅读目录"}</p>
             <ol>
-              {sections.map((section, index) => (
+              {content.map((section, index) => (
                 <li key={section.id}>
                   <a href={`#${section.id}`}><span aria-hidden="true">0{index + 1}</span>{section.label}</a>
                 </li>
@@ -103,22 +172,23 @@ export default function Cooperation() {
             </ol>
           </nav>
 
-          <article className="cooperation-article" id="cooperation-content" tabIndex={-1} aria-label="合作须知正文">
-            {sections.map((section, index) => (
+          <article className="cooperation-article" id="cooperation-content" tabIndex={-1} aria-label={en ? "Partnership guidelines" : "合作须知正文"}>
+            {content.map((section, index) => (
               <section className="cooperation-section" id={section.id} key={section.id} aria-labelledby={`${section.id}-title`}>
                 <p className="cooperation-section-number" aria-hidden="true">0{index + 1}</p>
                 <h2 id={`${section.id}-title`}>{section.title}</h2>
                 {section.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
               </section>
             ))}
-            <p className="cooperation-closing">我们期待的，不只是把一场活动办完，而是让参与者在真实的交流里，更理解彼此，也更有能力形成自己的判断。</p>
+            <p className="cooperation-closing">{en ? "We hope people leave each gathering with a better understanding of each other and more confidence in their own judgment." : "我们期待的，不只是把一场活动办完，而是让参与者在真实的交流里，更理解彼此，也更有能力形成自己的判断。"}</p>
+            {contact}
           </article>
         </div>
       </main>
 
       <footer className="cooperation-footer">
         <span>CMI COMMUNITY · CHIANG MAI</span>
-        <a href="#top">返回顶部 <span aria-hidden="true">↑</span></a>
+        <a href="#top">{en ? "Back to top" : "返回顶部"} <span aria-hidden="true">↑</span></a>
       </footer>
     </div>
   );

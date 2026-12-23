@@ -16,9 +16,10 @@ export const links: Route.LinksFunction = () => [
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const { pathname, search } = useLocation();
-  const localized = pathname === "/" || pathname.startsWith("/programs/");
-  const chinese = new URLSearchParams(search).get("lang") === "zh";
-  const language = localized ? chinese ? "zh-CN" : "en" : pathname.startsWith("/en/")
+  const localized = pathname === "/" || pathname === "/contact" || pathname.startsWith("/programs/");
+  const lang = new URLSearchParams(search).get("lang");
+  const chinese = lang === "zh";
+  const language = localized ? chinese ? "zh-CN" : "en" : pathname.startsWith("/en/") || (pathname === "/cooperation" && lang === "en")
     ? "en"
     : pathname.startsWith("/th/")
       ? "th"

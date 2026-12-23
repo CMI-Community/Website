@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { EventMuseumPoster } from "../app/modules/activities/activity-catalog";
 import { programPosters } from "../app/modules/welcome/catalog";
-import { homeOrder, isProgram, menuOrder, programEntryUrl, programUrl, programs, whatsappUrl } from "../app/modules/welcome/programs";
+import { contactUrl, homeOrder, isProgram, menuOrder, programEntryUrl, programUrl, programs, whatsappUrl } from "../app/modules/welcome/programs";
 
 function poster(title: string, series = "", imagePath = "test.webp"): EventMuseumPoster {
   return {
@@ -25,6 +25,17 @@ describe("public program directory", () => {
         expect(programs[key].description[lang]).toBeTruthy();
         expect(new URL(whatsappUrl(lang, key)).searchParams.get("text")).toContain(programs[key].name[lang]);
       }
+    }
+  });
+
+  it("preserves language and program context without sending a WhatsApp message", () => {
+    expect(contactUrl("en")).toBe("/contact");
+    expect(contactUrl("zh", "group", "kitchen")).toBe("/contact?lang=zh&topic=group&program=kitchen");
+    for (const lang of ["en", "zh"] as const) {
+      const quote = new URL(whatsappUrl(lang, undefined, "printing"));
+      expect(quote.origin + quote.pathname).toBe("https://wa.me/66641565702");
+      expect(quote.searchParams.get("text")).toContain(lang === "zh" ? "报价" : "quote");
+      expect(new URL(whatsappUrl(lang, undefined, "partnership")).searchParams.get("text")).toContain(lang === "zh" ? "活动合作" : "partnership");
     }
   });
 

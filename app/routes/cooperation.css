@@ -33,6 +33,22 @@
 }
 
 .cooperation-brand img { object-fit: contain; }
+.cooperation-language { margin-left: auto; font-size: 13px; white-space: nowrap; padding-block: 12px; }
+.cooperation-contact {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 22px;
+  min-height: 46px;
+  border-radius: 28px;
+  font-size: 15px;
+  font-weight: 650;
+  color: white;
+  background: #1c201e;
+  text-decoration: none;
+}
+.cooperation-contact:hover { background: #154737; }
+.cooperation-article .cooperation-contact { margin-bottom: 52px; }
 .cooperation-home { font-size: 13px; text-decoration: none; white-space: nowrap; }
 .cooperation-home span { margin-left: 8px; }
 
@@ -121,7 +137,7 @@
 
 .cooperation-section > p:not(.cooperation-section-number) { margin: 0 0 16px; }
 .cooperation-section > p:last-child { margin-bottom: 0; }
-.cooperation-closing { margin: 0 0 80px; }
+.cooperation-closing { margin: 0 0 20px; }
 .cooperation-article:focus { outline: none; }
 .cooperation-footer {
   display: flex;
@@ -168,15 +184,18 @@
   .cooperation-contents a { gap: 8px; padding-block: 9px; font-size: 12px; }
   .cooperation-section { margin-bottom: 34px; }
   .cooperation-section h2 { font-size: 21px; }
-  .cooperation-closing { margin-bottom: 52px; }
+  .cooperation-closing { margin-bottom: 18px; }
   .cooperation-footer { align-items: baseline; font-size: 10px; gap: 12px; }
 }
 
+@media (max-width: 380px) {
+  .cooperation-brand span { display: none; }
+}
 @media print {
   @page { size: A4; margin: 18mm; }
   .cooperation-page { color: #000; background: #fff; }
   .cooperation-header, .cooperation-main, .cooperation-footer { width: 100%; }
-  .cooperation-skip, .cooperation-home, .cooperation-contents, .cooperation-footer { display: none; }
+  .cooperation-contact, .cooperation-language, .cooperation-skip, .cooperation-home, .cooperation-contents, .cooperation-footer { display: none; }
   .cooperation-header { padding-block: 0 10pt; }
   .cooperation-brand img { width: 24pt; height: 24pt; }
   .cooperation-intro { max-width: none; padding-block: 16pt 18pt; }
