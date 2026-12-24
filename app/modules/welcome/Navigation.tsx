@@ -37,11 +37,12 @@ export function Navigation({ lang, current, standalone = false, search }: Props)
     if (root.current) return connectNavigation(root.current);
   }, [lang, current, search]);
 
+  // A visitor may already have opened a native disclosure before React takes over.
   const trigger = (name: "programs" | "services" | "more", label: string) => (
-    <button type="button" data-panel={name} className="cm-trigger"
-      aria-expanded="false" aria-controls={"cm-" + name} aria-label={label}>
+    <summary role="button" data-panel={name} className="cm-trigger"
+      aria-controls={"cm-" + name} aria-label={label}>
       {name === "more" ? <><List size={22} /><X size={22} /></> : <>{label}<CaretDown weight="bold" size={12} /></>}
-    </button>
+    </summary>
   );
   const moreLinks = <>
     <a href={home + "#events"}>{zh ? "近期活动" : "Events"}</a>
@@ -56,7 +57,7 @@ export function Navigation({ lang, current, standalone = false, search }: Props)
       <nav className="cm-wrap cm-navigation" aria-label={zh ? "主导航" : "Main navigation"}>
         <Brand lang={lang} standalone={standalone} />
         <div className="cm-nav-set">
-          <div className="cm-drop">
+          <details className="cm-drop" name="cm-navigation" suppressHydrationWarning>
             {trigger("programs", zh ? "栏目" : "Programs")}
             <div id="cm-programs" className="cm-menu cm-menu-programs">
               {menuOrder.map(key => <a key={key} href={site(programEntryUrl(key, lang))}
@@ -67,8 +68,8 @@ export function Navigation({ lang, current, standalone = false, search }: Props)
                 {zh ? "查看全部系列" : "View all series"} <ArrowRight size={17} aria-hidden="true" />
               </a>
             </div>
-          </div>
-          <div className="cm-drop">
+          </details>
+          <details className="cm-drop" name="cm-navigation" suppressHydrationWarning>
             {trigger("services", zh ? "业务" : "Services")}
             <div id="cm-services" className="cm-menu cm-services">
               <a href={services.printingInSetup ? site(contactUrl(lang, "printing")) : services.printing}>
@@ -80,7 +81,7 @@ export function Navigation({ lang, current, standalone = false, search }: Props)
                 <Images size={23} /><span>{zh ? "浮世绘作品" : "Ukiyo-e collection"}</span><ArrowUpRight size={17} />
               </a>
             </div>
-          </div>
+          </details>
           <div className="cm-wide-links">{moreLinks}</div>
         </div>
         <div className="cm-language" aria-label={zh ? "选择语言" : "Choose language"} role="group">
@@ -93,10 +94,10 @@ export function Navigation({ lang, current, standalone = false, search }: Props)
               href={"?" + params}>{l === "en" ? "EN" : "中文"}</a>;
           })}
         </div>
-        <div className="cm-drop cm-mobile-more">
+        <details className="cm-drop cm-mobile-more" name="cm-navigation" suppressHydrationWarning>
           {trigger("more", zh ? "更多导航" : "More links")}
           <div className="cm-menu" id="cm-more">{moreLinks}</div>
-        </div>
+        </details>
       </nav>
     </header>
   );
