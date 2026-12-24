@@ -23,7 +23,7 @@ export function meta({ loaderData }: Route.MetaArgs) {
     { property: "og:title", content: title },
     { property: "og:description", content: identity[lang] },
     { property: "og:url", content: "https://cmi.community/" },
-    { property: "og:image", content: "https://cmi.community/welcome/hero.webp" },
+    { property: "og:image", content: "https://cmi.community/welcome/glass/share-v1.webp" },
     { name: "twitter:card", content: "summary_large_image" },
   ];
 }

@@ -1,0 +1,278 @@
+import { base, renderer, type Scene } from "./render";
+
+type Options = {
+  mesh?: ArrayBuffer;
+  map?: string;
+  scope?: HTMLElement;
+  scene?: Partial<Scene>;
+  onFail?: (error: unknown) => void;
+  onReady?: () => void;
+  studio?: boolean;
+};
+
+// Visibility, input and GPU resources belong to this instance. No frame
+// loop while paused or offscreen. Pointer events do not re-render React.
+export function mount(canvas: HTMLCanvasElement, options: Options = {}) {
+  const scope = options.scope ?? canvas;
+  const abort = new AbortController();
+  const signal = abort.signal;
+  const scene = { ...base, ...options.scene };
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  let alive = true,
+    visible = false,
+    started = false,
+    ready = false,
+    lost = false,
+    paused = false;
+  let gpu: ReturnType<typeof renderer> | undefined;
+  let targetX = 0,
+    targetY = 0,
+    x = 0,
+    y = 0,
+    frame = 0,
+    previous = 0,
+    elapsed = 0,
+    nextDrift = 0;
+  const driftStep = 1000 / 30;
+  let maxWidth = options.studio ? 2160 : 1800,
+    slow = 0;
+  const running = () => alive && !lost && visible && !document.hidden;
+  const motion = () => !paused && (options.studio || !reduced.matches);
+  function size() {
+    const dpr = Math.min(2.5, Math.max(1.6, devicePixelRatio));
+    const w = 3 * Math.ceil(Math.min(maxWidth, Math.max(3, canvas.clientWidth * dpr)) / 3);
+    if (canvas.width !== w || canvas.height !== (w * 2) / 3) {
+      canvas.width = w;
+      canvas.height = (w * 2) / 3;
+    }
+  }
+  function fail(err: unknown) {
+    if (!alive || lost) return;
+    canvas.removeAttribute("data-ready");
+    options.onFail?.(err);
+    destroy();
+  }
+  function render(now: number) {
+    frame = 0;
+    if (!running() || !gpu) return;
+    try {
+      const interactive = x !== targetX || y !== targetY;
+      const drifting = scene.mode === 5 && motion();
+      // A very slow underlay can use 30 fps. Follow input at display rate,
+      // and avoid mistaking intentional frame spacing for a slow device.
+      if (drifting && !interactive && now < nextDrift - 1.5) {
+        wake();
+        return;
+      }
+      if (drifting && !interactive) {
+        if (!nextDrift || now > nextDrift + driftStep) nextDrift = now;
+        nextDrift += driftStep;
+      } else nextDrift = 0;
+      const delta = previous ? Math.max(0, Math.min(80, now - previous)) : 16.7;
+      previous = now;
+      if (delta > (drifting && !interactive ? 53 : 30)) slow += 1;
+      else slow = Math.max(0, slow - 1);
+      if (slow >= 7 && maxWidth > 750 && !options.studio) {
+        maxWidth = Math.max(750, Math.round(maxWidth * 0.76));
+        slow = 0;
+        size();
+      }
+      const k = 1 - Math.exp(-delta / 78);
+      x += (targetX - x) * k;
+      y += (targetY - y) * k;
+      const moving = Math.abs(x - targetX) + Math.abs(y - targetY) > 0.0015;
+      if (!moving) {
+        x = targetX;
+        y = targetY;
+      }
+      const flow =
+        motion() &&
+        (scene.mode === 3 ||
+          scene.mode === 5 ||
+          (scene.mode === 4 && scene.medium instanceof HTMLVideoElement && !scene.medium.paused));
+      if (flow) elapsed += delta * 0.001;
+      if (scene.mode === 5 && elapsed >= 32) elapsed %= 32;
+      gpu.draw(scene, x, y, elapsed);
+      if (!ready) {
+        ready = true;
+        canvas.dataset.ready = "true";
+        options.onReady?.();
+      }
+      if (moving || flow) wake();
+      else previous = 0;
+    } catch (err) {
+      fail(err);
+    }
+  }
+  function wake() {
+    if (running() && gpu && !frame) frame = requestAnimationFrame(render);
+  }
+  let touchRelease = 0;
+  const reset = () => {
+    window.clearTimeout(touchRelease);
+    targetX = targetY = 0;
+    wake();
+  };
+  function point(e: PointerEvent) {
+    if ((!motion() && scene.mode !== 5) || !running()) return;
+    if (e.target instanceof Element && e.target.closest(".cm-ripple-controls")) return;
+    window.clearTimeout(touchRelease);
+    const bounds = canvas.getBoundingClientRect();
+    const clamp = (v: number) => Math.max(-1, Math.min(1, v));
+    targetX = clamp(((e.clientX - bounds.left) / bounds.width) * 2.45 - 1.225);
+    targetY = clamp(1.225 - ((e.clientY - bounds.top) / bounds.height) * 2.45);
+    wake();
+  }
+  async function load() {
+    if (started || !running()) return;
+    started = true;
+    try {
+      const img = new Image();
+      img.src = options.map ?? "/welcome/glass/light-v1.webp";
+      const [bytes] = await Promise.all([
+        options.mesh ??
+          fetch("/welcome/glass/cmi-v1.bin", { signal }).then((r) => {
+            if (!r.ok) throw new Error("Missing CMI mesh");
+            return r.arrayBuffer();
+          }),
+        img.decode(),
+      ]);
+      if (!alive || lost) return;
+      // Asset servers need not recognize our compact vertex format.
+      const mesh =
+        new Uint8Array(bytes)[0] === 0x1f
+          ? await new Response(
+              new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip")),
+            ).arrayBuffer()
+          : bytes;
+      if (!alive || lost) return;
+      size();
+      gpu = renderer(canvas, mesh, img);
+      wake();
+    } catch (err) {
+      fail(err);
+    }
+  }
+  function sync() {
+    if (running()) {
+      void load();
+      wake();
+    } else {
+      window.clearTimeout(touchRelease);
+      cancelAnimationFrame(frame);
+      frame = previous = nextDrift = 0;
+      targetX = targetY = x = y = 0;
+    }
+  }
+  const observer = new IntersectionObserver((entries) => {
+    visible = entries[entries.length - 1].isIntersecting;
+    sync();
+  });
+  observer.observe(canvas);
+  const resize = new ResizeObserver(() => {
+    if (gpu) {
+      size();
+      wake();
+    }
+  });
+  resize.observe(canvas);
+  const passive = { passive: true, signal };
+  scope.addEventListener("pointermove", point, passive);
+  scope.addEventListener("pointerdown", point, passive);
+  // On a quick touch, pointerup and pointerleave can both precede the
+  // first animation frame. Hold the light briefly, without capturing scroll.
+  scope.addEventListener(
+    "pointerleave",
+    (e) => {
+      if (e.pointerType === "mouse") reset();
+    },
+    passive,
+  );
+  scope.addEventListener("pointercancel", reset, passive);
+  scope.addEventListener(
+    "pointerup",
+    (e) => {
+      if (e.pointerType === "mouse") return;
+      window.clearTimeout(touchRelease);
+      touchRelease = window.setTimeout(reset, 230);
+    },
+    passive,
+  );
+  document.addEventListener("visibilitychange", sync, { signal });
+  reduced.addEventListener(
+    "change",
+    () => {
+      x = y = 0;
+      reset();
+    },
+    { signal },
+  );
+  canvas.addEventListener(
+    "webglcontextlost",
+    (e) => {
+      e.preventDefault();
+      canvas.removeAttribute("data-ready");
+      ready = started = false;
+      lost = true;
+      gpu = undefined;
+      sync();
+    },
+    { signal },
+  );
+  canvas.addEventListener(
+    "webglcontextrestored",
+    () => {
+      lost = false;
+      sync();
+    },
+    { signal },
+  );
+  function destroy() {
+    alive = false;
+    window.clearTimeout(touchRelease);
+    abort.abort();
+    observer.disconnect();
+    resize.disconnect();
+    cancelAnimationFrame(frame);
+    gpu?.dispose();
+    gpu = undefined;
+    canvas.removeAttribute("data-ready");
+  }
+  return {
+    destroy,
+    redraw: wake,
+    reset,
+    capture() {
+      if (!gpu || !running()) return;
+      // Export at the same scale as the downloadable mask. A synchronous
+      // read keeps the browser's original user gesture for repeated downloads.
+      const w = canvas.width,
+        h = canvas.height;
+      try {
+        canvas.width = 1800;
+        canvas.height = 1200;
+        gpu.draw(scene, x, y, elapsed);
+        return canvas.toDataURL("image/png");
+      } finally {
+        canvas.width = w;
+        canvas.height = h;
+        gpu.draw(scene, x, y, elapsed);
+      }
+    },
+    aim(px: number, py: number) {
+      targetX = px;
+      targetY = py;
+      wake();
+    },
+    set(changes: Partial<Scene>) {
+      Object.assign(scene, changes);
+      wake();
+    },
+    pause(value: boolean) {
+      paused = value;
+      nextDrift = previous = 0;
+      if (options.scene?.mode === 5) wake();
+      else reset();
+    },
+  };
+}

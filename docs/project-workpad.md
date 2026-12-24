@@ -378,6 +378,8 @@ Last updated: 2026-12-24 16:52 Asia/Bangkok
 
 ## Validation Log
 
+- 2026-12-24 · [任务 #63](https://github.com/CMI-Community/Website/issues/63) · [正面模型](./experiments/EXP-2026-002-liquid-glass.md) · [光纹与版式](./experiments/EXP-2026-003-glass-current.md) · 在 [页面层级与导航](https://github.com/CMI-Community/Website/pull/87) 的基础上验证首页玻璃、单行字标和联系入口。正式运行版本以发布登记为准。
+
 | Date | Check | Result | Notes |
 | --- | --- | --- | --- |
 | 2026-09-29 | #39 公众号、媒体、CI 与 staging | `VERIFIED / CORRECTED` | 两篇公众号原文已核对；两张 1024×1536 WebP 已上传 staging R2 并回读哈希一致；`npm run check`、PR #40 required CI 与 staging 部署均通过。远端完整跑次保留旧 Photo Museum 导航/媒体时序记录；收束为 DOM 就绪和明确滚动后相关双视口专项 6/6 通过。真实浏览器在 1440/390 无溢出且 0 console errors/warnings |
