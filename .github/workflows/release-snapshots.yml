@@ -1,0 +1,82 @@
+name: Archive production visuals
+
+on:
+  workflow_call:
+    inputs:
+      published_sha:
+        type: string
+        required: true
+      asset_manifest:
+        type: string
+        required: true
+  workflow_dispatch:
+
+permissions:
+  deployments: read
+  contents: read
+
+jobs:
+  capture:
+    name: Encrypted production screenshots
+    if: github.repository == 'CMI-Community/Website'
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    env:
+      PUBLISHED_SHA: ${{ inputs.published_sha }}
+      ASSET_MANIFEST: ${{ inputs.asset_manifest }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Confirm production deployment
+        id: target
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p output
+          node scripts/release-snapshots/deployment.mjs
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install browser, CJK fonts and encryption tool
+        run: |
+          npm ci --ignore-scripts --no-audit
+          npx --no-install playwright install --with-deps chromium
+          sudo apt-get install -y fonts-noto-cjk
+          GOBIN="$RUNNER_TEMP" go install filippo.io/age/cmd/age@v1.4.0
+      - name: Capture public pages in an isolated browser
+        id: shoot
+        run: node scripts/release-snapshots/capture.mjs
+      - name: Verify unchanged deployment and attach its source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUNTIME_SHA: ${{ steps.target.outputs.sha }}
+        run: |
+          node scripts/release-snapshots/deployment.mjs verify
+          if [[ "$(git rev-parse HEAD)" = "$RUNTIME_SHA" ]]; then
+            git archive --format=zip --prefix="website-$RUNTIME_SHA/" -o output/package/source.zip "$RUNTIME_SHA"
+          else
+            gh api "repos/$GITHUB_REPOSITORY/zipball/$RUNTIME_SHA" > output/package/source.zip
+          fi
+          unzip -tq output/package/source.zip
+      - name: Encrypt on runner
+        run: |
+          cd output/package
+          sha256sum source.zip > source.sha256
+          zip -0q -r - images cases.json manifest.json coverage.json source.zip source.sha256 \
+            | "$RUNNER_TEMP/age" -R ../../scripts/release-snapshots/recipient.txt -o "$RUNNER_TEMP/snapshots.zip.age"
+        shell: bash
+      - name: Upload ciphertext only
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: cmi-ui-${{ steps.target.outputs.deployment }}-${{ steps.target.outputs.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/snapshots.zip.age
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
+      - name: Flag incomplete coverage after preserving evidence
+        if: steps.shoot.outputs.complete != 'true'
+        run: |
+          echo "::error::Incomplete screenshots. Retry Archive production visuals only. Do not rerun production."
+          exit 1

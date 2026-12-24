@@ -1,10 +1,15 @@
 # CMI 官网 Project Workpad
 
-Last updated: 2026-12-24 16:18 Asia/Bangkok
+Last updated: 2026-12-24 16:38 Asia/Bangkok
 
 这是本项目唯一动态工作台。它只保存可操作的当前状态和链接，不复制 Issue、PR、日志或聊天全文。
 
-## Now — 官网导航和首页字标
+## Now — 正式版本视觉档案
+
+- [发布链路 #50](https://github.com/CMI-Community/Website/issues/50) · [首页 #63](https://github.com/CMI-Community/Website/issues/63) · [ADR 0018](./adr/0018-release-snapshots.md)。生产发布成功后独立采集官网公开画面。检查归档任务和本机校验结果，补拍只运行独立截图工作流，不重复部署。
+- [归档与恢复说明](./operations/release-snapshots.md)。发布记录仍以实际运行提交为准。官网、栏目和工具分别维护，附带的独立入口截图只代表拍摄当刻。
+
+## Snapshot — 官网导航和首页字标
 
 - VERIFIED [v0.9.4 发布记录和截图](./releases/v0.9.4.md) · [任务 #63](https://github.com/CMI-Community/Website/issues/63) · [统一导航](https://github.com/CMI-Community/Website/pull/83) · [首击修复](https://github.com/CMI-Community/Website/pull/84)。官网、栏目和工具站均已发布。首页使用同一字体的两种字重，突出 CMI。
 - VERIFIED 公开系列 32 个、博客文章 5 篇及全部定制栏目入口均已回读。中英文切换保留阅读位置的锚点与分页，文章翻译继续手动触发。主菜单在脚本加载前即可展开。

@@ -2,6 +2,8 @@
 
 Release Record 是 production 发布和治理版本的仓库内持久证据。GitHub Release 必须链接对应文件；GitHub Actions 原始日志可能过期，因此关键结论要写回记录。
 
+正式部署后核对[加密视觉档案](../operations/release-snapshots.md)。归档流程的调整单独记录，保留原有发布标签。
+
 ## Registry
 
 | Release | Runtime impact | Record |
