@@ -239,7 +239,7 @@ export function PatternDetailDialog({ pattern, onClose, onUseForIdea }) {
         >
           <button
             type="button"
-            className="image-lightbox__close"
+            data-cm-dismiss="" className="image-lightbox__close"
             aria-label={t("archive.closePreview")}
             onClick={() => setLightboxIndex(null)}
           >

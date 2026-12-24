@@ -1,10 +1,15 @@
 # CMI 官网 Project Workpad
 
-Last updated: 2026-12-24 16:38 Asia/Bangkok
+Last updated: 2026-12-24 16:52 Asia/Bangkok
 
 这是本项目唯一动态工作台。它只保存可操作的当前状态和链接，不复制 Issue、PR、日志或聊天全文。
 
-## Now — 正式版本视觉档案
+## Now — 站内层级与阅读体验
+
+- CANDIDATE [任务 #63](https://github.com/CMI-Community/Website/issues/63) · 博客和工具目录共用首页字体与留白。官网新增 /tools，旧网址沿用同一数据和版式。保留系列的定制内容和栏目子导航。
+- [页面层级](../app/modules/welcome/Trail.tsx)提供稳定的上级入口。[返回与弹窗](../app/modules/welcome/interaction.ts)统一站内浏览、直接打开和关闭弹窗时的行为。官网、工具目录与栏目站按现有流程分别核验。
+
+## Snapshot — 正式版本视觉档案
 
 - [发布链路 #50](https://github.com/CMI-Community/Website/issues/50) · [首页 #63](https://github.com/CMI-Community/Website/issues/63) · [ADR 0018](./adr/0018-release-snapshots.md)。生产发布成功后独立采集官网公开画面。检查归档任务和本机校验结果，补拍只运行独立截图工作流，不重复部署。
 - [归档与恢复说明](./operations/release-snapshots.md)。发布记录仍以实际运行提交为准。官网、栏目和工具分别维护，附带的独立入口截图只代表拍摄当刻。

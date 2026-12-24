@@ -1,12 +1,12 @@
 @font-face{font-family:Manrope;src:url("/welcome/manrope.woff2") format("woff2");font-weight:200 800;font-display:swap}
-html:has(.cm-header){--cm-header-height:77px;scroll-padding-top:var(--cm-header-height);scroll-behavior:smooth}
+html:has(.cm-header){--cm-header-height:77px;--cm-paper:#faf9f5;--cm-ink:#1c201e;--cm-muted:#60635d;--cm-rule:#1c201e24;--cm-accent:#df632f;--cm-font:Manrope,"PingFang SC","Microsoft YaHei",sans-serif;--cm-page:min(88%,1320px);scroll-padding-top:var(--cm-header-height);scroll-behavior:smooth}
 .cm-header{color-scheme:light;display:block;inset:auto;min-height:0;height:auto;width:100%;margin:0;padding:0;--ink:#1c201e;--base:#efefe9;--line:rgba(29,31,29,.15);--paper:#faf9f5;--muted:#555950;color:var(--ink);font:500 16px/1.6 Manrope,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased;font-synthesis:none}
 .cm-header a{text-decoration:none;color:inherit}
 .cm-header summary{font:inherit;color:inherit;cursor:pointer;list-style:none}
 .cm-header summary::-webkit-details-marker{display:none}
 .cm-header :focus-visible{outline:3px solid #0d6152;outline-offset:4px}
 .cm-header svg{flex:none;vertical-align:middle}
-.cm-header .cm-wrap{width:min(88%,1320px);margin-inline:auto}
+.cm-header .cm-wrap{width:var(--cm-page);margin-inline:auto}
 .cm-header{position:sticky;top:0;z-index:340;background:rgba(250,249,245,.93);backdrop-filter:blur(18px);border-bottom:1px solid var(--line)}
 .cm-navigation,.cm-nav-set,.cm-wide-links,.cm-brand,.cm-language,.cm-trigger,.cm-wide-links a,.cm-menu a{display:flex;align-items:center}
 .cm-navigation{height:76px;justify-content:space-between;gap:22px;font-size:14px;font-weight:650}
@@ -43,6 +43,7 @@ html:has(.cm-header){--cm-header-height:77px;scroll-padding-top:var(--cm-header-
 .cm-header .cm-trigger{border-radius:0}
 .cm-header .cm-navigation svg{flex:none}
 @media(max-width:1090px){
+  html:has(.cm-header){--cm-page:91%}
   .cm-header .cm-wrap{width:91%}
   .cm-nav-set,.cm-wide-links{gap:16px}
   .cm-navigation{font-size:13px;gap:14px}
@@ -61,7 +62,7 @@ html:has(.cm-header){--cm-header-height:77px;scroll-padding-top:var(--cm-header-
   .cm-services{left:-75px}
 }
 @media(max-width:740px){
-  html:has(.cm-header){--cm-header-height:63px}
+  html:has(.cm-header){--cm-header-height:63px;--cm-page:90%}
   .cm-header .cm-wrap{width:94%}
   .cm-navigation{height:62px;gap:12px;position:relative;font-size:13px}
   .cm-navigation .cm-brand span,.cm-language svg{display:none}
@@ -90,3 +91,31 @@ html:has(.cm-header){--cm-header-height:77px;scroll-padding-top:var(--cm-header-
   .cm-header *{animation:none!important;transition:none!important}
 }
 @media print{.cm-header{display:none}}
+
+/* Page hierarchy stays in document flow. Only the site menu follows the scroll. */
+.cm-trail,.cm-trail *{box-sizing:border-box}
+.cm-trail{display:block;position:static;inset:auto;width:100%;height:auto;margin:0;padding:0;border:0;color:var(--cm-ink);background:var(--cm-paper);font:580 14px/1.4 var(--cm-font);letter-spacing:0;text-align:left}
+.cm-trail-inner{display:flex;width:var(--cm-page);align-items:center;gap:18px;min-height:60px;margin-inline:auto;border-bottom:1px solid var(--cm-rule)}
+.cm-trail :is(ol,li,a){display:flex;align-items:center;min-width:0;gap:10px;padding:0;margin:0;list-style:none;color:inherit;text-decoration:none}
+.cm-trail ol{flex-wrap:wrap;gap:0 10px}
+.cm-trail li{color:var(--cm-muted);overflow-wrap:anywhere}
+.cm-trail a{min-height:42px}
+.cm-trail svg{flex:none}
+.cm-trail li svg{opacity:.58}
+.cm-trail .cm-return{flex:none;gap:7px;font-weight:720;position:relative;padding-right:18px}
+.cm-trail .cm-return::after{content:"";height:17px;border-right:1px solid #1c201e38;position:absolute;right:0}
+.cm-trail [aria-current]{color:var(--cm-ink);font-weight:660}
+.cm-trail a:hover{color:#995029}
+.cm-trail a:focus-visible{outline:3px solid #0d6152;outline-offset:2px}
+html:has(.cm-header) dialog::backdrop{background:rgba(23,26,23,.57);backdrop-filter:blur(5px)}
+html:has(.cm-header) :is(dialog[open],[aria-modal=true]){overscroll-behavior:contain}
+html:has(.cm-header):has([aria-modal=true]) .cm-header{z-index:1}
+@media(max-width:740px){
+  .cm-trail{font-size:12px}
+  .cm-trail-inner{min-height:48px;gap:12px}
+  .cm-trail :is(ol,li){gap:0 6px}
+  .cm-trail .cm-return{gap:5px;padding-right:12px}
+  .cm-trail li a{min-height:36px}
+}
+@media print{.cm-trail{display:none}}
+.display .cm-trail{display:none}

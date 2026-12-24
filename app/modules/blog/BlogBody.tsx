@@ -1,3 +1,4 @@
+import { linkWindow } from "../welcome/interaction";
 import type { ReactNode } from "react";
 import { safeBlogLink, type BlogDocument, type BlogNode } from "./blog-document";
 import type { BlogImage, BlogLocale } from "./blog-schema";
@@ -24,7 +25,7 @@ export function BlogBody({ body, sourceUrl, resolveImage, locale, preview = fals
           case "code": return <code key={index}>{text}</code>;
           case "link": {
             const href = safeBlogLink(mark.attrs?.href);
-            return href ? <a key={index} href={href}>{text}</a> : text;
+            return href ? <a key={index} href={href} {...linkWindow(href)}>{text}</a> : text;
           }
           default: return text;
         }
@@ -65,7 +66,7 @@ export function BlogBody({ body, sourceUrl, resolveImage, locale, preview = fals
         const label = String(node.attrs?.label || (english ? "WeChat content" : "微信内容"));
         return <p className="blog-prose__embed" key={key}>
           <span>{label}</span>
-          {href && <a href={href} target="_blank" rel="noreferrer">{english ? "View on WeChat" : "查看公众号原文"} ↗</a>}
+          {href && <a href={href} {...linkWindow(href)}>{english ? "View on WeChat" : "查看公众号原文"} ↗</a>}
         </p>;
       }
       default: return content;

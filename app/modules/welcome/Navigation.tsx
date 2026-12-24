@@ -1,6 +1,7 @@
+import { Trail, type TrailProps } from "./Trail";
 import { useEffect, useRef } from "react";
-import { ArrowRight, ArrowUpRight, CaretDown, Cube, Globe, Images, List, X } from "@phosphor-icons/react/ssr";
-import { contactUrl, menuOrder, programEntryUrl, programUrl, titleFor, type Language, type Program } from "./programs";
+import { ArrowRight, CaretDown, Cube, Globe, Images, List, X } from "@phosphor-icons/react/ssr";
+import { contactUrl, menuOrder, programEntryUrl, programUrl, titleFor, type Language } from "./programs";
 import { connectNavigation } from "./navigation-controller";
 
 const services = {
@@ -8,10 +9,8 @@ const services = {
   printingInSetup: true,
 };
 
-type Props = {
+type Props = Partial<TrailProps> & {
   lang: Language;
-  current?: Program | "blog" | "series" | "tools" | "contact";
-  standalone?: boolean;
   search?: string;
 };
 
@@ -26,7 +25,7 @@ export function Brand({ lang, standalone }: Pick<Props, "lang" | "standalone">) 
   </a>;
 }
 
-export function Navigation({ lang, current, standalone = false, search }: Props) {
+export function Navigation({ lang, current, standalone = false, search, ...trail }: Props) {
   const zh = lang === "zh";
   const root = useRef<HTMLElement>(null);
   const site = (path: string) => mainLink(path, standalone);
@@ -48,11 +47,11 @@ export function Navigation({ lang, current, standalone = false, search }: Props)
     <a href={home + "#events"}>{zh ? "近期活动" : "Events"}</a>
     <a href={home + "#photo-museum"}>{zh ? "照片馆" : "Photos"}</a>
     <a href={home + "#event-museum"}>{zh ? "海报馆" : "Posters"}</a>
-    <a href={content("/blog")} aria-current={current === "blog" ? "page" : undefined}>{zh ? "博客" : "Blog"}</a>
-    <a href={content("https://tool.cmi.community/")} target={current === "tools" ? undefined : "_blank"} rel="noreferrer"
-      aria-current={current === "tools" ? "page" : undefined}>{zh ? "工具" : "Tools"} <ArrowUpRight size={14} /></a>
+    <a href={content("/blog")} aria-current={current === "blog" || current === "article" ? "page" : undefined}>{zh ? "博客" : "Blog"}</a>
+    <a href={content("/tools")}
+      aria-current={current === "tools" ? "page" : undefined}>{zh ? "工具" : "Tools"}</a>
   </>;
-  return (
+  return (<>
     <header className="cm-header" ref={root} lang={zh ? "zh-CN" : "en"}>
       <nav className="cm-wrap cm-navigation" aria-label={zh ? "主导航" : "Main navigation"}>
         <Brand lang={lang} standalone={standalone} />
@@ -61,10 +60,10 @@ export function Navigation({ lang, current, standalone = false, search }: Props)
             {trigger("programs", zh ? "栏目" : "Programs")}
             <div id="cm-programs" className="cm-menu cm-menu-programs">
               {menuOrder.map(key => <a key={key} href={site(programEntryUrl(key, lang))}
-                aria-current={current === key && (standalone || key !== "ai-dojo") ? "page" : undefined}>
-                {titleFor(key, lang)} <span aria-hidden="true">↗</span>
+                aria-current={current === key ? "page" : undefined}>
+                {titleFor(key, lang)} <span aria-hidden="true">→</span>
               </a>)}
-              <a className="cm-all-series" href={content("/series")} aria-current={current === "series" ? "page" : undefined}>
+              <a className="cm-all-series" href={content("/series")} aria-current={current === "series" || current === "detail" ? "page" : undefined}>
                 {zh ? "查看全部系列" : "View all series"} <ArrowRight size={17} aria-hidden="true" />
               </a>
             </div>
@@ -75,10 +74,10 @@ export function Navigation({ lang, current, standalone = false, search }: Props)
               <a href={services.printingInSetup ? site(contactUrl(lang, "printing")) : services.printing}>
                 <Cube size={23} /><span>{zh ? "3D 打印定制服务" : "Custom 3D printing"}
                   {services.printingInSetup && <small>{zh ? "平台筹备中，点此用微信或 WhatsApp 询价" : "Request a quote via WhatsApp or WeChat"}</small>}
-                </span><ArrowUpRight size={17} />
+                </span><ArrowRight size={17} />
               </a>
-              <a href={programEntryUrl("ukiyo-e", lang)} target="_blank" rel="noreferrer">
-                <Images size={23} /><span>{zh ? "浮世绘作品" : "Ukiyo-e collection"}</span><ArrowUpRight size={17} />
+              <a href={programEntryUrl("ukiyo-e", lang)}>
+                <Images size={23} /><span>{zh ? "浮世绘作品" : "Ukiyo-e collection"}</span><ArrowRight size={17} />
               </a>
             </div>
           </details>
@@ -100,5 +99,6 @@ export function Navigation({ lang, current, standalone = false, search }: Props)
         </details>
       </nav>
     </header>
-  );
+    {current && <Trail current={current} lang={lang} standalone={standalone} {...trail} />}
+  </>);
 }

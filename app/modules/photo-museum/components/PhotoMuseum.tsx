@@ -285,7 +285,7 @@ export function PhotoMuseum({ photos, assetBase, zh = true }: PhotoMuseumProps) 
               <b>PHOTO MUSEUM</b>
               <span>{String(selectedIndex + 1).padStart(2, "0")} / {String(orderedPhotos.length).padStart(2, "0")}</span>
             </div>
-            <button type="button" onClick={closePhoto} ref={closeButtonRef}>
+            <button type="button" data-cm-dismiss="" onClick={closePhoto} ref={closeButtonRef}>
               {zh ? "关闭" : "Close"} <span aria-hidden="true">×</span>
             </button>
           </header>

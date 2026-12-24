@@ -151,14 +151,8 @@ export function Header() {
       <a
         className="brand-lockup"
         href={isRecapPage ? projectHref : "#top"}
-        aria-label="CMI Community"
       >
-        <img
-          src="/media/projects/waytoagi/26-lanna-museum/v1/site/assets/brand/cmi-community.svg"
-          alt=""
-          className="brand-lockup__mark"
-        />
-        <span>CMI Community</span>
+        <span>WaytoAGI · 26</span>
       </a>
 
       <nav className="desktop-nav" aria-label={t("navLabel")}>

@@ -40,7 +40,7 @@ export default function PosterArchive({ loaderData }: Route.ComponentProps) {
     <CmiPosterWall
       posters={loaderData.posters}
       assetBase={loaderData.assetBase}
-      height="100svh"
+      height="calc(100svh - var(--cm-header-height))"
     />
   );
 }
