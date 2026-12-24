@@ -1,6 +1,6 @@
 # CMI 官网 Project Workpad
 
-Last updated: 2026-12-24 15:43 Asia/Bangkok
+Last updated: 2026-12-24 16:02 Asia/Bangkok
 
 这是本项目唯一动态工作台。它只保存可操作的当前状态和链接，不复制 Issue、PR、日志或聊天全文。
 
@@ -8,6 +8,7 @@ Last updated: 2026-12-24 15:43 Asia/Bangkok
 
 - OBSERVED [任务 #63](https://github.com/CMI-Community/Website/issues/63) 的首页导航与博客、系列、工具和独立栏目使用不同实现。主站以 [v0.9.3](./releases/v0.9.3.md) 为基线。
 - CANDIDATE [导航组件](../app/modules/welcome/Navigation.tsx) 供官网与独立栏目复用。博客翻译保持手动触发，短地址和既有栏目链接继续有效。首页字标改用同一家族的两种字重。
+- OBSERVED [首次预发布](https://github.com/CMI-Community/Website/actions/runs/51550197406)中，语言切换后立即点栏目可能早于脚本初始化。CANDIDATE 菜单改用原生 details，加入关闭脚本时的展开检查。
 
 ## Snapshot — 市集访客入口
 

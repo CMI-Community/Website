@@ -30,6 +30,28 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     }
   });
 
+  test("navigation menus work before any scripts load", async ({ browser, baseURL }) => {
+    const page = await browser.newPage({ baseURL, javaScriptEnabled: false });
+    try {
+      await page.goto("/blog?page=2&lang=en", { waitUntil: "domcontentloaded" });
+      const nav = page.locator(".cm-navigation");
+      await nav.getByRole("button", { name: "Programs", exact: true }).click();
+      await expect(nav.getByRole("link", { name: "View all series" })).toBeVisible();
+      await nav.getByRole("button", { name: "Services", exact: true }).click();
+      await expect(nav.locator("#cm-programs")).toBeHidden();
+      await expect(nav.locator("#cm-services a")).toHaveCount(2);
+      await expect(nav.locator("#cm-services a").first()).toBeVisible();
+      const more = nav.locator('[data-panel="more"]');
+      if (await more.isVisible()) {
+        await more.click();
+        await expect(nav.locator("#cm-services")).toBeHidden();
+        await expect(nav.locator("#cm-more a").first()).toBeVisible();
+      }
+    } finally {
+      await page.close();
+    }
+  });
+
   test("market links go directly to the workshop and collection and old bookmarks resolve", async ({ page, request }) => {
     for (const suffix of ["", "?lang=zh"]) {
       await page.goto("/programs/shangri-la" + suffix, { waitUntil: "domcontentloaded" });

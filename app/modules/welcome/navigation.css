@@ -2,7 +2,8 @@
 html:has(.cm-header){--cm-header-height:77px;scroll-padding-top:var(--cm-header-height);scroll-behavior:smooth}
 .cm-header{color-scheme:light;display:block;inset:auto;min-height:0;height:auto;width:100%;margin:0;padding:0;--ink:#1c201e;--base:#efefe9;--line:rgba(29,31,29,.15);--paper:#faf9f5;--muted:#555950;color:var(--ink);font:500 16px/1.6 Manrope,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased;font-synthesis:none}
 .cm-header a{text-decoration:none;color:inherit}
-.cm-header button{font:inherit;color:inherit;cursor:pointer;border:0;padding:0;background:none}
+.cm-header summary{font:inherit;color:inherit;cursor:pointer;list-style:none}
+.cm-header summary::-webkit-details-marker{display:none}
 .cm-header :focus-visible{outline:3px solid #0d6152;outline-offset:4px}
 .cm-header svg{flex:none;vertical-align:middle}
 .cm-header .cm-wrap{width:min(88%,1320px);margin-inline:auto}
@@ -18,7 +19,7 @@ html:has(.cm-header){--cm-header-height:77px;scroll-padding-top:var(--cm-header-
 .cm-language svg{margin-right:7px}
 .cm-language a{border-radius:22px;padding:5px 10px;font-size:13px;font-weight:750;white-space:nowrap;color:var(--muted)}
 .cm-language a.active{color:#fff;background:var(--ink)}
-.cm-trigger[aria-expanded=true] svg{transform:rotate(180deg)}
+.cm-drop[open]>.cm-trigger svg{transform:rotate(180deg)}
 .cm-drop{position:relative}
 .cm-mobile-more{display:none}
 .cm-menu{position:absolute;top:calc(100% + 8px);left:-18px;width:268px;max-height:calc(100dvh - 95px);overflow:auto;border:1px solid var(--line);background:#fffefa;border-radius:18px;box-shadow:0 16px 50px #29261b22;padding:7px;animation:cm-in .18s ease-out}
@@ -33,11 +34,11 @@ html:has(.cm-header){--cm-header-height:77px;scroll-padding-top:var(--cm-header-
 .cm-services a small{display:block;color:var(--muted);font-weight:500;font-size:11px;line-height:1.45;margin-top:2px}
 @keyframes cm-in{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
 .cm-header,.cm-header *{box-sizing:border-box}
-.cm-header a,.cm-header button{white-space:nowrap}
+.cm-header a,.cm-header summary{white-space:nowrap}
 .cm-header .cm-menu a{white-space:normal}
-.cm-header .cm-trigger[aria-expanded=false]+.cm-menu,
-.cm-mobile-more [aria-expanded=false] svg:last-child,
-.cm-mobile-more [aria-expanded=true] svg:first-child{display:none}
+.cm-drop:not([open])>.cm-menu,
+.cm-mobile-more:not([open]) svg:last-child,
+.cm-mobile-more[open] svg:first-child{display:none}
 .cm-header .cm-navigation{padding:0}
 .cm-header .cm-trigger{border-radius:0}
 .cm-header .cm-navigation svg{flex:none}
