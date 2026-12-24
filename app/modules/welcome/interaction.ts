@@ -14,7 +14,7 @@ export function linkWindow(href: string) {
   return outsideSite(href) ? { target: "_blank", rel: "noopener noreferrer" } : {};
 }
 
-export function connectInteractions(signal: AbortSignal) {
+export function connectInteractions(signal: AbortSignal, reactRouter = false) {
   if (document.body.classList.contains("cm-shaodian") && !location.hash) {
     history.replaceState(history.state, "", "#board");
   }
@@ -76,13 +76,19 @@ export function connectInteractions(signal: AbortSignal) {
       history.pushState({ ...history.state, cmLayer: i + 1 }, "", location.href);
     }
   }
-  window.addEventListener("popstate", () => {
+  window.addEventListener("popstate", event => {
+    const depth = event.state?.cmLayer ?? 0;
+    // A modal pop keeps the current route. If React Router processes it as a
+    // navigation, the loader can finish after the next click and scroll to top.
+    // Only consume our layer transitions. Normal Back and tool routes pass through.
+    if (reactRouter && (unwinding || layers.length > 0 || depth > 0)) {
+      event.stopImmediatePropagation();
+    }
     if (unwinding) {
       unwinding = false;
       sync();
       return;
     }
-    const depth = history.state?.cmLayer ?? 0;
     while (layers.length > depth) {
       const panel = layers.pop()!;
       if (panel instanceof HTMLDialogElement) panel.close();
@@ -90,7 +96,7 @@ export function connectInteractions(signal: AbortSignal) {
     }
     // A stale entry revisited with Forward must not close an unrelated page.
     if (depth > layers.length) history.replaceState({ ...history.state, cmLayer: 0 }, "");
-  }, { signal });
+  }, { capture: reactRouter, signal });
   const observer = new MutationObserver(records => {
     if (records.some(r => r.type === "attributes" ? r.target instanceof HTMLDialogElement ||
         (r.target instanceof Element && r.target.hasAttribute("data-cm-layer")) :

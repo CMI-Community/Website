@@ -33,7 +33,7 @@ export function Navigation({ lang, current, standalone = false, search, ...trail
   const content = (path: string) => site(path) + (zh ? "" : "?lang=en");
 
   useEffect(() => {
-    if (root.current) return connectNavigation(root.current);
+    if (root.current) return connectNavigation(root.current, { reactRouter: true });
   }, [lang, current, search]);
 
   // A visitor may already have opened a native disclosure before React takes over.

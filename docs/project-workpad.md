@@ -9,6 +9,10 @@ Last updated: 2026-12-24 16:52 Asia/Bangkok
 - CANDIDATE [任务 #63](https://github.com/CMI-Community/Website/issues/63) · 博客和工具目录共用首页字体与留白。官网新增 /tools，旧网址沿用同一数据和版式。保留系列的定制内容和栏目子导航。
 - [页面层级](../app/modules/welcome/Trail.tsx)提供稳定的上级入口。[返回与弹窗](../app/modules/welcome/interaction.ts)统一站内浏览、直接打开和关闭弹窗时的行为。官网、工具目录与栏目站按现有流程分别核验。
 
+## Validation — 弹窗与站内返回
+
+- [任务 #63](https://github.com/CMI-Community/Website/issues/63) · 浏览器回退或 Escape 关闭弹窗后，页面曾额外请求一次当前路由数据，可能覆盖紧接着的活动定位。[回归用例](../tests/e2e/welcome-tests.ts)同时检查弹窗关闭、焦点、活动定位和路由请求。独立站仍由原有应用处理自身路由。
+
 ## Snapshot — 正式版本视觉档案
 
 - [发布链路 #50](https://github.com/CMI-Community/Website/issues/50) · [首页 #63](https://github.com/CMI-Community/Website/issues/63) · [ADR 0018](./adr/0018-release-snapshots.md)。生产发布成功后独立采集官网公开画面。检查归档任务和本机校验结果，补拍只运行独立截图工作流，不重复部署。
