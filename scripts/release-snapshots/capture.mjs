@@ -60,10 +60,41 @@ async function settle(p) {
   await p.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 }
 
-async function shoot(p, row, viewport, fullPage) {
+// Chromium can report complete and naturalWidth while async-decoded tiles
+// are still blank. Decode only the images inside the requested frame.
+async function paintImages(p, fullPage) {
+  const ready = await p.waitForFunction(async long => {
+    const imgs = Array.from(document.images).filter(el => {
+      if (!el.getAttribute("src") || el.closest("dialog:not([open]),[hidden]")) return false;
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height || r.left >= innerWidth || r.right <= 0) return false;
+      if (!long) return r.top < innerHeight && r.bottom > 0;
+      // Infinite walls expose extra slots outside their clipped containers.
+      const wall = el.closest(".photo-museum,.cmi-poster-wall")?.getBoundingClientRect();
+      return !wall || (el.complete && el.naturalWidth && r.top < wall.bottom && r.bottom > wall.top);
+    });
+    if (imgs.some(el => !el.complete || !el.naturalWidth)) return false;
+    try { await Promise.all(imgs.map(el => el.decode())); }
+    catch { return false; }
+    return { count: imgs.length };
+  }, fullPage, { timeout: 25000, polling: 250 });
+  const { count } = await ready.jsonValue();
+  await ready.dispose();
+  return count;
+}
+
+async function shoot(p, row, viewport, fullPage, fallback = false) {
   const name = "images/" + row.caseId + "-" + viewport.id + (fullPage ? "-full" : "") + ".png";
-  const data = await p.screenshot({ fullPage, type: "png", animations: "disabled", timeout: 35000,
-    mask: [p.locator(".cm-copy input:visible")], maskColor: "#dddcd8" });
+  const options = { fullPage, animations: "disabled", timeout: 35000,
+    mask: [p.locator(".cm-copy input:visible")], maskColor: "#dddcd8" };
+  if (!fallback) {
+    const count = await paintImages(p, fullPage);
+    // A first compositor pass lets Chromium paint dense galleries and content
+    // outside the physical viewport. Only the final masked PNG is retained.
+    if (count >= 12) await p.screenshot({ ...options, type: "jpeg", quality: 30 });
+    await p.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  }
+  const data = await p.screenshot({ ...options, type: "png" });
   const width = data.readUInt32BE(16);
   const height = data.readUInt32BE(20);
   if (width < viewport.width || (!fullPage && (width !== viewport.width || height !== viewport.height))) {
@@ -169,7 +200,7 @@ async function capture(context, group, viewport, attempt) {
         // Preserve the real viewport after a redesign even if an expected locator
         // disappears. It remains blocked, never a successful assertion.
         if (attempt === 2 && !row.image && view.action === "open") {
-          await shoot(p, row, viewport, false).catch(() => {});
+          await shoot(p, row, viewport, false, true).catch(() => {});
         }
         if (!process.env.CI) console.warn(view.id, viewport.width, stage, e.message.slice(0, 140));
       } finally {
