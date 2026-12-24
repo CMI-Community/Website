@@ -33,3 +33,5 @@ ADR 保存跨任务仍然有效、影响长期边界或难以回滚的决定。�
 - [ADR 0016](./0016-blog-images-and-permalinks.md)：博客封面、头图与永久短链接（Proposed）。
 
 - [ADR 0017](./0017-photo-uploads-and-integrations.md) 照片批量处理与图库授权（Proposed）。
+
+- [ADR 0018](./0018-release-snapshots.md) 正式版本的加密视觉档案（Proposed）。

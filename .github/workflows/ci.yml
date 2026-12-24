@@ -44,6 +44,9 @@ jobs:
           TRACE_PR_AUTHOR: ${{ github.event.pull_request.user.login || github.actor }}
           TRACE_PR_LABELS: ${{ toJson(github.event.pull_request.labels.*.name) }}
 
+      - name: Validate public release archive contracts
+        run: node --test scripts/release-snapshots/contracts.test.mjs
+
       - name: Typecheck
         run: npm run typecheck
 

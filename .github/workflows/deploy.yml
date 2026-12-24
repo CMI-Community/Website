@@ -56,6 +56,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: production
+    outputs:
+      asset_manifest: ${{ steps.assets.outputs.manifest }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -95,3 +97,22 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           BLOG_OPENAI_API_KEY: ${{ secrets.BLOG_OPENAI_API_KEY }}
+
+      - name: Identify production browser assets
+        id: assets
+        run: |
+          shopt -s nullglob
+          files=(build/client/assets/manifest-*.js)
+          if (( ${#files[@]} == 1 )); then
+            echo "manifest=${files[0]##*/}" >> "$GITHUB_OUTPUT"
+          fi
+
+  snapshots:
+    needs: production
+    permissions:
+      contents: read
+      deployments: read
+    uses: ./.github/workflows/release-snapshots.yml
+    with:
+      published_sha: ${{ github.sha }}
+      asset_manifest: ${{ needs.production.outputs.asset_manifest }}

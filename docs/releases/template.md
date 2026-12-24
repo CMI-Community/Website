@@ -24,6 +24,8 @@
 
 - `VERIFIED`：检查、结果与持久证据链接。
 
+- [视觉归档](../operations/release-snapshots.md)　记录部署 ID、运行链接、截图覆盖数和本机接收状态。缺项另列，不附私密地址。
+
 ## Known Issues
 
 - 无，或列出影响、状态和跟踪 Issue。
