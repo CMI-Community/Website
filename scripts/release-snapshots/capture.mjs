@@ -83,7 +83,7 @@ async function paintImages(p, fullPage) {
   return count;
 }
 
-async function shoot(p, row, viewport, fullPage, fallback = false) {
+async function shoot(p, row, viewport, fullPage, { fallback = false, section } = {}) {
   const name = "images/" + row.caseId + "-" + viewport.id + (fullPage ? "-full" : "") + ".png";
   const options = { fullPage, animations: "disabled", timeout: 35000,
     mask: [p.locator(".cm-copy input:visible")], maskColor: "#dddcd8" };
@@ -94,7 +94,18 @@ async function shoot(p, row, viewport, fullPage, fallback = false) {
     if (count >= 12) await p.screenshot({ ...options, type: "jpeg", quality: 30 });
     await p.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   }
+  // Visibility in the DOM alone does not guarantee the requested section is
+  // on screen. Reject a late scroll restoration before saving a mislabeled PNG.
+  const checkPosition = async () => {
+    if (section && !await section.evaluate(el => {
+      const r = el.getBoundingClientRect();
+      return r.left < innerWidth && r.right > 0 && r.top < innerHeight && r.bottom > 0
+        && Math.min(r.bottom, innerHeight) - Math.max(r.top, 0) >= Math.min(48, r.height);
+    })) throw new Error("section outside viewport");
+  };
+  await checkPosition();
   const data = await p.screenshot({ ...options, type: "png" });
+  await checkPosition();
   const width = data.readUInt32BE(16);
   const height = data.readUInt32BE(20);
   if (width < viewport.width || (!fullPage && (width !== viewport.width || height !== viewport.height))) {
@@ -109,6 +120,7 @@ async function show(p, view) {
   if (view.action === "scroll") {
     await p.locator(view.selector).first().evaluate(el => el.scrollIntoView({ block: "start", behavior: "instant" }));
   } else if (view.action === "wechat") {
+    await p.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     await p.locator(".cm-intro .cm-wechat").click({ timeout: 5000 });
   } else if (view.action !== "open") {
     await p.locator('[data-panel="' + view.action + '"]').click();
@@ -155,7 +167,9 @@ async function capture(context, group, viewport, attempt) {
   p.setDefaultTimeout(12000);
   const rows = group.views.filter(v => v.widths.includes(viewport.width)).map(view => ({
     view, row: items.find(r => r.caseId === view.id && r.viewportId === viewport.id),
-  })).filter(job => job.row.status !== "captured");
+  })).filter(job => job.row.status !== "captured")
+    // Closing a native dialog can asynchronously restore the old scroll position.
+    .sort((a, b) => Number(a.view.action === "wechat") - Number(b.view.action === "wechat"));
   if (!rows.length) { await p.close(); return; }
   let stage = "navigation";
   try {
@@ -176,7 +190,7 @@ async function capture(context, group, viewport, attempt) {
         await show(p, view);
         const appearance = await p.evaluate(() => {
           const values = {};
-          for (const key of ["body", "h1", "#cm-title span", ".cm-header", ".cm-button", "main"]) {
+          for (const key of ["body", "h1", "#cm-title", "#cm-title em", "#cm-title span", ".cm-header", ".cm-button", "main"]) {
             const el = document.querySelector(key);
             if (!el) continue;
             const s = getComputedStyle(el);
@@ -185,7 +199,9 @@ async function capture(context, group, viewport, attempt) {
           return { values, scrollWidth: document.documentElement.scrollWidth, scrollHeight: document.documentElement.scrollHeight };
         });
         stage = "viewport";
-        await shoot(p, row, viewport, false);
+        await shoot(p, row, viewport, false, {
+          section: view.action === "scroll" ? p.locator(view.selector).first() : undefined,
+        });
         row.appearance = appearance;
         row.observed = view.title + " · " + viewport.width + "×" + viewport.height;
         if (group.length === "full" && view.action === "open") {
@@ -200,7 +216,7 @@ async function capture(context, group, viewport, attempt) {
         // Preserve the real viewport after a redesign even if an expected locator
         // disappears. It remains blocked, never a successful assertion.
         if (attempt === 2 && !row.image && view.action === "open") {
-          await shoot(p, row, viewport, false, true).catch(() => {});
+          await shoot(p, row, viewport, false, { fallback: true }).catch(() => {});
         }
         if (!process.env.CI) console.warn(view.id, viewport.width, stage, e.message.slice(0, 140));
       } finally {
