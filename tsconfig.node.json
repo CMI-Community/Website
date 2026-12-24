@@ -19,7 +19,7 @@
     "app/modules/community-content/photo-processing.ts",
     "app/modules/community-content/*.server.ts",
     "app/modules/blog/*.ts",
-    "app/modules/welcome/*.ts",
+    "app/modules/welcome/**/*.ts",
     "scripts/**/*.mjs",
     "app/shared/auth/roles.ts",
     "app/shared/community-socials.ts",

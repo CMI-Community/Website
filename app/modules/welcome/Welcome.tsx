@@ -3,6 +3,7 @@ import { ArrowDown, ArrowRight, ArrowUpRight, Asterisk, MapPin } from "@phosphor
 import { getProjectIssuePath, PROJECT_SERIES } from "../projects/project-catalog";
 import { COMMUNITY_LINKS } from "../../shared/community-socials";
 import { CommunityChannels, Contact, Join } from "./Contact";
+import { GlassLogo } from "./GlassLogo";
 import { Gallery } from "./Gallery";
 import "./welcome.css";
 import { Brand, Navigation } from "./Navigation";
@@ -43,7 +44,7 @@ export function Welcome({ lang, children }: PropsWithChildren<Props>) {
         <section className="cm-hero" aria-labelledby="cm-title">
           <div className="cm-wrap cm-hero-inner">
             <div className="cm-intro">
-              <h1 id="cm-title">CMI <span>Community</span></h1>
+              <h1 id="cm-title" lang="en">CMI Community</h1>
               <div className="cm-values">{(zh ? ["连接彼此", "一起创造", "让影响发生"] : ["Connect", "Make", "Impact"]).map(value =>
                 <span key={value}>{value}</span>)}
               </div>
@@ -51,7 +52,7 @@ export function Welcome({ lang, children }: PropsWithChildren<Props>) {
               <Contact lang={lang} />
               <CommunityChannels lang={lang} />
             </div>
-            <div className="cm-glass" aria-hidden="true"><img src="/welcome/hero.webp" width="1536" height="1024" alt="" fetchPriority="high" /></div>
+            <GlassLogo zh={zh} />
           </div>
         </section>
         <section className="cm-programs cm-wrap" id="programs" aria-labelledby="cm-program-title">

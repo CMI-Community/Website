@@ -11,3 +11,7 @@ Experiment 保存“先验证再决定”的可撤销尝试。它不是开发日
 - [EXP-2026-001 市集访客的双语栏目入口](./EXP-2026-001-market-entry.md) · Running
 
 新增记录时复制 [template.md](./template.md)，并在 Project Workpad 中登记运行中的实验。
+
+- [EXP-2026-002 首页互动玻璃标志](./EXP-2026-002-liquid-glass.md) · Concluded
+
+- [EXP-2026-003 透明玻璃下的流动光纹](./EXP-2026-003-glass-current.md) · Concluded
