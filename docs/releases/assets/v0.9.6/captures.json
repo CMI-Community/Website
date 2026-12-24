@@ -1,0 +1,71 @@
+[
+  {
+    "phase": "baseline",
+    "sha": "25490a443ff623871a4dad4335fbf65df816acaa",
+    "at": "2026-12-24T10:28:47.478Z",
+    "completedAt": "2026-12-24T10:29:28.435Z",
+    "engine": "151.0.7922.34",
+    "counts": {
+      "expected": 8,
+      "captured": 8,
+      "blocked": 0
+    },
+    "folder": "output/playwright/modal/baseline-25490a443ff6-1798108127478",
+    "images": [
+      {
+        "file": "baseline-escape-1280.png",
+        "sha256": "d351c4617937938c41ccd571f8de1d60621177b5358ce36028e40af743723c11"
+      },
+      {
+        "file": "baseline-escape-390.png",
+        "sha256": "4e526da38bad5bb293dfa15c04101733a9d5822e8717f3bc2d4950ffddf2efbf"
+      }
+    ]
+  },
+  {
+    "phase": "candidate",
+    "sha": "a85694091e1e83020eb1bd33a92f0965dd6aa171",
+    "at": "2026-12-24T10:41:30.552Z",
+    "completedAt": "2026-12-24T10:42:24.495Z",
+    "engine": "151.0.7922.34",
+    "counts": {
+      "expected": 8,
+      "captured": 8,
+      "blocked": 0
+    },
+    "folder": "output/playwright/modal/candidate-a85694091e1e-1798108890552",
+    "images": [
+      {
+        "file": "candidate-escape-1280.png",
+        "sha256": "8192ca0dbdf48a735a74f4b81fa702c517f2ea0048c985830ee837ada29794c6"
+      },
+      {
+        "file": "candidate-escape-390.png",
+        "sha256": "20fe61d1f90698abb5d4c88aefaeb32d4d5b00255a5eedd1bf672ad003dd1f35"
+      }
+    ]
+  },
+  {
+    "phase": "production",
+    "sha": "a85694091e1e83020eb1bd33a92f0965dd6aa171",
+    "at": "2026-12-24T10:46:59.709Z",
+    "completedAt": "2026-12-24T10:47:48.714Z",
+    "engine": "151.0.7922.34",
+    "counts": {
+      "expected": 8,
+      "captured": 8,
+      "blocked": 0
+    },
+    "folder": "output/playwright/modal/production-a85694091e1e-1798109219708",
+    "images": [
+      {
+        "file": "production-escape-1280.png",
+        "sha256": "89a05a22355e5c473ad5b6433b20f806197de11f39bee8b9e46d112e43411af4"
+      },
+      {
+        "file": "production-escape-390.png",
+        "sha256": "ce22cd51f5e2062810a73809a915d99c23779e62142e47fc19f3a24d216da85d"
+      }
+    ]
+  }
+]
