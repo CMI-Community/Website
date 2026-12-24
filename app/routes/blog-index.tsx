@@ -1,5 +1,6 @@
+import { useReadingLinks } from "../modules/welcome/reading-links";
 import type { Route } from "./+types/blog-index";
-import { BlogHeader, BlogStoryList } from "../modules/blog/BlogLinks";
+import { BlogStoryList } from "../modules/blog/BlogLinks";
 import { listPublicBlogPosts } from "../modules/blog/blog-repository.server";
 import { cloudflareContext } from "../shared/cloudflare-context";
 import "../modules/blog/blog.css";
@@ -17,16 +18,20 @@ export async function loader({ context, request }: Route.LoaderArgs) {
 }
 
 export default function BlogIndex({ loaderData: { posts, page, hasNext } }: Route.ComponentProps) {
+  const { en, link } = useReadingLinks();
   return <main className="blog-shell">
-    <BlogHeader index />
+    <nav className="reading-nav" aria-label={en ? "Blog navigation" : "博客导航"}>
+      <strong>{en ? "All articles" : "全部文章"}</strong>
+      <a href={link("/series")}>{en ? "Browse by series" : "按系列浏览"} →</a>
+    </nav>
     <header className="blog-index-intro">
       <h1>Blog</h1>
-      <p>来自 CMI Community 的活动回顾与社区文章。</p>
+      <p>{en ? "Event recaps and stories from CMI Community." : "来自 CMI Community 的活动回顾与社区文章。"}</p>
     </header>
-    {posts.length ? <BlogStoryList posts={posts} /> : <p className="blog-empty">{page === 1 ? "博客文章发布后会在这里显示。" : "这一页没有文章。"}</p>}
+    {posts.length ? <BlogStoryList posts={posts} en={en} /> : <p className="blog-empty">{en ? "No articles on this page yet." : page === 1 ? "博客文章发布后会在这里显示。" : "这一页没有文章。"}</p>}
     {(page > 1 || hasNext) && <nav className="blog-pages" aria-label="文章分页">
-      {page > 1 && <a href={page === 2 ? "/blog" : "/blog?page=" + (page - 1)}>← 上一页</a>}
-      {hasNext && <a href={"/blog?page=" + (page + 1)}>下一页 →</a>}
+      {page > 1 && <a href={link(page === 2 ? "/blog" : "/blog?page=" + (page - 1))}>← {en ? "Previous" : "上一页"}</a>}
+      {hasNext && <a href={link("/blog?page=" + (page + 1))}>{en ? "Next" : "下一页"} →</a>}
     </nav>}
   </main>;
 }

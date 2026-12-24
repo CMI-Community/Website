@@ -1,0 +1,24 @@
+html:has(.reading-nav), body:has(.reading-nav) { background: #faf9f5; }
+.reading-nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  padding: 5px 0;
+  border-bottom: 1px solid #1c201e24;
+  font: 620 14px/1.5 Manrope, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+.reading-nav a, .reading-nav strong {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  text-decoration: none;
+}
+.reading-nav :first-child { margin-right: auto; }
+.reading-nav a:hover { text-decoration: underline; }
+.blog-shell:has(.reading-nav), .community-series:has(.reading-nav) { padding-top: 4px; }
+@media (max-width: 550px) {
+  .reading-nav { gap: 0 14px; font-size: 13px; }
+  .reading-nav--sections { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; }
+  .reading-nav--sections a:first-child { grid-column: 1 / -1; }
+}

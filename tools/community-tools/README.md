@@ -1,27 +1,14 @@
-# 社区工具入口
+# 公共导航与工具目录
 
-`tool.cmi.community/` 提供工具目录；`/shaodian/` 连接现有捎点服务。此目录只管理入口适配，不包含捎点应用、后端或数据库。
+主站、博客、系列和独立页面共用 [Navigation.tsx](../../app/modules/welcome/Navigation.tsx)、[样式](../../app/modules/welcome/navigation.css) 和 [菜单行为](../../app/modules/welcome/navigation-controller.ts)。主站直接渲染组件。独立站在构建时生成中英文页头，浏览器只加载当前域名的文件。
 
-## 文件与验证
+## 构建与验证
 
-- `worker.mjs`：目录、项目路径路由、旧地址兼容。
-- `pages.mjs`：工具目录与错误页面。
-- `verify-routing.mjs`：使用合成服务绑定检查请求透传和重定向，不向生产写入数据。
+在仓库根目录运行 `npm run check:navigation`。生成目录 `output/navigation` 不进 Git。更新主导航后需同步发布下列两个独立 Worker。
 
-```sh
-node tools/community-tools/verify-routing.mjs
-```
+- `cmi-community-tools` 使用 `directory/` 中的运行模块和图片。入口为 `worker.mjs`，`images/` 作为二进制模块。保留 `SHAODIAN` 和 `UKIYO_E` 两个已有服务绑定及域名。公开图录首页在目录网关加导航，三语切换、筛选、编辑入口仍由图录管理。打印、数据、后台、捎点及其他项目不加页头。
+- `cmi-community-program` 使用 `program.mjs` 作为 `navigation.mjs`，将 `cmi-nav/` 合入原静态目录。道场与工坊在文档头末尾插入 `head`，正文开头分别插入 `navigation["ai-dojo"][lang]` 和 `navigation["ai-3d"][lang]`。栏目自己的锚点放在下方，吸顶控件以 `var(--cm-header-height)` 定位。保留全部栏目静态资源和 `CMI` 绑定。
 
-## 部署约定
+## 维护与回退
 
-目标 Worker 为 `cmi-community-tools`。保留现有 `SHAODIAN → cmi-tool-shaodian` 服务绑定、自定义域名与配置，上传 `worker.mjs`、`pages.mjs` 两个模块，主模块为 `worker.mjs`。可使用 Cloudflare 的 Replace Worker Script Content API 更新内容并保留配置。
-
-捎点浏览器地址使用 `/shaodian/`，入口去掉该前缀后将原方法、正文、Cookie、Origin 和查询参数交给现有捎点代理。同源 Location 改写回项目路径。Cookie 名称和值及 Path 保持原样，浏览器存储仍使用同一 origin。不要把捎点代理替换成旧占位页。
-
-旧根目录的 `/api/` 和已发布的静态资源继续兼容，以便已打开的页面完成请求；旧 `#board`、`#composer`、`#mine` 书签转到 `/shaodian/`。未知项目路径返回目录 404。
-
-## 接入其他工具
-
-在 `PROJECTS` 注册独立的 `/项目名/` 前缀与服务绑定，并在目录页面增加入口。工具应使用相对资源和接口地址；需要根路径的既有应用可由入口做前缀适配。为新工具增加对应检查，避免占用根目录或覆盖其他项目。
-
-回退时恢复该 Worker 的上一版本或已备份模块。不要回滚捎点代理、修改 Secret 或操作业务数据库。
+先核实每个 Worker 的活跃版本、模块、绑定和静态文件，再合入增量。独立站分别检查官网锚点、菜单、语言切换和原有功能。目录旧入口、捎点身份和请求透传继续保留。回退只切换受影响的服务，若已有新版本则单独撤销对应改动。无需修改域名、凭证、数据库或内容。

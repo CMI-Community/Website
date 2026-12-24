@@ -1,4 +1,4 @@
-import { index, route, type RouteConfig } from "@react-router/dev/routes";
+import { index, layout, route, type RouteConfig } from "@react-router/dev/routes";
 
 export default [
   index("routes/home.tsx"),
@@ -14,11 +14,13 @@ export default [
   route("admin/archive-events/:id", "routes/admin-archive-event.tsx"),
   route("admin/api-keys", "routes/admin-api-keys.tsx"),
   route("events/:id", "routes/event-detail.tsx"),
-  route("series", "routes/series-index.tsx"),
-  route("series/:slug", "routes/series-detail.tsx"),
-  route("blog", "routes/blog-index.tsx"),
-  route("blog/:slug", "routes/blog-legacy.tsx"),
-  route("b/:shortId", "routes/blog-detail.tsx"),
+  layout("routes/reading.tsx", [
+    route("series", "routes/series-index.tsx"),
+    route("series/:slug", "routes/series-detail.tsx"),
+    route("blog", "routes/blog-index.tsx"),
+    route("blog/:slug", "routes/blog-legacy.tsx"),
+    route("b/:shortId", "routes/blog-detail.tsx"),
+  ]),
   route("archive/posters", "routes/poster-archive.tsx"),
   route("project/*", "routes/project-zh.tsx"),
   route("en/project/*", "routes/project-en.tsx"),

@@ -19,7 +19,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const localized = pathname === "/" || pathname === "/contact" || pathname.startsWith("/programs/");
   const lang = new URLSearchParams(search).get("lang");
   const chinese = lang === "zh";
-  const language = localized ? chinese ? "zh-CN" : "en" : pathname.startsWith("/en/") || (pathname === "/cooperation" && lang === "en")
+  const reading = /^\/(blog|b|series)(\/|$)/.test(pathname);
+  const language = localized ? chinese ? "zh-CN" : "en" : pathname.startsWith("/en/") || ((reading || pathname === "/cooperation") && lang === "en")
     ? "en"
     : pathname.startsWith("/th/")
       ? "th"

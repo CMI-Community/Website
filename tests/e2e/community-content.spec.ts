@@ -407,6 +407,8 @@ test("blog supports bylines, long rich-text paste, related content, revisions an
     expect(await (await request.get(coverPath)).body()).toEqual(coverFile);
     expect(await (await request.get(heroPath)).body()).toEqual(heroFile);
     await expect(visitor.locator(".blog-byline time")).toHaveText("2025-01-03");
+    await expect(visitor.locator(".cm-header")).toHaveCount(1);
+    await expect(visitor.locator(".reading-nav a").first()).toHaveAttribute("href", "/blog");
     await expect(visitor.locator(".blog-byline")).toContainText(authorName);
     await expect(visitor.locator("figcaption")).toHaveText(["第一张图注", "第二张图注"]);
     await expect(visitor.getByText("公众号长文最终段", { exact: true })).toBeVisible();
