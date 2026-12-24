@@ -1,10 +1,15 @@
 # CMI 官网 Project Workpad
 
-Last updated: 2026-12-23 18:54 Asia/Bangkok
+Last updated: 2026-12-24 15:43 Asia/Bangkok
 
 这是本项目唯一动态工作台。它只保存可操作的当前状态和链接，不复制 Issue、PR、日志或聊天全文。
 
-## Now — 市集访客入口
+## Now — 官网导航和首页字标
+
+- OBSERVED [任务 #63](https://github.com/CMI-Community/Website/issues/63) 的首页导航与博客、系列、工具和独立栏目使用不同实现。主站以 [v0.9.3](./releases/v0.9.3.md) 为基线。
+- CANDIDATE [导航组件](../app/modules/welcome/Navigation.tsx) 供官网与独立栏目复用。博客翻译保持手动触发，短地址和既有栏目链接继续有效。首页字标改用同一家族的两种字重。
+
+## Snapshot — 市集访客入口
 
 - VERIFIED [正式发布 v0.9.3](./releases/v0.9.3.md) · [任务 #63](https://github.com/CMI-Community/Website/issues/63)。首页和站内栏目增加[联系我们](https://cmi.community/contact?lang=zh)与[微信加群](https://cmi.community/contact?lang=zh&topic=group)，保留八个原渠道。合作须知补充英文版和双语咨询入口。打印平台开放前从业务菜单进入询价页。
 - VERIFIED [正式发布 v0.9.2](./releases/v0.9.2.md) 的首屏有八个联系方式，含 LINE 群和 WhatsApp。微信只显示提前加载的公众号二维码。全部系列在栏目下拉中，首页合作须知在页脚。访客可以从近期活动往下滚动浏览两座展馆。

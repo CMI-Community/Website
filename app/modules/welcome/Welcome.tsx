@@ -4,6 +4,7 @@ import { getProjectIssuePath, PROJECT_SERIES } from "../projects/project-catalog
 import { COMMUNITY_LINKS } from "../../shared/community-socials";
 import { CommunityChannels, Contact, Join } from "./Contact";
 import { Gallery } from "./Gallery";
+import "./welcome.css";
 import { Brand, Navigation } from "./Navigation";
 import { contactUrl, homeOrder, identity, programEntryUrl, programUrl, programs, titleFor, marketEnd, type Program, type Language } from "./programs";
 import type { GalleryItem } from "./catalog";
@@ -42,7 +43,7 @@ export function Welcome({ lang, children }: PropsWithChildren<Props>) {
         <section className="cm-hero" aria-labelledby="cm-title">
           <div className="cm-wrap cm-hero-inner">
             <div className="cm-intro">
-              <h1 id="cm-title">CMI <em>Community</em></h1>
+              <h1 id="cm-title">CMI <span>Community</span></h1>
               <div className="cm-values">{(zh ? ["连接彼此", "一起创造", "让影响发生"] : ["Connect", "Make", "Impact"]).map(value =>
                 <span key={value}>{value}</span>)}
               </div>

@@ -1,8 +1,9 @@
+import { useReadingLinks } from "../modules/welcome/reading-links";
 import { useEffect, useRef, useState } from "react";
 import { data, isRouteErrorResponse, useRouteError } from "react-router";
 import type { Route } from "./+types/blog-detail";
 import { loadPublicBlog } from "../modules/blog/blog-repository.server";
-import { BlogHeader, BlogByline, BlogCopyLink } from "../modules/blog/BlogLinks";
+import { BlogByline, BlogCopyLink } from "../modules/blog/BlogLinks";
 import { BlogBody } from "../modules/blog/BlogBody";
 import { blogPostPath, parseBlogShortId, type BlogLocale } from "../modules/blog/blog-schema";
 import type { TranslatedBlogText } from "../modules/blog/blog-translation";
@@ -40,6 +41,7 @@ export async function loader({ context, params, request }: Route.LoaderArgs) {
 }
 
 function ArticleView({ post }: { post: NonNullable<Awaited<ReturnType<typeof loadPublicBlog>>> }) {
+  const { en, link } = useReadingLinks();
   const [translated, setTranslated] = useState<TranslatedBlogText | null>(null);
   const [showTranslation, setShowTranslation] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
@@ -99,7 +101,10 @@ function ArticleView({ post }: { post: NonNullable<Awaited<ReturnType<typeof loa
   }
 
   return <main className="blog-shell">
-    <BlogHeader english={english} />
+    <nav className="reading-nav" aria-label={en ? "Blog navigation" : "博客导航"}>
+      <a href={link("/blog")}>← {en ? "All articles" : "全部文章"}</a>
+      <a href={link("/series")}>{en ? "Browse by series" : "按系列浏览"} →</a>
+    </nav>
     <article className="blog-article" lang={viewing.locale}>
       <header className="blog-article__heading">
         <BlogByline post={post} />
@@ -124,7 +129,7 @@ function ArticleView({ post }: { post: NonNullable<Awaited<ReturnType<typeof loa
         resolveImage={(kind, id) => kind === "photo" ? photos.get(id) : images.get(id)} />
       {post.sourceUrl && <p className="blog-source"><a href={post.sourceUrl} target="_blank" rel="noreferrer">{english ? "Read the original on WeChat" : "查看公众号原文"} ↗</a></p>}
       {(post.series.length > 0 || post.events.length > 0 || post.gallery.length > 0) && <aside className="blog-related" aria-label={english ? "Related community content" : "相关社区内容"}>
-        {!!post.series.length && <section><h2>{english ? "Series" : "相关系列"}</h2><ul>{post.series.map(series => <li key={series.slug}><a href={"/series/" + encodeURIComponent(series.slug)}>{series.name}</a></li>)}</ul></section>}
+        {!!post.series.length && <section><h2>{english ? "Series" : "相关系列"}</h2><ul>{post.series.map(series => <li key={series.slug}><a href={link("/series/" + encodeURIComponent(series.slug))}>{series.name}</a></li>)}</ul></section>}
         {!!post.events.length && <section><h2>{english ? "Events" : "相关活动"}</h2><ul>{post.events.map((event, i) => <li key={event.href + i}><a href={event.href}>{event.title}</a></li>)}</ul></section>}
         {!!post.gallery.length && <section><h2>{english ? "Photos" : "相关照片"}</h2><ContentGallery photos={post.gallery} /></section>}
       </aside>}
@@ -137,10 +142,11 @@ export default function BlogDetail({ loaderData }: Route.ComponentProps) {
 }
 
 export function ErrorBoundary() {
+  const { en, link } = useReadingLinks();
   const reason = useRouteError();
   const missing = isRouteErrorResponse(reason) && reason.status === 404;
-  return <main className="blog-shell"><BlogHeader /><section className="blog-empty">
+  return <main className="blog-shell"><section className="blog-empty">
     <h1>{missing ? "文章暂不可用" : "暂时无法加载文章"}</h1>
-    <a href="/blog">← 返回 Blog</a>
+    <a href={link("/blog")}>← {en ? "All articles" : "返回 Blog"}</a>
   </section></main>;
 }

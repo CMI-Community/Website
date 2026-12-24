@@ -1,9 +1,12 @@
+import { head, navigation, files } from './navigation.mjs';
+import { withCollectionNavigation } from './collection-navigation.mjs';
 import { HOME, NOT_FOUND, UNAVAILABLE } from './pages.mjs';
+import { PROJECT_IMAGES } from './project-images.mjs';
+import { PROJECTS, SHAODIAN } from './projects.mjs';
 
 const PUBLIC_ORIGIN = 'https://tool.cmi.community';
-export const RELEASE = 'paths-v1-20261115';
-// Each project owns a public prefix and an existing service binding.
-export const PROJECTS = [{ prefix: '/shaodian/', binding: 'SHAODIAN' }];
+const RELEASE = 'directory-20261224-navigation';
+const PROXIED_PROJECTS = PROJECTS.filter(project => project.prefix && project.binding);
 const LEGACY_ASSETS = new Set([
   '/app.js', '/board.js', '/account.js', '/components.js', '/route.js', '/flight.js',
   '/style.css', '/components.css', '/brand/cmi-community-logo.png',
@@ -19,7 +22,7 @@ function response(body, status = 200, headers = {}) {
 function html(request, body, status = 200) {
   return response(request.method === 'HEAD' ? null : body, status, {
     'content-type': 'text/html; charset=utf-8',
-    'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+    'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
     'x-content-type-options': 'nosniff',
     'referrer-policy': 'strict-origin-when-cross-origin',
     'x-robots-tag': 'noindex, nofollow',
@@ -30,6 +33,29 @@ function redirect(target, status = 308) {
 }
 
 async function projectRequest(request, env, project, prefixed) {
+  if (project.binding === 'UKIYO_E') {
+    // Use the original path for Access. Only pass the signed assertion to the editor.
+    if (!env.UKIYO_E) return response('作品目录暂不可用',503);
+    const headers = new Headers(request.headers);
+    headers.delete('cookie');
+    headers.delete('authorization');
+    headers.delete('x-ukiyo-access');
+    const assertion = request.headers.get('cf-access-jwt-assertion');
+    if (assertion && new URL(request.url).pathname.startsWith('/ukiyo-e/admin')) {
+      headers.set('x-ukiyo-access',assertion);
+    }
+    try {
+      const upstream = await env.UKIYO_E.fetch(new Request(request,{headers}));
+      const url = new URL(request.url);
+      const result = request.method === 'GET' && url.pathname === '/ukiyo-e/'
+        ? await withCollectionNavigation(upstream, url)
+        : new Response(upstream.body, upstream);
+      result.headers.set('x-cmi-tools-version', RELEASE);
+      return result;
+    } catch {
+      return response('作品目录暂不可用',503);
+    }
+  }
   const publicUrl = new URL(request.url);
   const upstreamUrl = new URL(request.url);
   if (prefixed) upstreamUrl.pathname = publicUrl.pathname.slice(project.prefix.length - 1);
@@ -74,7 +100,10 @@ export default {
       url.protocol = 'https:';
       return redirect(url.href);
     }
-    for (const project of PROJECTS) {
+    if (/^\/ukiyo-e(?:\/|$)/i.test(url.pathname) && !url.pathname.startsWith('/ukiyo-e/')) {
+      return redirect('/ukiyo-e/' + url.pathname.slice('/ukiyo-e/'.length) + url.search);
+    }
+    for (const project of PROXIED_PROJECTS) {
       if (url.pathname === project.prefix.slice(0, -1)) return redirect(project.prefix + url.search);
       if (url.pathname === project.prefix + 'index.html') return redirect(project.prefix + url.search);
       if (url.pathname.startsWith(project.prefix)) return projectRequest(request, env, project, true);
@@ -82,7 +111,7 @@ export default {
     // Previously opened root-based pages must still be able to finish their
     // requests without losing cookies, request bodies, methods or the Origin.
     if (url.pathname.startsWith('/api/') || LEGACY_ASSETS.has(url.pathname)) {
-      return projectRequest(request, env, PROJECTS[0], false);
+      return projectRequest(request, env, SHAODIAN, false);
     }
     if (!['GET', 'HEAD'].includes(request.method)) return response(null, 405, { allow: 'GET, HEAD' });
     if (url.pathname === '/legacy-shaodian.js') {
@@ -91,7 +120,24 @@ export default {
         'x-content-type-options': 'nosniff',
       });
     }
+    const file = files.get(url.pathname);
+    if (file) return response(request.method === 'HEAD' ? null : file.body, 200, {
+      'content-type': file.type, 'cache-control': 'public, max-age=3600, must-revalidate',
+      'x-content-type-options': 'nosniff',
+    });
+    const image = PROJECT_IMAGES.get(url.pathname);
+    if (image) {
+      return response(request.method === 'HEAD' ? null : image, 200, {
+        'content-type': 'image/webp',
+        'content-length': String(image.byteLength),
+        'cache-control': 'public, max-age=86400',
+        'x-content-type-options': 'nosniff',
+      });
+    }
     const home = url.pathname === '/' || url.pathname === '/index.html';
-    return html(request, home ? HOME : NOT_FOUND, home ? 200 : 404);
+    if (!home) return html(request, NOT_FOUND, 404);
+    const lang = url.searchParams.get('lang') === 'en' ? 'en' : 'zh';
+    const page = HOME.replace('<!--CMI_HEAD-->', head).replace('<!--CMI_NAV-->', navigation.tools[lang]);
+    return html(request, page);
   },
 };

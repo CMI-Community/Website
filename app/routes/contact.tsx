@@ -1,7 +1,9 @@
 import { ArrowLeft } from "@phosphor-icons/react/ssr";
 import { ContactDetails, contactTitles } from "../modules/welcome/ContactDetails";
-import { Brand } from "../modules/welcome/Navigation";
-import { contactUrl, isProgram, programUrl, type Language, type ContactTopic } from "../modules/welcome/programs";
+import { useLocation } from "react-router";
+import "../modules/welcome/welcome.css";
+import { Navigation } from "../modules/welcome/Navigation";
+import { isProgram, programUrl, type Language, type ContactTopic } from "../modules/welcome/programs";
 import type { Route } from "./+types/contact";
 
 export const headers = () => ({ "Cache-Control": "no-store" });
@@ -25,13 +27,7 @@ export default function ContactPage({ loaderData }: Route.ComponentProps) {
   const { lang, topic, slug } = loaderData;
   const zh = lang === "zh";
   return <div className="cm-shell cm-contact-page">
-    <header className="cm-header"><nav className="cm-wrap cm-navigation" aria-label={zh ? "主导航" : "Main navigation"}>
-      <Brand lang={lang} />
-      <div className="cm-language">
-        <a lang="en" className={zh ? "" : "active"} href={contactUrl("en", topic, slug)}>EN</a>
-        <a lang="zh-CN" className={zh ? "active" : ""} href={contactUrl("zh", topic, slug)}>中文</a>
-      </div>
-    </nav></header>
+    <Navigation lang={lang} current="contact" search={useLocation().search} />
     <main className="cm-wrap">
       <ContactDetails lang={lang} topic={topic} slug={slug} standalone />
       <a className="cm-text-link" href={programUrl(undefined, lang)}><ArrowLeft size={17} />{zh ? "返回社区首页" : "Back to CMI Community"}</a>

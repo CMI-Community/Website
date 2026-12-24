@@ -1,3 +1,4 @@
+import { useReadingLinks } from "../modules/welcome/reading-links";
 import { data, isRouteErrorResponse, useRouteError } from "react-router";
 import type { Route } from "./+types/series-detail";
 import { cloudflareContext } from "../shared/cloudflare-context";
@@ -33,38 +34,44 @@ export async function loader({ context, params }: Route.LoaderArgs) {
 
 export default function SeriesDetail({ loaderData }: Route.ComponentProps) {
   const { series, photos, events, archiveEvents, blogs } = loaderData;
+  const { en, link } = useReadingLinks();
   return <main className="community-series">
-    <header className="community-series__nav"><a className="event-admin__brand" href="/">CMI <span>Community</span></a><a href="/series">← 全部系列</a></header>
+    <nav className="reading-nav reading-nav--sections" aria-label={en ? "Series sections" : "栏目内容"}>
+      <a href={link("/series")}>← {en ? "All series" : "全部系列"}</a>
+      <a href="#series-events">{en ? "Events" : "活动"}{loaderData.archiveAvailable ? ` · ${events.length + archiveEvents.length}` : ""}</a>
+      <a href="#series-photos">{en ? "Photos" : "照片"} · {photos.length}</a>
+      <a href="#series-blog">{en ? "Articles" : "相关文章"} · {blogs.length}</a>
+    </nav>
     <div className="community-series__intro community-series__intro--detail">
       {series.logoUrl && <img src={series.logoUrl} alt={`${series.name} Logo`} className="community-series__logo" />}
       <div><p className="event-admin__eyebrow">COMMUNITY SERIES</p><h1>{series.name}</h1>{series.description && <p className="community-series__description">{series.description}</p>}</div>
     </div>
-    <nav className="community-series__anchors" aria-label="栏目内容"><a href="#series-events">活动{loaderData.archiveAvailable ? ` · ${events.length + archiveEvents.length}` : ""}</a><a href="#series-photos">照片 · {photos.length}</a><a href="#series-blog">相关文章 · {blogs.length}</a></nav>
-    <section id="series-events" className="community-series__section"><h2>系列活动</h2>
+    <section id="series-events" className="community-series__section"><h2>{en ? "Events" : "系列活动"}</h2>
       {!loaderData.archiveAvailable && <p className="community-series__empty" role="status">历史活动暂时无法加载，请稍后刷新。</p>}
       {events.length + archiveEvents.length ? <div className="content-grid content-grid--events">
         {events.map(event => <article className="content-card" key={event.id}>
           <a className="content-card__poster" href={event.publicUrl}><img src={event.poster.url} alt={event.posterAlt || `${event.title}海报`} width={event.poster.width} height={event.poster.height} loading="lazy" decoding="async" /></a>
-          <div className="content-card__body"><p className="content-card__date">{event.dateLabel}{event.timeLabel ? ` · ${event.timeLabel}` : ""}</p><h3><a href={event.publicUrl}>{event.title}</a></h3>{event.location && <p>{event.location}</p>}<p className="content-card__summary">{event.summary}</p><a href={event.publicUrl}>查看活动 →</a></div>
+          <div className="content-card__body"><p className="content-card__date">{event.dateLabel}{event.timeLabel ? ` · ${event.timeLabel}` : ""}</p><h3><a href={event.publicUrl}>{event.title}</a></h3>{event.location && <p>{event.location}</p>}<p className="content-card__summary">{event.summary}</p><a href={event.publicUrl}>{en ? "View event →" : "查看活动 →"}</a></div>
         </article>)}
         {archiveEvents.map(event => <article className="content-card" key={`archive-${event.id}`}>
           <a className="content-card__poster" href={event.articleUrl} target="_blank" rel="noreferrer"><img src={archivePosterImage(event.imagePath)} alt={`${event.title}海报`} width={event.width} height={event.height} loading="lazy" decoding="async" /></a>
-          <div className="content-card__body">{event.eventTime && <p className="content-card__date">{event.eventTime}</p>}<h3><a href={event.articleUrl} target="_blank" rel="noreferrer">{event.title}</a></h3><p className="content-card__summary">{event.summary}</p><a href={event.articleUrl} target="_blank" rel="noreferrer">查看活动原文 ↗</a>
-            {blogs.filter(post => post.archiveIds.includes(event.id)).map(post => <p key={post.shortId}><a href={blogPostPath(post.shortId)}>{post.title}</a></p>)}
+          <div className="content-card__body">{event.eventTime && <p className="content-card__date">{event.eventTime}</p>}<h3><a href={event.articleUrl} target="_blank" rel="noreferrer">{event.title}</a></h3><p className="content-card__summary">{event.summary}</p><a href={event.articleUrl} target="_blank" rel="noreferrer">{en ? "Original post ↗" : "查看活动原文 ↗"}</a>
+            {blogs.filter(post => post.archiveIds.includes(event.id)).map(post => <p key={post.shortId}><a href={link(blogPostPath(post.shortId))}>{post.title}</a></p>)}
           </div>
         </article>)}
-      </div> : loaderData.archiveAvailable ? <p className="community-series__empty">这个系列的活动正在整理。</p> : null}
+      </div> : loaderData.archiveAvailable ? <p className="community-series__empty">{en ? "Events will appear here." : "这个系列的活动正在整理。"}</p> : null}
     </section>
-    <section id="series-photos" className="community-series__section"><h2>一起留下的现场</h2>{photos.length ? <ContentGallery photos={photos} /> : <p className="community-series__empty">这个系列的照片正在整理。</p>}</section>
-    <section id="series-blog" className="community-series__section"><h2>相关文章</h2>
-      {blogs.length ? <BlogLinks posts={blogs} /> : <p className="community-series__empty">这个系列暂无相关文章。</p>}
-      <a href="/blog">浏览全部博客文章 →</a>
+    <section id="series-photos" className="community-series__section"><h2>{en ? "Photos" : "一起留下的现场"}</h2>{photos.length ? <ContentGallery photos={photos} /> : <p className="community-series__empty">{en ? "Photos will appear here." : "这个系列的照片正在整理。"}</p>}</section>
+    <section id="series-blog" className="community-series__section"><h2>{en ? "Related articles" : "相关文章"}</h2>
+      {blogs.length ? <BlogLinks posts={blogs} en={en} /> : <p className="community-series__empty">{en ? "No articles in this series yet." : "这个系列暂无相关文章。"}</p>}
+      <a href={link("/blog")}>{en ? "All articles" : "浏览全部博客文章"} →</a>
     </section>
-    <a href="/series">← 浏览更多系列</a>
+    <a href={link("/series")}>← {en ? "More series" : "浏览更多系列"}</a>
   </main>;
 }
 export function ErrorBoundary() {
+  const { en, link } = useReadingLinks();
   const error = useRouteError();
   const missing = isRouteErrorResponse(error) && error.status === 404;
-  return <main className="community-series"><a href="/series">← 全部系列</a><h1>{missing ? "栏目暂不可用" : "暂时无法加载栏目"}</h1><p>{missing ? "这个栏目不存在、尚未公开或已下架。" : "请稍后刷新重试。"}</p></main>;
+  return <main className="community-series"><a href={link("/series")}>← {en ? "All series" : "全部系列"}</a><h1>{missing ? "栏目暂不可用" : "暂时无法加载栏目"}</h1><p>{missing ? "这个栏目不存在、尚未公开或已下架。" : "请稍后刷新重试。"}</p></main>;
 }

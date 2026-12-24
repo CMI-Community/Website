@@ -5,6 +5,31 @@ const workshop = "https://program.cmi.community/3D-AI-workshop#gifts";
 const prints = "https://tool.cmi.community/ukiyo-e/";
 
 export function defineWelcomeTests(waytoagiUrl: string) {
+  test("reading pages share the homepage menu and preserve the current page", async ({ page }) => {
+    await page.goto("/blog?page=2", { waitUntil: "domcontentloaded" });
+    const nav = page.locator(".cm-navigation");
+    await expect(nav).toHaveCount(1);
+    await expect(nav.locator(".cm-wide-links a").first()).toHaveAttribute("href", "/?lang=zh#events");
+    await expect(nav.locator(".cm-language a").first()).toHaveAttribute("href", /page=2&lang=en$/);
+    await nav.locator(".cm-language a").first().click();
+    await expect(page).toHaveURL(/\/blog\?page=2&lang=en$/);
+    await expect(nav).toHaveAttribute("aria-label", "Main navigation");
+    await expect(nav.locator(".cm-wide-links a").last()).toHaveAttribute("href", "https://tool.cmi.community/?lang=en");
+    await expect(nav.locator(".cm-language a").last()).toHaveAttribute("href", /page=2&lang=zh$/);
+    await nav.getByRole("button", { name: "Programs", exact: true }).click();
+    await nav.getByRole("link", { name: "View all series" }).click();
+    await expect(page).toHaveURL(/\/series\?lang=en$/);
+    await expect(nav.locator(".cm-brand")).toHaveAttribute("href", "/");
+    await expect(nav.locator(".cm-wide-links a").nth(1)).toHaveAttribute("href", "/#photo-museum");
+    await expect(page.locator(".reading-nav")).toBeVisible();
+    const first = page.locator(".community-series__card").first();
+    if (await first.count()) {
+      await first.click();
+      await expect(nav).toHaveCount(1);
+      await expect(page.locator(".reading-nav a")).toHaveCount(4);
+    }
+  });
+
   test("market links go directly to the workshop and collection and old bookmarks resolve", async ({ page, request }) => {
     for (const suffix of ["", "?lang=zh"]) {
       await page.goto("/programs/shangri-la" + suffix, { waitUntil: "domcontentloaded" });
@@ -136,7 +161,7 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     await expect(page.locator('.cm-footer a[href^="/cooperation"]')).toHaveText("Event partnerships");
     await expect(hero.locator(".cm-whatsapp")).toHaveAttribute("href", /^https:\/\/wa.me\/66641565702/);
     const trigger = page.locator(".cm-header").getByRole("button", { name: "Services", exact: true });
-    const links = page.locator(".cm-services a");
+    const links = page.locator(".cm-services:visible a");
     // A language switch loads a new document. Its navigation is visible before hydration.
     const openServices = async (name: "Services" | "业务") => {
       const control = page.locator(".cm-header").getByRole("button", { name, exact: true });
@@ -153,7 +178,7 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     await expect(links).toHaveCount(0);
     await expect(trigger).toBeFocused();
     await page.getByRole("button", { name: "Programs", exact: true }).click();
-    await expect(page.locator('.cm-menu-programs a[href="/series"]')).toHaveText("View all series");
+    await expect(page.locator('.cm-menu-programs a[href="/series?lang=en"]')).toHaveText("View all series");
     await page.keyboard.press("Escape");
     const official = hero.locator(".cm-contact-modal img");
     await expect(official).toHaveAttribute("loading", "eager");
