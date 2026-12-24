@@ -83,7 +83,11 @@ export const directProgramUrls: Partial<Record<Program, string>> = {
 };
 export function programUrl(slug: Program | undefined, lang: Language) {
   const direct = slug && directProgramUrls[slug];
-  if (direct) return direct;
+  if (direct) {
+    const url = new URL(direct);
+    url.searchParams.set("lang", lang);
+    return url.href;
+  }
   return (slug ? "/programs/" + slug : "/") + (lang === "zh" ? "?lang=zh" : "");
 }
 // The printed Dojo QR leads to the standalone home. Keep /programs/ai-dojo for its event archive.

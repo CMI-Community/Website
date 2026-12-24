@@ -39,11 +39,11 @@ describe("public program directory", () => {
     }
   });
 
-  it("uses one workshop anchor and the tools directory link regardless of language", () => {
+  it("carries the current language to the workshop anchor and collection", () => {
     for (const lang of ["en", "zh"] as const) {
       for (const url of [programUrl, programEntryUrl]) {
-        expect(url("ai-3d", lang)).toBe("https://program.cmi.community/3D-AI-workshop#gifts");
-        expect(url("ukiyo-e", lang)).toBe("https://tool.cmi.community/ukiyo-e/");
+        expect(url("ai-3d", lang)).toBe("https://program.cmi.community/3D-AI-workshop?lang=" + lang + "#gifts");
+        expect(url("ukiyo-e", lang)).toBe("https://tool.cmi.community/ukiyo-e/?lang=" + lang);
       }
     }
   });

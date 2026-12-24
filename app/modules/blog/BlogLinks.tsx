@@ -29,7 +29,7 @@ export function BlogStoryList({ posts, en = false }: { en?: boolean; posts: Blog
             <BlogByline post={post} />
             <h2 id={titleId}>{post.title}</h2>
             {post.summary && <p className="blog-story__summary">{post.summary}</p>}
-            <span className="blog-story__read" aria-hidden="true">{post.locale === "en" ? "Read article" : "阅读全文"} <span>↗</span></span>
+            <span className="blog-story__read" aria-hidden="true">{post.locale === "en" ? "Read article" : "阅读全文"} <span>→</span></span>
           </div>
         </a>
       </li>;

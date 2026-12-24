@@ -1,3 +1,4 @@
+import { Navigation } from "../modules/welcome/Navigation";
 import { redirect, useLocation } from "react-router";
 import type { Route } from "./+types/program";
 import { cloudflareContext } from "../shared/cloudflare-context";
@@ -11,8 +12,8 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
   const slug = params.slug;
   if (!isProgram(slug)) throw new Response("Program not found", { status: 404 });
   const direct = directProgramUrls[slug];
-  if (direct) throw redirect(direct);
   const lang: Language = new URL(request.url).searchParams.get("lang") === "zh" ? "zh" : "en";
+  if (direct) throw redirect(programUrl(slug, lang));
   const { env } = context.get(cloudflareContext);
   const catalog = await loadPublicPosterCatalog(env).catch(() => ({ posters: [], unavailable: true }));
   return { slug, lang, items: programPosters(slug, catalog.posters), unavailable: catalog.unavailable, ended: marketHasEnded(Date.now()) };
@@ -37,8 +38,8 @@ export default function Program({ loaderData }: Route.ComponentProps) {
 
 export function ErrorBoundary() {
   const zh = new URLSearchParams(useLocation().search).get("lang") === "zh";
-  return <main className="system-state">
+  return <><Navigation lang={zh ? "zh" : "en"} current="missing" /><main className="system-state">
     <h1>{zh ? "栏目暂不可用" : "Program unavailable"}</h1>
     <a href={programUrl(undefined, zh ? "zh" : "en") + "#programs"}>{zh ? "返回全部栏目" : "Back to all programs"}</a>
-  </main>;
+  </main></>;
 }

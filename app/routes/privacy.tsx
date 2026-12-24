@@ -14,7 +14,6 @@ export default function Privacy() {
       <p>受邀账号会保存邮箱、验证状态、登录方式、基础资料与权限角色。OAuth 密钥、邮件密钥和部署凭据只保存在 Cloudflare Secret 或 GitHub Environment 中。</p>
       <h2>公开内容</h2>
       <p>公共接口仅提供页面需要的已发布内容。草稿、内部判断、授权状态、本地路径和哈希不会进入公共接口。</p>
-      <p><a href="/archive/posters">返回海报档案</a></p>
     </main>
   );
 }

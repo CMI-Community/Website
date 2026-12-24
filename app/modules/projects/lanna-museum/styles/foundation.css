@@ -264,7 +264,7 @@
 }
 
 .lanna-project .site-header {
-  position: fixed;
+  position: relative;
   z-index: 50;
   top: 0;
   left: 0;

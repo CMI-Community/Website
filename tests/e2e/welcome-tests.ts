@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { COMMUNITY_LINKS } from "../../app/shared/community-socials";
 
-const workshop = "https://program.cmi.community/3D-AI-workshop#gifts";
-const prints = "https://tool.cmi.community/ukiyo-e/";
+const workshop = "https://program.cmi.community/3D-AI-workshop?lang=en#gifts";
+const prints = "https://tool.cmi.community/ukiyo-e/?lang=en";
 
 export function defineWelcomeTests(waytoagiUrl: string) {
   test("reading pages share the homepage menu and preserve the current page", async ({ page }) => {
@@ -14,20 +14,49 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     await nav.locator(".cm-language a").first().click();
     await expect(page).toHaveURL(/\/blog\?page=2&lang=en$/);
     await expect(nav).toHaveAttribute("aria-label", "Main navigation");
-    await expect(nav.locator(".cm-wide-links a").last()).toHaveAttribute("href", "https://tool.cmi.community/?lang=en");
+    await expect(nav.locator(".cm-wide-links a").last()).toHaveAttribute("href", "/tools?lang=en");
     await expect(nav.locator(".cm-language a").last()).toHaveAttribute("href", /page=2&lang=zh$/);
     await nav.getByRole("button", { name: "Programs", exact: true }).click();
     await nav.getByRole("link", { name: "View all series" }).click();
     await expect(page).toHaveURL(/\/series\?lang=en$/);
     await expect(nav.locator(".cm-brand")).toHaveAttribute("href", "/");
     await expect(nav.locator(".cm-wide-links a").nth(1)).toHaveAttribute("href", "/#photo-museum");
-    await expect(page.locator(".reading-nav")).toBeVisible();
+    await expect(page.locator(".cm-trail")).toBeVisible();
     const first = page.locator(".community-series__card").first();
     if (await first.count()) {
       await first.click();
       await expect(nav).toHaveCount(1);
-      await expect(page.locator(".reading-nav a")).toHaveCount(4);
+      await expect(page.locator(".reading-nav a")).toHaveCount(3);
     }
+  });
+
+  test("subpages share one tab, parent links and modal Back behaviour", async ({ page, context }) => {
+    test.setTimeout(60_000);
+    await page.goto("/blog?lang=en", { waitUntil: "domcontentloaded" });
+    const menu = page.locator(".cm-mobile-more summary");
+    if (await menu.isVisible()) await menu.click();
+    await page.locator('.cm-header a[href="/tools?lang=en"]:visible').click();
+    await expect(page).toHaveURL(/\/tools\?lang=en$/);
+    await expect(page.locator(".cm-directory .project")).toHaveCount(8);
+    await expect(page.locator('.cm-directory a[target="_blank"]')).toHaveCount(6);
+    await expect(page.locator('.cm-directory a[href*="tool.cmi.community"]')).toHaveCount(2);
+    await expect(page.locator(".cm-return")).toHaveAttribute("href", "/");
+    await expect(page.locator(".cm-language a").first()).toHaveAttribute("href", /^https?:/);
+    await page.locator(".cm-return").click();
+    await expect(page).toHaveURL(/\/blog\?lang=en$/);
+    expect(context.pages()).toHaveLength(1);
+
+    await page.goto("/tools", { waitUntil: "domcontentloaded" });
+    await page.locator(".cm-return").click();
+    await expect(page).toHaveURL(/\/\?lang=zh$/);
+    await expect(page.locator(".cm-language a").first()).toHaveAttribute("href", /^https?:/);
+    await page.locator(".cm-hero .cm-primary").click();
+    await expect(page.locator("dialog[open]")).toBeVisible();
+    await expect.poll(() => page.evaluate(() => history.state?.cmLayer)).toBe(1);
+    await page.goBack();
+    await expect(page.locator("dialog[open]")).toHaveCount(0);
+    await expect(page).toHaveURL(/\/\?lang=zh$/);
+    await expect(page.locator(".cm-hero .cm-primary")).toBeFocused();
   });
 
   test("navigation menus work before any scripts load", async ({ browser, baseURL }) => {
@@ -57,12 +86,13 @@ export function defineWelcomeTests(waytoagiUrl: string) {
       await page.goto("/programs/shangri-la" + suffix, { waitUntil: "domcontentloaded" });
       const links = page.locator(".cm-related a");
       await expect(links).toHaveCount(2);
-      await expect(links.first()).toHaveAttribute("href", workshop);
-      await expect(links.last()).toHaveAttribute("href", prints);
+      const localized = (url: string) => suffix ? url.replace("lang=en", "lang=zh") : url;
+      await expect(links.first()).toHaveAttribute("href", localized(workshop));
+      await expect(links.last()).toHaveAttribute("href", localized(prints));
       for (const [slug, target] of [["ai-3d", workshop], ["ukiyo-e", prints]]) {
         const response = await request.get("/programs/" + slug + suffix, { maxRedirects: 0 });
         expect(response.status()).toBe(302);
-        expect(response.headers().location).toBe(target);
+        expect(response.headers().location).toBe(localized(target));
       }
     }
   });
@@ -225,11 +255,11 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     await expect(page).toHaveURL(/\/\?lang=zh#events$/);
     await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
     await expect(page.locator(".cm-card").nth(1)).toContainText("浮世绘");
-    await expect(page.locator('.cm-card[data-program="ai-3d"]')).toHaveAttribute("href", workshop);
-    await expect(page.locator('.cm-card[data-program="ukiyo-e"]')).toHaveAttribute("href", prints);
+    await expect(page.locator('.cm-card[data-program="ai-3d"]')).toHaveAttribute("href", workshop.replace("lang=en", "lang=zh"));
+    await expect(page.locator('.cm-card[data-program="ukiyo-e"]')).toHaveAttribute("href", prints.replace("lang=en", "lang=zh"));
     await openServices("业务");
     await expect(links).toHaveCount(2);
-    await expect(links.last()).toHaveAttribute("href", prints);
+    await expect(links.last()).toHaveAttribute("href", prints.replace("lang=en", "lang=zh"));
     await page.locator(".cm-header").getByRole("button", { name: "栏目", exact: true }).click();
     await expect(page.locator(".cm-menu-programs a")).toHaveCount(8);
     await expect(page.locator('.cm-menu-programs a[href="/series"]')).toHaveText("查看全部系列");
@@ -242,8 +272,8 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     await expect(page.locator(".cm-footer").getByRole("link", { name: "LINE 群" })).toHaveAttribute("href", COMMUNITY_LINKS.lineGroup);
     await expect(hero.locator(".cm-channels")).toContainText("哔哩哔哩");
     await expect(hero.locator(".cm-channels")).toContainText("小红书");
-    await expect(page.locator(".cm-menu-programs a", { hasText: "AI + 3D" })).toHaveAttribute("href", workshop);
-    await expect(page.locator(".cm-menu-programs a", { hasText: "浮世绘" })).toHaveAttribute("href", prints);
+    await expect(page.locator(".cm-menu-programs a", { hasText: "AI + 3D" })).toHaveAttribute("href", workshop.replace("lang=en", "lang=zh"));
+    await expect(page.locator(".cm-menu-programs a", { hasText: "浮世绘" })).toHaveAttribute("href", prints.replace("lang=en", "lang=zh"));
     await expect(page.locator('.cm-card[data-program="ai-dojo"]')).toHaveAttribute("href", dojo + "?lang=zh");
     await expect(page.locator(".cm-menu-programs a", { hasText: "AI 道场" })).toHaveAttribute("href", dojo + "?lang=zh");
     await page.goto("/programs/ai-dojo?lang=zh", { waitUntil: "domcontentloaded" });

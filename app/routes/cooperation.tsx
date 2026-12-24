@@ -1,5 +1,6 @@
 import { useLocation } from "react-router";
-import { contactUrl, programUrl } from "../modules/welcome/programs";
+import { Navigation } from "../modules/welcome/Navigation";
+import { contactUrl } from "../modules/welcome/programs";
 import type { Route } from "./+types/cooperation";
 import "./cooperation.css";
 
@@ -134,21 +135,14 @@ export default function Cooperation() {
   const en = isEnglish(useLocation().search);
   const lang = en ? "en" : "zh";
   const content = en ? englishSections : sections;
-  const home = programUrl(undefined, lang);
+  const { search } = useLocation();
   const contact = <a className="cooperation-contact" href={contactUrl(lang, "partnership")}>
     {en ? "Contact us" : "联系我们"} <span aria-hidden="true">→</span>
   </a>;
   return (
     <div className="cooperation-page" id="top">
       <a className="cooperation-skip" href="#cooperation-content">{en ? "Skip to content" : "跳到正文"}</a>
-      <header className="cooperation-header">
-        <a className="cooperation-brand" href={home} aria-label={en ? "CMI Community home" : "CMI Community 首页"}>
-          <img src="/brand/cmi-community-logo.png" alt="" width="40" height="40" />
-          <span>CMI COMMUNITY</span>
-        </a>
-        <a className="cooperation-language" lang={en ? "zh-CN" : "en"} href={en ? "/cooperation" : "/cooperation?lang=en"}>{en ? "中文" : "English"}</a>
-        <a className="cooperation-home" href={home}>{en ? "Home" : "返回首页"} <span aria-hidden="true">↗</span></a>
-      </header>
+      <Navigation current="cooperation" lang={lang} search={search} />
 
       <main className="cooperation-main">
         <div className="cooperation-intro">

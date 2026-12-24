@@ -101,7 +101,7 @@ export function FeedbackPanel({ repository, onClose }) {
             <p>COMMUNITY SIGNALS</p>
             <h2 id="cmi-feedback-title">留下一条想法</h2>
           </div>
-          <button type="button" onClick={onClose} aria-label="关闭留言面板">
+          <button type="button" data-cm-dismiss="" onClick={onClose} aria-label="关闭留言面板">
             <span>关闭</span><b aria-hidden="true">×</b>
           </button>
         </header>

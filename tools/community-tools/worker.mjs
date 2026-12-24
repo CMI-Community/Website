@@ -1,11 +1,11 @@
-import { head, navigation, files } from './navigation.mjs';
-import { withCollectionNavigation } from './collection-navigation.mjs';
-import { HOME, NOT_FOUND, UNAVAILABLE } from './pages.mjs';
+import { head, navigation, files, catalog } from './navigation.mjs';
+import { withCollectionNavigation, withShaodianNavigation } from './collection-navigation.mjs';
+import { renderHome, NOT_FOUND, UNAVAILABLE } from './pages.mjs';
 import { PROJECT_IMAGES } from './project-images.mjs';
 import { PROJECTS, SHAODIAN } from './projects.mjs';
 
 const PUBLIC_ORIGIN = 'https://tool.cmi.community';
-const RELEASE = 'directory-20261224-navigation';
+const RELEASE = 'directory-20261224-subpages';
 const PROXIED_PROJECTS = PROJECTS.filter(project => project.prefix && project.binding);
 const LEGACY_ASSETS = new Set([
   '/app.js', '/board.js', '/account.js', '/components.js', '/route.js', '/flight.js',
@@ -66,7 +66,9 @@ async function projectRequest(request, env, project, prefixed) {
   if (!env[project.binding]) return unavailable();
   try {
     const upstream = await env[project.binding].fetch(upstreamRequest);
-    const outgoing = new Response(upstream.body, upstream);
+    const outgoing = request.method === 'GET' && publicUrl.pathname === SHAODIAN.prefix
+      ? await withShaodianNavigation(upstream, publicUrl)
+      : new Response(upstream.body, upstream);
     outgoing.headers.set('x-cmi-tools-version', RELEASE);
     const location = upstream.headers.get('location');
     if (prefixed && location) {
@@ -137,7 +139,7 @@ export default {
     const home = url.pathname === '/' || url.pathname === '/index.html';
     if (!home) return html(request, NOT_FOUND, 404);
     const lang = url.searchParams.get('lang') === 'en' ? 'en' : 'zh';
-    const page = HOME.replace('<!--CMI_HEAD-->', head).replace('<!--CMI_NAV-->', navigation.tools[lang]);
+    const page = renderHome(lang, catalog[lang]).replace('<!--CMI_HEAD-->', head).replace('<!--CMI_NAV-->', navigation.tools[lang]);
     return html(request, page);
   },
 };
