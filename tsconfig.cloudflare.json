@@ -3,6 +3,7 @@
   "include": [
     ".react-router/types/**/*",
     "app/**/*",
+    "tools/community-tools/projects.mjs",
     "workers/**/*",
     "worker-configuration.d.ts"
   ],

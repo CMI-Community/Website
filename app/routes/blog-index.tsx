@@ -1,3 +1,4 @@
+import { CollectionIntro } from "../modules/welcome/CollectionIntro";
 import { useReadingLinks } from "../modules/welcome/reading-links";
 import type { Route } from "./+types/blog-index";
 import { BlogStoryList } from "../modules/blog/BlogLinks";
@@ -19,15 +20,11 @@ export async function loader({ context, request }: Route.LoaderArgs) {
 
 export default function BlogIndex({ loaderData: { posts, page, hasNext } }: Route.ComponentProps) {
   const { en, link } = useReadingLinks();
-  return <main className="blog-shell">
-    <nav className="reading-nav" aria-label={en ? "Blog navigation" : "博客导航"}>
-      <strong>{en ? "All articles" : "全部文章"}</strong>
-      <a href={link("/series")}>{en ? "Browse by series" : "按系列浏览"} →</a>
-    </nav>
-    <header className="blog-index-intro">
-      <h1>Blog</h1>
-      <p>{en ? "Event recaps and stories from CMI Community." : "来自 CMI Community 的活动回顾与社区文章。"}</p>
-    </header>
+  return <main className="cm-collection blog-shell">
+    <CollectionIntro title={en ? "Community blog" : "社区博客"}
+      note={en ? "Event recaps and stories from CMI Community." : "来自 CMI Community 的活动回顾与社区文章。"}>
+      <a href={link("/series")}>{en ? "Browse by series" : "按系列浏览"} <span aria-hidden>→</span></a>
+    </CollectionIntro>
     {posts.length ? <BlogStoryList posts={posts} en={en} /> : <p className="blog-empty">{en ? "No articles on this page yet." : page === 1 ? "博客文章发布后会在这里显示。" : "这一页没有文章。"}</p>}
     {(page > 1 || hasNext) && <nav className="blog-pages" aria-label="文章分页">
       {page > 1 && <a href={link(page === 2 ? "/blog" : "/blog?page=" + (page - 1))}>← {en ? "Previous" : "上一页"}</a>}

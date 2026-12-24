@@ -2,6 +2,7 @@ import { index, layout, route, type RouteConfig } from "@react-router/dev/routes
 
 export default [
   index("routes/home.tsx"),
+  route("tools", "routes/tools.tsx"),
   route("programs/:slug", "routes/program.tsx"),
   route("admin/login", "routes/admin-login.tsx"),
   route("admin/events", "routes/admin-events.tsx"),
@@ -21,12 +22,14 @@ export default [
     route("blog/:slug", "routes/blog-legacy.tsx"),
     route("b/:shortId", "routes/blog-detail.tsx"),
   ]),
-  route("archive/posters", "routes/poster-archive.tsx"),
-  route("project/*", "routes/project-zh.tsx"),
-  route("en/project/*", "routes/project-en.tsx"),
-  route("th/project/*", "routes/project-th.tsx"),
-  route("en/*", "routes/english-placeholder.tsx"),
-  route("privacy", "routes/privacy.tsx"),
+  layout("routes/subpage.tsx", [
+    route("archive/posters", "routes/poster-archive.tsx"),
+    route("project/*", "routes/project-zh.tsx"),
+    route("en/project/*", "routes/project-en.tsx"),
+    route("th/project/*", "routes/project-th.tsx"),
+    route("en/*", "routes/english-placeholder.tsx"),
+    route("privacy", "routes/privacy.tsx"),
+  ]),
   route("contact", "routes/contact.tsx"),
   route("cooperation", "routes/cooperation.tsx"),
 ] satisfies RouteConfig;

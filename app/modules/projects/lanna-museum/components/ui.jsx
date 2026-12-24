@@ -80,7 +80,7 @@ export function Dialog({
       >
         <button
           ref={closeButtonRef}
-          className="icon-button dialog__close"
+          data-cm-dismiss="" className="icon-button dialog__close"
           type="button"
           aria-label={t("close")}
           onClick={onClose}

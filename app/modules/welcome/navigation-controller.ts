@@ -1,8 +1,19 @@
+import { connectInteractions } from "./interaction";
+
 // The React site and the standalone Workers use the same disclosure behaviour.
 export function connectNavigation(root: HTMLElement) {
   const opened = () => root.querySelector<HTMLDetailsElement>(".cm-drop[open]");
   const close = (panel = opened()) => {
     if (panel) panel.open = false;
+  };
+  const languageUrl = (link: HTMLAnchorElement) => {
+    const url = new URL(location.href);
+    const en = link.lang === "en";
+    if (/^\/(?:(?:en|th)\/)?project\//.test(url.pathname)) {
+      url.pathname = (en ? "/en" : "") + url.pathname.replace(/^\/(en|th)\//, "/");
+      url.searchParams.delete("lang");
+    } else url.searchParams.set("lang", en ? "en" : "zh");
+    return url.href;
   };
   const click = (event: MouseEvent) => {
     if (!(event.target instanceof Element)) return;
@@ -14,9 +25,8 @@ export function connectNavigation(root: HTMLElement) {
     close();
     if (!link.matches(".cm-language a") || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    const target = new URL(location.href);
-    target.searchParams.set("lang", link.lang === "en" ? "en" : "zh");
-    if (!link.hasAttribute("aria-current")) location.replace(target.href);
+    const target = languageUrl(link);
+    if (!link.hasAttribute("aria-current") || location.pathname.startsWith("/th/project/")) location.replace(target);
   };
   const outside = (event: Event) => {
     if (event.target instanceof Node && !root.contains(event.target)) close();
@@ -33,14 +43,13 @@ export function connectNavigation(root: HTMLElement) {
   };
   const languages = () => {
     for (const link of Array.from(root.querySelectorAll<HTMLAnchorElement>(".cm-language a"))) {
-      const url = new URL(location.href);
-      url.searchParams.set("lang", link.lang === "en" ? "en" : "zh");
-      link.href = url.href;
+      link.href = languageUrl(link);
     }
   };
   languages();
   const events = new AbortController();
   const options = { signal: events.signal };
+  connectInteractions(events.signal);
   root.addEventListener("click", click, options);
   document.addEventListener("pointerdown", outside, options);
   document.addEventListener("focusin", outside, options);

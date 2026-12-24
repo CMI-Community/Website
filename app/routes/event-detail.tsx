@@ -1,3 +1,6 @@
+import { Navigation } from "../modules/welcome/Navigation";
+import { useReadingLinks } from "../modules/welcome/reading-links";
+import { linkWindow } from "../modules/welcome/interaction";
 import { data } from "react-router";
 import type { Route } from "./+types/event-detail";
 import { cloudflareContext } from "../shared/cloudflare-context";
@@ -28,11 +31,11 @@ export async function loader({ params, context }: Route.LoaderArgs) {
 }
 export default function EventDetail({ loaderData }: Route.ComponentProps) {
   const { event, blogs } = loaderData;
+  const { en, link } = useReadingLinks();
   return (
+    <><Navigation lang={en ? "en" : "zh"} current="event"
+      parentSeries={event.seriesUrl && event.series ? { name: event.series.name, href: link(event.seriesUrl) } : undefined} />
     <main className="public-event">
-      <a className="event-admin__brand" href="/">
-        CMI <span>Community</span>
-      </a>
       <article>
         <p className="event-admin__eyebrow">{event.category}</p>
         <h1>{event.title}</h1>
@@ -51,7 +54,7 @@ export default function EventDetail({ loaderData }: Route.ComponentProps) {
         <p>发起／组织：{event.initiator}</p>
         {event.series && (
           <p>
-            {event.seriesUrl ? <a href={event.seriesUrl}>{event.series.name}</a> : event.series.name}
+            {event.seriesUrl ? <a href={link(event.seriesUrl)}>{event.series.name}</a> : event.series.name}
             {event.series.issue ? ` · 第 ${event.series.issue} 期` : ""}
           </p>
         )}
@@ -59,34 +62,31 @@ export default function EventDetail({ loaderData }: Route.ComponentProps) {
           {event.registrationUrl && (
             <a
               className="event-admin__primary"
-              href={event.registrationUrl}
-              target="_blank"
-              rel="noreferrer"
+              href={event.registrationUrl} {...linkWindow(event.registrationUrl)}
             >
               报名活动 ↗
             </a>
           )}
           {event.detailUrl && (
-            <a href={event.detailUrl} target="_blank" rel="noreferrer">
+            <a href={event.detailUrl} {...linkWindow(event.detailUrl)}>
               查看原文 ↗
             </a>
           )}
-          <a href="/#event-museum">更多社区活动</a>
+          <a href={en ? "/#event-museum" : "/?lang=zh#event-museum"}>更多社区活动</a>
         </nav>
       </article>
       {blogs.length > 0 && <section aria-label="活动相关文章">
         <h2>活动相关文章</h2>
-        <BlogLinks posts={blogs} />
+        <BlogLinks en={en} posts={blogs} />
       </section>}
-    </main>
+    </main></>
   );
 }
 export function ErrorBoundary() {
   return (
-    <main className="public-event">
-      <a href="/">← CMI Community</a>
+    <><Navigation lang="zh" current="event" /><main className="public-event">
       <h1>活动暂不可用</h1>
       <p>这场活动不存在、尚未公开或已下架。</p>
-    </main>
+    </main></>
   );
 }

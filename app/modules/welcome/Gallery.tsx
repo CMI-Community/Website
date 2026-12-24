@@ -1,3 +1,4 @@
+import { linkWindow } from "./interaction";
 import { useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, MagnifyingGlassMinus, MagnifyingGlassPlus, X } from "@phosphor-icons/react/ssr";
 import { groupLabels, type GalleryItem, type PosterGroup } from "./catalog";
@@ -74,7 +75,7 @@ export function Gallery({ items, lang, unavailable }: { items: GalleryItem[]; la
         <footer>
           <button type="button" className="cm-icon-button" disabled={visible.length < 2} onClick={() => move(-1)} aria-label={zh ? "上一张" : "Previous poster"}><ArrowLeft size={23} /></button>
           <div><b>{current.label[lang]}</b>
-            {current.source && <a target="_blank" rel="noreferrer" href={current.source}>{zh ? "打开活动原文" : "Original event post"} <ArrowUpRight size={15} /></a>}</div>
+            {current.source && <a href={current.source} {...linkWindow(current.source)}>{zh ? "打开活动原文" : "Original event post"} <ArrowUpRight size={15} /></a>}</div>
           <button type="button" className="cm-icon-button" disabled={visible.length < 2} onClick={() => move(1)} aria-label={zh ? "下一张" : "Next poster"}><ArrowRight size={23} /></button>
         </footer>
       </div>}

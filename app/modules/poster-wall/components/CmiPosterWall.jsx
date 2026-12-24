@@ -1,3 +1,4 @@
+import { linkWindow } from "../../welcome/interaction";
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BackgroundRadio } from './BackgroundRadio.jsx'
 import { CommunityDock } from './CommunityDock.jsx'
@@ -380,7 +381,7 @@ function DetailDrawer({ zh, poster, assetBase, onClose }) {
       >
         <header className="cmi-detail__header">
           <p>CMI LIVING ARCHIVE</p>
-          <button type="button" onClick={onClose} aria-label={zh ? "关闭海报详情" : "Close poster details"}>
+          <button type="button" data-cm-dismiss="" onClick={onClose} aria-label={zh ? "关闭海报详情" : "Close poster details"}>
             <span>{zh ? "关闭" : "Close"}</span>
             <b aria-hidden="true">×</b>
           </button>
@@ -424,7 +425,7 @@ function DetailDrawer({ zh, poster, assetBase, onClose }) {
             <p className="cmi-detail__summary">{poster.summary}</p>
           </section>
 
-          <a className="cmi-detail__source" href={poster.articleUrl} target="_blank" rel="noreferrer">
+          <a className="cmi-detail__source" href={poster.articleUrl} {...linkWindow(poster.articleUrl)}>
             <span>{zh ? "打开微信原文" : "View on WeChat"}</span>
             <span aria-hidden="true">↗</span>
           </a>

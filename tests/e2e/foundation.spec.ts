@@ -212,7 +212,7 @@ test("activity timeline keeps future and completed events around NOW", async ({ 
   await expect.poll(() => poster.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
   const detail = selectedCard.getByRole("link", { name: /查看活动详情/ });
   await expect(detail).toHaveAttribute("href", `/events/${selected.posterKey.slice(9,-5)}`);
-  await expect(detail).toHaveAttribute("target", "_blank");
+  await expect(detail).not.toHaveAttribute("target", "_blank");
 
   if (testInfo.project.name === "desktop-chromium") {
     await posterButton.hover({ position: { x: 20, y: 40 } });

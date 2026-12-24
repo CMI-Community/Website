@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
-import { renderHome } from './pages.mjs';
+import { runnerImport } from 'vite';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+const { module: { Directory } } = await runnerImport('./app/modules/welcome/Directory.tsx', {
+  configFile: false, oxc: { jsx: { runtime: 'automatic' } },
+});
+const renderHome = projects => renderToStaticMarkup(createElement(Directory, { en: false, standalone: true, projects }));
 import { PROJECTS } from './projects.mjs';
 
 const images = new URL('./images/', import.meta.url);
@@ -24,7 +30,7 @@ const origin='https://tool.cmi.community';let count=0;
 async function check(name,fn){await fn();count++;console.log('PASS '+name)}
 const request=(path,options)=>new Request(origin+path,options);
 const env={SHAODIAN:{fetch:async r=>new Response(JSON.stringify({url:r.url,method:r.method,body:await r.text(),cookie:r.headers.get('cookie'),origin:r.headers.get('origin'),ip:r.headers.get('x-shaodian-client-ip')}),{headers:{'content-type':'application/json','set-cookie':'seat_owner='+'a'.repeat(64)+'; Path=/; HttpOnly; Secure; SameSite=Lax'}})}};
-await check('directory root and unknown tool isolated',async()=>{assert.match(await(await handler.fetch(request('/'),env)).text(),/社区里/);assert.equal((await handler.fetch(request('/another-tool/'),env)).status,404)});
+await check('directory root and unknown tool isolated',async()=>{assert.match(await(await handler.fetch(request('/'),env)).text(),/社区工具/);assert.equal((await handler.fetch(request('/another-tool/'),env)).status,404)});
 await check('prefix slash redirect preserves query',async()=>{const r=await handler.fetch(request('/shaodian?x=1'),env);assert.equal(r.status,308);assert.equal(r.headers.get('location'),'/shaodian/?x=1')});
 await check('app document is proxied and legacy index canonicalizes without loops',async()=>{const r=await handler.fetch(request('/shaodian/'),env);assert.equal(r.status,200);assert.equal((await r.json()).url,origin+'/');const alias=await handler.fetch(request('/shaodian/index.html?x=1'),env);assert.equal(alias.status,308);assert.equal(alias.headers.get('location'),'/shaodian/?x=1')});
 await check('all frontend assets and query preserve paths',async()=>{for(const p of ['app.js','board.js','account.js','components.js','components.css','route.js','flight.js','style.css','brand/cmi-community-logo.png']){const d=await(await handler.fetch(request('/shaodian/'+p+'?v=1'),env)).json();assert.equal(d.url,origin+'/'+p+'?v=1')}});
@@ -37,7 +43,7 @@ await check('legacy hash migration script exists',async()=>{const h=await(await 
 await check('HTTP redirect is restricted to correct host',async()=>{let r=await handler.fetch(new Request('http://tool.cmi.community/shaodian/?x=1'),env);assert.equal(r.status,308);assert.equal(r.headers.get('location'),origin+'/shaodian/?x=1');r=await handler.fetch(new Request('https://cmi.community/'),env);assert.equal(r.status,404)});
 await check('directory method limits do not block project POST',async()=>{assert.equal((await handler.fetch(request('/',{method:'POST'}),env)).status,405);assert.equal((await handler.fetch(request('/shaodian/api/listings',{method:'POST',body:'{}'}),env)).status,200)});
 await check('binding failure has HTML and JSON states',async()=>{for(const env of [{},{SHAODIAN:{fetch:async()=>{throw Error('unavailable')}}}]){assert.equal((await handler.fetch(request('/shaodian/'),env)).status,503);const api=await handler.fetch(request('/shaodian/api/board'),env);assert.equal(api.status,503);assert.ok((await api.json()).error)}});
-await check('HEAD directory has no body and release identity',async()=>{const r=await handler.fetch(request('/',{method:'HEAD'}),env);assert.equal(await r.text(),'');assert.equal(r.headers.get('x-cmi-tools-version'),'directory-20261224-navigation')});
+await check('HEAD directory has no body and release identity',async()=>{const r=await handler.fetch(request('/',{method:'HEAD'}),env);assert.equal(await r.text(),'');assert.equal(r.headers.get('x-cmi-tools-version'),'directory-20261224-subpages')});
 await check('external projects render as direct links with creator and artwork', async () => {
   const home = await handler.fetch(request('/'), env);
   const html = await home.text();
@@ -84,6 +90,16 @@ await check('Ukiyo-e canonical path, service binding and cookie separation', asy
   assert.equal((await handler.fetch(request('/ukiyo-e/'),env)).status,503);
   const html=renderHome();
   assert(html.includes('href="/ukiyo-e/"')&&!html.includes('https://fushihui.tool.cmi.community'));
+});
+await check('only public Shaodian HTML gets the common header and parent', async () => {
+  const body = '<html><head></head><body><header class="top">Local</header><main>Board</main></body></html>';
+  const mock = { SHAODIAN: { fetch: async () => new Response(body, { headers: { 'content-type': 'text/html', 'set-cookie': 'opaque=value; Secure' } }) } };
+  const r = await handler.fetch(request('/shaodian/'),mock);
+  const doc = await r.text();
+  assert.equal(doc.match(/class="cm-header"/g)?.length,1);
+  assert.ok(doc.includes('data-cm-back') && doc.includes('href="https://cmi.community/tools"') && doc.includes('Board'));
+  assert.equal(r.headers.get('set-cookie'), 'opaque=value; Secure');
+  assert.equal(await (await handler.fetch(request('/shaodian/api/board'),mock)).text(),body);
 });
 await check('both menus and assets are served locally on both public entry points', async () => {
   const catalogue = '<html><head></head><body class="site-page"><a class="cmi-home" href="/">Old</a><main>Works</main></body></html>';

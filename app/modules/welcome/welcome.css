@@ -1,4 +1,3 @@
-@import "./navigation.css";
 
 html:has(dialog.cm-modal[open]){overflow:hidden}
 body:has(.cm-shell){background:#faf9f5}
