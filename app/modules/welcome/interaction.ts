@@ -14,6 +14,13 @@ export function linkWindow(href: string) {
   return outsideSite(href) ? { target: "_blank", rel: "noopener noreferrer" } : {};
 }
 
+// Register once, before React Router. Window history events at the target are
+// dispatched in registration order, including in browsers with no capture phase.
+let activeModalHistory: ((event: PopStateEvent) => void) | undefined;
+export function onModalHistory(event: PopStateEvent) {
+  activeModalHistory?.(event);
+}
+
 export function connectInteractions(signal: AbortSignal, reactRouter = false) {
   if (document.body.classList.contains("cm-shaodian") && !location.hash) {
     history.replaceState(history.state, "", "#board");
@@ -76,7 +83,7 @@ export function connectInteractions(signal: AbortSignal, reactRouter = false) {
       history.pushState({ ...history.state, cmLayer: i + 1 }, "", location.href);
     }
   }
-  window.addEventListener("popstate", event => {
+  const pop = (event: PopStateEvent) => {
     const depth = event.state?.cmLayer ?? 0;
     // A modal pop keeps the current route. If React Router processes it as a
     // navigation, the loader can finish after the next click and scroll to top.
@@ -96,7 +103,15 @@ export function connectInteractions(signal: AbortSignal, reactRouter = false) {
     }
     // A stale entry revisited with Forward must not close an unrelated page.
     if (depth > layers.length) history.replaceState({ ...history.state, cmLayer: 0 }, "");
-  }, { capture: reactRouter, signal });
+  };
+  if (reactRouter) {
+    activeModalHistory = pop;
+    signal.addEventListener("abort", () => {
+      if (activeModalHistory === pop) activeModalHistory = undefined;
+    });
+  } else {
+    window.addEventListener("popstate", pop, { signal });
+  }
   const observer = new MutationObserver(records => {
     if (records.some(r => r.type === "attributes" ? r.target instanceof HTMLDialogElement ||
         (r.target instanceof Element && r.target.hasAttribute("data-cm-layer")) :
