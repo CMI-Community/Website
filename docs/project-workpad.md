@@ -1,6 +1,6 @@
 # CMI 官网 Project Workpad
 
-Last updated: 2026-12-24 17:26 Asia/Bangkok
+Last updated: 2026-12-24 17:52 Asia/Bangkok
 
 这是本项目唯一动态工作台。它只保存可操作的当前状态和链接，不复制 Issue、PR、日志或聊天全文。
 
@@ -12,6 +12,10 @@ Last updated: 2026-12-24 17:26 Asia/Bangkok
 ## Validation — 弹窗与站内返回
 
 - [任务 #63](https://github.com/CMI-Community/Website/issues/63) · 浏览器回退或 Escape 关闭弹窗后，页面曾额外请求一次当前路由数据，可能覆盖紧接着的活动定位。[回归用例](../tests/e2e/welcome-tests.ts)同时检查弹窗关闭、焦点、活动定位和路由请求。本机 8 次弹窗关闭后均无重新加载，活动标题保持可见。独立站仍由原有应用处理自身路由。
+
+## Snapshot — 玻璃首页
+
+- VERIFIED [发布记录与双端截图 v0.9.6-glass](./releases/v0.9.6-glass.md) · [首页 #89](https://github.com/CMI-Community/Website/pull/89) · [任务 #63](https://github.com/CMI-Community/Website/issues/63)。部署 8818047222 使用单行斜体标题、正面透明模型和同形光纹蒙版。保留原有联系入口和子页导航。
 
 ## Snapshot — 正式版本视觉档案
 
