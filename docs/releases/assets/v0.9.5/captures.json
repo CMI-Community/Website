@@ -1,0 +1,47 @@
+[
+  {
+    "phase": "baseline",
+    "archive": "output/playwright/releases/20261224-165211-v0.9.4-c7f56bfa30a5-baseline-2898db7/index.html",
+    "sha": "c7f56bfa30a59b2cf7958c0046e0a7fd869f2cc3",
+    "coverage": "2898db71d8ce32fc70d57ce4d042b5ffe72a75e84fc5330fb27c00e009404d66",
+    "counts": {
+      "captured": 89,
+      "expected": 89,
+      "blocked": 0
+    },
+    "png": 139,
+    "file": "baseline-tools.png",
+    "sha256": "35ca3259d321866e903ccdfb3a4210d93e4fa57854269d2132ad553b288e3241",
+    "createdAt": "2026-12-24T16:52:11.623+07:00"
+  },
+  {
+    "phase": "candidate",
+    "archive": "output/playwright/releases/20261224-170456-unversioned-08066a8324e9-08066a8324e9-candidate-a4bb92f/index.html",
+    "sha": "08066a8324e96cbd72de97fdb12f9c74389e8015",
+    "coverage": "a4bb92f4b77242cd2800a760dd1557aadce8a1673d716b60a08b036814e99898",
+    "counts": {
+      "captured": 99,
+      "expected": 99,
+      "blocked": 0
+    },
+    "png": 154,
+    "file": "candidate-tools.png",
+    "sha256": "0c8faf5bf1ce6a068669b01a883297a1eb8e1390bee0d94fd9d84dfbfaed85a1",
+    "createdAt": "2026-12-24T17:04:56.415+07:00"
+  },
+  {
+    "phase": "production",
+    "archive": "output/playwright/releases/20261224-171000-unversioned-08066a8324e9-08066a8324e9-production-ee6b5eb/index.html",
+    "sha": "08066a8324e96cbd72de97fdb12f9c74389e8015",
+    "coverage": "ee6b5ebf327ba2ff55d90465f5dd9059902ae93c9db5f324768876dc13f2ceef",
+    "counts": {
+      "captured": 93,
+      "expected": 93,
+      "blocked": 0
+    },
+    "png": 150,
+    "file": "production-tools.png",
+    "sha256": "70edaac44340830a0bb6782e57652c4a408409eb97a11a34633d4ac7510fb498",
+    "createdAt": "2026-12-24T17:10:00.826+07:00"
+  }
+]

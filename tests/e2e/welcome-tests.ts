@@ -50,13 +50,28 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     await page.locator(".cm-return").click();
     await expect(page).toHaveURL(/\/\?lang=zh$/);
     await expect(page.locator(".cm-language a").first()).toHaveAttribute("href", /^https?:/);
+    const routeLoads: string[] = [];
+    page.on("request", request => {
+      const path = new URL(request.url()).pathname;
+      if (path.endsWith(".data")) routeLoads.push(path);
+    });
     await page.locator(".cm-hero .cm-primary").click();
     await expect(page.locator("dialog[open]")).toBeVisible();
     await expect.poll(() => page.evaluate(() => history.state?.cmLayer)).toBe(1);
-    await page.goBack();
+    await page.goBack({ waitUntil: "domcontentloaded" });
     await expect(page.locator("dialog[open]")).toHaveCount(0);
     await expect(page).toHaveURL(/\/\?lang=zh$/);
     await expect(page.locator(".cm-hero .cm-primary")).toBeFocused();
+
+    // Escape also unwinds one entry. A late route reload would undo #events.
+    await page.locator(".cm-hero .cm-wechat").click();
+    await expect(page.locator("dialog[open]")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("dialog[open]")).toHaveCount(0);
+    await page.locator("#programs .cm-text-link").click();
+    await expect(page.locator("#activity-timeline-title")).toBeInViewport();
+    await expect.poll(() => page.evaluate(() => history.state?.cmLayer ?? 0)).toBe(0);
+    expect(routeLoads).toEqual([]);
   });
 
   test("navigation menus work before any scripts load", async ({ browser, baseURL }) => {

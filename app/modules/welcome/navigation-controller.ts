@@ -1,7 +1,7 @@
 import { connectInteractions } from "./interaction";
 
 // The React site and the standalone Workers use the same disclosure behaviour.
-export function connectNavigation(root: HTMLElement) {
+export function connectNavigation(root: HTMLElement, { reactRouter = false } = {}) {
   const opened = () => root.querySelector<HTMLDetailsElement>(".cm-drop[open]");
   const close = (panel = opened()) => {
     if (panel) panel.open = false;
@@ -49,7 +49,7 @@ export function connectNavigation(root: HTMLElement) {
   languages();
   const events = new AbortController();
   const options = { signal: events.signal };
-  connectInteractions(events.signal);
+  connectInteractions(events.signal, reactRouter);
   root.addEventListener("click", click, options);
   document.addEventListener("pointerdown", outside, options);
   document.addEventListener("focusin", outside, options);
