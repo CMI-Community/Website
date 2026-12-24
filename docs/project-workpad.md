@@ -1,17 +1,17 @@
 # CMI 官网 Project Workpad
 
-Last updated: 2026-12-24 17:26 Asia/Bangkok
+Last updated: 2026-12-24 17:56 Asia/Bangkok
 
 这是本项目唯一动态工作台。它只保存可操作的当前状态和链接，不复制 Issue、PR、日志或聊天全文。
 
 ## Now — 站内层级与阅读体验
 
 - VERIFIED [v0.9.5 正式发布与截图](./releases/v0.9.5.md) · [任务 #63](https://github.com/CMI-Community/Website/issues/63) · 博客和工具目录共用首页字体与留白。官网新增 /tools，旧网址沿用同一数据和版式。保留系列的定制内容和栏目子导航。
-- [页面层级](../app/modules/welcome/Trail.tsx)提供稳定的上级入口。[返回与弹窗](../app/modules/welcome/interaction.ts)统一站内浏览、直接打开和关闭弹窗时的行为。三个站点均已发布。首次关闭公众号窗口后立即跳到近期活动，存在迟到的滚动复位，另行跟进。
+- [页面层级](../app/modules/welcome/Trail.tsx)提供稳定的上级入口。[返回与弹窗](../app/modules/welcome/interaction.ts)统一站内浏览、直接打开和关闭弹窗时的行为。三个站点均已发布。[弹窗回退 v0.9.6 已修复](./releases/v0.9.6.md)。
 
 ## Validation — 弹窗与站内返回
 
-- [任务 #63](https://github.com/CMI-Community/Website/issues/63) · 浏览器回退或 Escape 关闭弹窗后，页面曾额外请求一次当前路由数据，可能覆盖紧接着的活动定位。[回归用例](../tests/e2e/welcome-tests.ts)同时检查弹窗关闭、焦点、活动定位和路由请求。本机 8 次弹窗关闭后均无重新加载，活动标题保持可见。独立站仍由原有应用处理自身路由。
+- [任务 #63](https://github.com/CMI-Community/Website/issues/63) · 浏览器回退或 Escape 关闭弹窗后，页面曾额外请求一次当前路由数据，可能覆盖紧接着的活动定位。[回归用例](../tests/e2e/welcome-tests.ts)同时检查弹窗关闭、焦点、活动定位和路由请求。VERIFIED 本机、预发布和正式站各 8 次弹窗关闭均无重新加载，活动标题保持可见。独立站仍由原有应用处理自身路由。
 
 ## Snapshot — 正式版本视觉档案
 
