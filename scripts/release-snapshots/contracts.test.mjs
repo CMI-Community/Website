@@ -89,7 +89,35 @@ test("only production triggers automatic snapshots and GitHub artifacts hold onl
   assert.match(readFileSync(new URL("recipient.txt", import.meta.url), "utf8"), /^age1[a-z0-9]+\s*$/);
 });
 
-import { describe, makeEntry } from "./publish.mjs";
+import { describe, makeEntry, releaseChanges } from "./publish.mjs";
+test("automatic public copy includes each deployed change once without old release records",()=>{
+  const files=["app/routes/blog-index.tsx","docs/releases/v0.9.6.md","scripts/release-snapshots/publish.mjs"];
+  const commits=[
+    {sha:"old",parent:"base",message:"Merge pull request #93 from team/notes\n\n登记旧版首页与截图"},
+    {sha:"topic",parent:"old",message:"试排新封面"},
+    {sha:"feature",parent:"old",message:"Merge pull request #94 from team/blog\n\n博客换上横版封面"},
+    {sha:"head",parent:"feature",message:"调整截图脚本"},
+  ];
+  const paths={"commits/old":[files[1]],"commits/feature":[files[0]],"commits/head":[files[2]]};
+  const delta=releaseChanges("base","head",path=>path.startsWith("compare/")?{files,commits}:paths[path]);
+  assert.deepEqual(delta.files,[files[0]]);
+  assert.deepEqual(describe(delta).zh,["博客更新","博客换上横版封面"]);
+  assert.equal(describe(delta).focus,"blog");
+  const unavailable=releaseChanges("base","head",path=>{
+    if (path.startsWith("compare/")) return {files,commits};
+    throw Error("metadata unavailable");
+  });
+  assert.deepEqual(describe(unavailable).zh,["博客更新"]);
+  assert.deepEqual(describe(releaseChanges("base","head",()=>({files:files.slice(1),commits}))).zh,["官网维护更新"]);
+  assert.deepEqual(describe(releaseChanges("base","head",()=>({files,commits:[]}))).zh.slice(1),["恢复先前发布的官网版本。"]);
+});
+test("a single squash or merge uses its public subject without a per-commit lookup",()=>{
+  const result=releaseChanges("base","head",path=>{
+    assert.equal(path,"compare/base...head");
+    return {files:["app/modules/welcome/Welcome.tsx"], commits:[{sha:"head",parent:"base",message:"feat: 首页新增社区地图 (#94)"}]};
+  });
+  assert.deepEqual(describe(result).zh,["首页更新","首页新增社区地图"]);
+});
 test("visitor notes use the actual change range, safe titles and a page that exists",()=>{
   const notes=describe({files:["docs/releases/v0.9.4.md","app/routes/blog-index.tsx"],
     messages:["Merge pull request #123 from team/topic\n\n优化博客封面", "docs: release record","email test@example.com"]});

@@ -26,6 +26,30 @@ const areas = [
 const safe = v => v && v.length<=280 && !/https?:|@|(?:\d[ -]?){10,}|gh[pousr]_|[a-f0-9]{32}|[\u0000-\u001f]/i.test(v);
 const copy = v => (v||"").split(/\||\r?\n/).map(t=>t.trim()).filter(safe).slice(0,30);
 const docs = /^(docs|test|chore|ci)(\(.+?\))?:|release record|record .*rollout|发布记录|发布凭证|归档记录|补录/i;
+const runtime = path => /^(?:app|public|workers|shared|migrations)\//.test(path) && !/\.(?:md|test\.[cm]?[jt]sx?)$/i.test(path);
+
+// Compare final runtime paths. Follow main's first parent so an integrated
+// change contributes its public title once, without the branch's work log.
+export function releaseChanges(base, head, read = api) {
+  const delta = read("compare/"+base+"..."+head,
+    "{files:[.files[]?.filename],commits:[.commits[]?|{sha,parent:.parents[0].sha,message:.commit.message}]}");
+  if (!delta.commits.length) return {messages:["恢复先前发布的官网版本。"]};
+  const files = delta.files.filter(runtime);
+  if (!files.length) return {files, messages:[]};
+  const commits = new Map(delta.commits.map(c => [c.sha,c]));
+  const messages = [];
+  for (let c=commits.get(head), n=0; c && n<30; c=commits.get(c.parent), n++) {
+    // A docs-only merge can have a title that sounds like a product change.
+    // If metadata is unavailable, keep the area summary and omit unverified text.
+    let paths = files;
+    if (c.parent !== base || c.sha !== head) {
+      try { paths = read("commits/"+c.sha,"[.files[]?.filename]"); }
+      catch { break; }
+    }
+    if (paths.some(path => files.includes(path))) messages.unshift(c.message);
+  }
+  return {files,messages};
+}
 export function describe({files=[], messages=[]}, options={}) {
   const found = areas.filter(([match])=>files.some(f=>!/^docs\/|^tests\/|\.md$/.test(f)&&match.test(f.toLowerCase())));
   const sections = found.slice(0,4);
@@ -49,10 +73,7 @@ function comparison(target) {
   for(const r of releases.slice(1)) {
     if(!api("deployments/"+r.id+"/statuses?per_page=30",'map(select(.state=="success")) | length')) continue;
     if(r.sha===target.sha) return {messages:["重新发布同一版本，页面内容沿用上一版。"]};
-    const diff=api("compare/"+r.sha+"..."+target.sha,
-      "{files:[.files[]?.filename],messages:[.commits[]?.commit.message]}");
-    if (!diff.messages.length) return {messages:["恢复先前发布的官网版本。"]};
-    return diff;
+    return releaseChanges(r.sha, target.sha);
   }
   throw Error("No verified base for public release notes");
 }
