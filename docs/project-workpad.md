@@ -1,12 +1,13 @@
 # CMI 官网 Project Workpad
 
-Last updated: 2026-12-25 09:52 Asia/Bangkok
+Last updated: 2026-12-25 10:26 Asia/Bangkok
 
 这是本项目唯一动态工作台。它只保存可操作的当前状态和链接，不复制 Issue、PR、日志或聊天全文。
 
 ## Now — 版本记录
 
-- [任务 #50](https://github.com/CMI-Community/Website/issues/50) · [ADR 0019](./adr/0019-public-version-history.md) · [操作说明](./operations/release-snapshots.md)。首页页脚新增[版本记录](../app/routes/versions.tsx)。按版本、页面、设备和改动检索。VERIFIED v0.9.6 归档含 32 个系列、5 篇文章、34 个活动详情。24 版中 11 版有实拍，v0.8.0 标记为重建，其余保留更新文字。
+- VERIFIED [v0.10.0 正式发布](./releases/v0.10.0.md) · [官网时间线](https://cmi.community/versions#release-d8835277622)。部署 `8835277622` 自动完成 275 个画面、470 张原图。新增的 243 张公开预览经回读校验，32 个系列、5 篇文章和 34 个活动详情均有桌面与手机截图。
+- [任务 #50](https://github.com/CMI-Community/Website/issues/50) · [ADR 0019](./adr/0019-public-version-history.md) · [操作说明](./operations/release-snapshots.md)。首页页脚新增[版本记录](../app/routes/versions.tsx)。按版本、页面、设备和改动检索。VERIFIED v0.9.6 归档含 32 个系列、5 篇文章、34 个活动详情。导入的 24 版中 11 版有实拍，v0.8.0 标记为重建，其余保留更新文字。
 - [采集清单](../scripts/release-snapshots/catalogue.mjs)按公开列表扩展。[发布器](../scripts/release-snapshots/publish.mjs)先归档加密原件，再上传筛选后的预览，按部署追加版本说明。正式发布时检查截图、记录和本机接收三个结果。候选验证与生产结果分开记录。
 
 ## Snapshot — 站内层级与阅读体验
