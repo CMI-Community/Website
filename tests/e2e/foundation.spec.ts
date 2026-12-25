@@ -6,6 +6,36 @@ import { patternPng } from "../../scripts/seed-lanna-e2e.mjs";
 
 defineLannaProjectTests();
 
+test("version history has public screenshots, page filters, keyboard zoom and bilingual navigation", async ({page}) => {
+  await page.goto("/?lang=zh", {waitUntil:"domcontentloaded"});
+  const link = page.locator(".cm-footer a[href='/versions']");
+  await expect(link).toHaveText("版本记录");
+  await link.click();
+  await expect(page.getByRole("heading", {level:1})).toHaveText("版本记录");
+  await expect(page.locator(".cm-trail [aria-current=page]")).toHaveText("版本记录");
+  await expect(page.locator("#release-v0\\.8\\.0 .vh-meta")).toContainText("历史重建");
+  await expect(page.locator(".vh-release").first().getByText("最新")).toBeVisible();
+  await page.locator(".vh-filter input").fill("v0.9.6-glass");
+  await expect(page.locator(".vh-release")).toHaveCount(1);
+  const img = page.locator(".vh-image img");
+  await expect(img).toHaveAttribute("src", /^https:\/\/assets\.cmi\.community\/website-history\/v1\/[0-9a-f]{32}\.webp$/);
+  await page.locator(".vh-tools .vh-device button").last().click();
+  await expect(img).toHaveAttribute("width","390");
+  await img.click();
+  await expect(page.locator("dialog[open]")).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+  await page.locator(".vh-filter input").fill("not-a-release");
+  await page.getByRole("button",{name:"查看全部版本"}).click();
+  await page.locator(".vh-filter select").selectOption("blog");
+  await expect(page.locator(".vh-image").first()).toBeVisible();
+  await expect(page.locator(".vh-missing")).toHaveCount(0);
+  await page.locator(".cm-language [lang=en]").click();
+  await expect(page.locator("h1")).toHaveText("Version history");
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+});
+
 const WAYTOAGI_ACTIVITY_URL = "https://mp.weixin.qq.com/s/lBZWJ7kA4iqIMNnvEqxvyg";
 const ACTIVITY_TIMELINE_TEST_NOW = Date.parse("2026-09-19T15:00:00+07:00");
 const ACTIVITY_EXPECTATIONS = [

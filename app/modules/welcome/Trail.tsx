@@ -2,6 +2,7 @@ import { ArrowLeft, CaretRight } from "@phosphor-icons/react/ssr";
 import { isProgram, programEntryUrl, programUrl, programs, type Language, type Program } from "./programs";
 
 const labels = {
+  versions: ["版本记录", "Version history"],
   blog: ["博客", "Blog"], article: ["文章", "Article"], tools: ["工具", "Tools"],
   series: ["全部系列", "All series"], detail: ["系列详情", "Series"],
   contact: ["联系我们", "Contact"], cooperation: ["活动合作", "Partnerships"],

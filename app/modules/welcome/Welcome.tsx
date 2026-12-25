@@ -20,6 +20,7 @@ function Footer({ lang }: Props) {
     <a href={contactUrl(lang)}>{zh ? "联系我们" : "Contact us"}</a>
     <a href={contactUrl(lang, "group")}>{zh ? "微信加群" : "Join WeChat group"}</a>
     <a href={zh ? "/cooperation" : "/cooperation?lang=en"}>{zh ? "活动合作须知" : "Event partnerships"}</a>
+    <a href={zh ? "/versions" : "/versions?lang=en"}>{zh ? "版本记录" : "Version history"}</a>
     <a target="_blank" rel="noreferrer" href={COMMUNITY_LINKS.lineGroup}>{zh ? "LINE 群" : "LINE group"}</a>
     <a target="_blank" rel="noreferrer" href={COMMUNITY_LINKS.xiaohongshu}>{zh ? "小红书" : "RedNote"}</a>
     <a target="_blank" rel="noreferrer" href={COMMUNITY_LINKS.bilibili}>Bilibili</a>
