@@ -11,6 +11,7 @@ import { handleV1Api } from "./api";
 import { createAuth } from "./auth";
 import { handleFeedback } from "./feedback";
 import { withApiHeaders } from "./lib/http";
+import { acceptRelease } from "./release-upload";
 
 const requestHandler = createRequestHandler(
   () => import("virtual:react-router/server-build"),
@@ -126,6 +127,7 @@ export default {
     if (redirect) return redirect;
 
     const url = new URL(request.url);
+    if (url.pathname === "/api/release-visuals") return acceptRelease(request, env);
     const blogMedia = await handleBlogMedia(request, env);
     if (blogMedia) return blogMedia;
     const blogApi = await handleBlogApi(request, env, ctx);

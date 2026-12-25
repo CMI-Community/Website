@@ -1,13 +1,13 @@
 # CMI 官网 Project Workpad
 
-Last updated: 2026-12-25 09:45 Asia/Bangkok
+Last updated: 2026-12-25 09:52 Asia/Bangkok
 
 这是本项目唯一动态工作台。它只保存可操作的当前状态和链接，不复制 Issue、PR、日志或聊天全文。
 
-## Now — 清迈吃喝玩乐地图
+## Now — 版本记录
 
-- [首页 #63](https://github.com/CMI-Community/Website/issues/63) · [清迈吃喝玩乐地图](../app/modules/welcome/Welcome.tsx)。中英文首页的社区介绍下方直接打开 Google 地图共享列表。移动端保留原生链接，保存操作由访客在 Google 地图中完成。
-- OBSERVED 2026-12-25 公开列表显示 133 个地点。首页使用「100 多个」，与数量和访问权限有关的文案需随清单变化复核。没有同步地点、保存用户信息或接入地图 API。
+- [任务 #50](https://github.com/CMI-Community/Website/issues/50) · [ADR 0019](./adr/0019-public-version-history.md) · [操作说明](./operations/release-snapshots.md)。首页页脚新增[版本记录](../app/routes/versions.tsx)。按版本、页面、设备和改动检索。VERIFIED v0.9.6 归档含 32 个系列、5 篇文章、34 个活动详情。24 版中 11 版有实拍，v0.8.0 标记为重建，其余保留更新文字。
+- [采集清单](../scripts/release-snapshots/catalogue.mjs)按公开列表扩展。[发布器](../scripts/release-snapshots/publish.mjs)先归档加密原件，再上传筛选后的预览，按部署追加版本说明。正式发布时检查截图、记录和本机接收三个结果。候选验证与生产结果分开记录。
 
 ## Snapshot — 站内层级与阅读体验
 
@@ -34,6 +34,9 @@ Last updated: 2026-12-25 09:45 Asia/Bangkok
 - [导航组件](../app/modules/welcome/Navigation.tsx) 是主导航的统一来源。修改后按[独立站说明](../tools/community-tools/README.md)导出并同步更新工具目录和栏目站，保留本地子导航。
 
 ## Snapshot — 市集访客入口
+
+- [首页 #63](https://github.com/CMI-Community/Website/issues/63) · [清迈吃喝玩乐地图](../app/modules/welcome/Welcome.tsx)。中英文首页的社区介绍下方直接打开 Google 地图共享列表。移动端保留原生链接，保存操作由访客在 Google 地图中完成。
+- OBSERVED 2026-12-25 公开列表显示 133 个地点。首页使用「100 多个」，与数量和访问权限有关的文案需随清单变化复核。没有同步地点、保存用户信息或接入地图 API。
 
 - VERIFIED [正式发布 v0.9.3](./releases/v0.9.3.md) · [任务 #63](https://github.com/CMI-Community/Website/issues/63)。首页和站内栏目增加[联系我们](https://cmi.community/contact?lang=zh)与[微信加群](https://cmi.community/contact?lang=zh&topic=group)，保留八个原渠道。合作须知补充英文版和双语咨询入口。打印平台开放前从业务菜单进入询价页。
 - VERIFIED [正式发布 v0.9.2](./releases/v0.9.2.md) 的首屏有八个联系方式，含 LINE 群和 WhatsApp。微信只显示提前加载的公众号二维码。全部系列在栏目下拉中，首页合作须知在页脚。访客可以从近期活动往下滚动浏览两座展馆。

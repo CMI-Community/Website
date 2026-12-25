@@ -3,8 +3,38 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { allowed, inspectHome, matrix, origin, plan } from "./cases.mjs";
 import { checkDeployment, matchTag, sameDeployment } from "./deployment.mjs";
+import { catalogue } from "./catalogue.mjs";
+import { previewKey } from "./preview.mjs";
 
 const sha = "a".repeat(40);
+
+test("discover only published series, paginated stories and events, with no offsite link traversal", async () => {
+  const marker = '<script src="/assets/manifest-test.js"></script>';
+  const inputs = {
+    "/blog": '<a href="/b/22"><h2>散文</h2></a><a href="/blog?page=2">下一页</a>',
+    "/blog?page=2": '<a href="/b/23">文字</a><a href="/admin/blog">private</a>',
+    "/series": '<a href="/series/my-group"><h2>读书会</h2></a><a href="https://other.example.com/series/test">skip</a><a href="/series/../admin">skip</a>',
+    "/api/v1/events": JSON.stringify({events:[{publicUrl:"/events/short-slug",title:"活动"}]}),
+  };
+  const load = async path => path.startsWith("/api") ? inputs[path] : marker + inputs[path];
+  const result = matrix(await catalogue({manifest:"manifest-test.js",versions:true},load)).cases;
+  for(const path of ["/b/22","/b/23","/series/my-group","/events/short-slug","/blog?page=2","/versions"]) {
+    assert.deepEqual(result.find(c=>c.route===path).viewports,["mobile-390","desktop-1280"]);
+  }
+  assert.equal(result.some(c=>/private|\/admin|\/series\/test/.test(c.route)),false);
+  assert.equal(new Set(result.map(c=>c.id)).size,result.length);
+  const samples = await catalogue({manifest:"manifest-test.js",event:"/events/short-slug"},load);
+  assert.ok(matrix(samples).cases.find(c=>c.id==="event").viewports.includes("mobile-320"));
+  assert.ok(!allowed(origin+"/api/v1/admin/session","GET"));
+  await assert.rejects(catalogue({manifest:"manifest-different.js"},load));
+  inputs["/api/v1/events"] = JSON.stringify({events:[{publicUrl:"/admin"}]});
+  await assert.rejects(catalogue({manifest:"manifest-test.js"},load));
+});
+
+test("unreviewed windows, individual photographs and admin paths stay out of previews",()=>{
+  for(const id of ["wechat","photo-open","admin","../../file","new-private-page"])assert.equal(previewKey(id),false);
+  for(const id of ["home","versions","article-22","series-7da7a17f7ceab1ac"])assert.ok(previewKey(id));
+});
 const deploy = { environment: "production", id: 4, sha };
 const status = { state: "success", log_url: "https://github.com/CMI-Community/Website/actions/runs/12/job/17" };
 
@@ -46,13 +76,37 @@ test("freeze distinct cases at phone and desktop widths with a strict read bound
   assert.equal(allowed("https://invalid.example.com/", "GET"), false);
 });
 
-test("only production triggers automatic snapshots and only encrypted bytes leave the runner", () => {
+test("only production triggers automatic snapshots and GitHub artifacts hold only ciphertext", () => {
   const read = file => readFileSync(new URL("../../.github/workflows/" + file, import.meta.url), "utf8");
   assert.match(read("deploy.yml"), /snapshots:\s+needs: production/);
   const wf = read("release-snapshots.yml");
   assert.match(wf, /workflow_dispatch:/);
   assert.doesNotMatch(wf, /secrets\.|environment: production|deploy:production|contents: write|deployments: write/);
   assert.equal(wf.split("actions/upload-artifact@").length, 2);
+  assert.ok(wf.indexOf("publish.mjs") > wf.indexOf("steps.shoot.outputs.complete"));
+  assert.match(wf, /inputs\.published_sha != '' \|\| inputs\.repair_history == true/);
   assert.match(wf, /path: .*\/snapshots\.zip\.age\n/);
   assert.match(readFileSync(new URL("recipient.txt", import.meta.url), "utf8"), /^age1[a-z0-9]+\s*$/);
+});
+
+import { describe, makeEntry } from "./publish.mjs";
+test("visitor notes use the actual change range, safe titles and a page that exists",()=>{
+  const notes=describe({files:["docs/releases/v0.9.4.md","app/routes/blog-index.tsx"],
+    messages:["Merge pull request #123 from team/topic\n\n优化博客封面", "docs: release record","email test@example.com"]});
+  assert.deepEqual(notes.zh,["博客更新","优化博客封面"]);
+  const pictures=[390,1080].map(w=>({key:"home",w}));
+  const item=makeEntry({deploymentId:42,deployedAt:"2026-12-24T18:00Z"},pictures,notes);
+  assert.equal(item.date,"2026-12-25");
+  assert.equal(item.version,"#42");
+  assert.equal(item.focus,"home");
+  assert.deepEqual(describe({},{changes:"版本记录 | 增加按页筛选"}).zh,["版本记录","增加按页筛选"]);
+  assert.throws(()=>makeEntry({deploymentId:1,deployedAt:"2026-12-24T18:00Z"},[],notes));
+});
+test("every public route family must be considered by the capture catalogue",()=>{
+  const routes=readFileSync(new URL("../../app/routes.ts",import.meta.url),"utf8");
+  const publicRoutes=Array.from(routes.matchAll(/route\("([^"]+)"/g),m=>m[1]).filter(path=>!path.startsWith("admin/"));
+  const mapped=["tools","versions","events/:id","series","series/:slug","blog","b/:shortId","archive/posters",
+    "programs/:slug","project/*","en/project/*","th/project/*","privacy","contact","cooperation"];
+  const aliases=["blog/:slug","en/*"];
+  assert.deepEqual(publicRoutes.filter(path=>![...mapped,...aliases].includes(path)),[]);
 });
