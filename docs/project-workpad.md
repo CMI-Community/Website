@@ -1,6 +1,6 @@
 # CMI 官网 Project Workpad
 
-Last updated: 2026-12-25 10:26 Asia/Bangkok
+Last updated: 2026-12-25 10:32 Asia/Bangkok
 
 这是本项目唯一动态工作台。它只保存可操作的当前状态和链接，不复制 Issue、PR、日志或聊天全文。
 
@@ -36,6 +36,7 @@ Last updated: 2026-12-25 10:26 Asia/Bangkok
 
 ## Snapshot — 市集访客入口
 
+- VERIFIED [v0.10.1 正式发布与双端截图](./releases/v0.10.1.md) · [#94](https://github.com/CMI-Community/Website/pull/94) · 已从中英文首页进入同一份清单。整份收藏请在 Google 地图 App 内操作。
 - [首页 #63](https://github.com/CMI-Community/Website/issues/63) · [清迈吃喝玩乐地图](../app/modules/welcome/Welcome.tsx)。中英文首页的社区介绍下方直接打开 Google 地图共享列表。移动端保留原生链接，保存操作由访客在 Google 地图中完成。
 - OBSERVED 2026-12-25 公开列表显示 133 个地点。首页使用「100 多个」，与数量和访问权限有关的文案需随清单变化复核。没有同步地点、保存用户信息或接入地图 API。
 
