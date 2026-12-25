@@ -1,10 +1,15 @@
 # CMI 官网 Project Workpad
 
-Last updated: 2026-12-24 18:07 Asia/Bangkok
+Last updated: 2026-12-25 09:45 Asia/Bangkok
 
 这是本项目唯一动态工作台。它只保存可操作的当前状态和链接，不复制 Issue、PR、日志或聊天全文。
 
-## Now — 站内层级与阅读体验
+## Now — 清迈吃喝玩乐地图
+
+- [首页 #63](https://github.com/CMI-Community/Website/issues/63) · [清迈吃喝玩乐地图](../app/modules/welcome/Welcome.tsx)。中英文首页的社区介绍下方直接打开 Google 地图共享列表。移动端保留原生链接，保存操作由访客在 Google 地图中完成。
+- OBSERVED 2026-12-25 公开列表显示 133 个地点。首页使用「100 多个」，与数量和访问权限有关的文案需随清单变化复核。没有同步地点、保存用户信息或接入地图 API。
+
+## Snapshot — 站内层级与阅读体验
 
 - VERIFIED [v0.9.5 正式发布与截图](./releases/v0.9.5.md) · [任务 #63](https://github.com/CMI-Community/Website/issues/63) · 博客和工具目录共用首页字体与留白。官网新增 /tools，旧网址沿用同一数据和版式。保留系列的定制内容和栏目子导航。
 - [页面层级](../app/modules/welcome/Trail.tsx)提供稳定的上级入口。[返回与弹窗](../app/modules/welcome/interaction.ts)统一站内浏览、直接打开和关闭弹窗时的行为。三个站点均已发布。[弹窗回退 v0.9.6 已修复](./releases/v0.9.6.md)。

@@ -5,6 +5,24 @@ const workshop = "https://program.cmi.community/3D-AI-workshop?lang=en#gifts";
 const prints = "https://tool.cmi.community/ukiyo-e/?lang=en";
 
 export function defineWelcomeTests(waytoagiUrl: string) {
+  test("the entire first-screen map links to the shared CMI list before scripts load", async ({ browser, baseURL }) => {
+    const page = await browser.newPage({ baseURL, javaScriptEnabled: false });
+    try {
+      for (const zh of [false, true]) {
+        await page.goto(zh ? "/?lang=zh" : "/", { waitUntil: "domcontentloaded" });
+        const link = page.getByRole("link", { name: zh ? /清迈吃喝玩乐地图.*打开 Google 地图/ : /Our Chiang Mai map.*Open Google Maps/ });
+        await expect(link).toBeInViewport({ ratio: 0.99 });
+        await expect(link).toHaveAttribute("href", "https://maps.app.goo.gl/Fd9xLMAEsUwrQQ9q8?g_st=i");
+        await expect(link).toHaveAttribute("rel", /noopener/);
+        await expect(link).toContainText(zh ? "泰国特色" : "Thailand");
+        await expect(link).toContainText(zh ? "CMI 社区推荐" : "CMI Community picks");
+        await expect(link).toContainText(zh ? "保存列表" : "Save list");
+      }
+    } finally {
+      await page.close();
+    }
+  });
+
   test("reading pages share the homepage menu and preserve the current page", async ({ page }) => {
     await page.goto("/blog?page=2", { waitUntil: "domcontentloaded" });
     const nav = page.locator(".cm-navigation");
