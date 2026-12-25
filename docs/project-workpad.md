@@ -1,10 +1,15 @@
 # CMI 官网 Project Workpad
 
-Last updated: 2026-12-24 18:07 Asia/Bangkok
+Last updated: 2026-12-25 09:52 Asia/Bangkok
 
 这是本项目唯一动态工作台。它只保存可操作的当前状态和链接，不复制 Issue、PR、日志或聊天全文。
 
-## Now — 站内层级与阅读体验
+## Now — 版本记录
+
+- [任务 #50](https://github.com/CMI-Community/Website/issues/50) · [ADR 0019](./adr/0019-public-version-history.md) · [操作说明](./operations/release-snapshots.md)。首页页脚新增[版本记录](../app/routes/versions.tsx)。按版本、页面、设备和改动检索。VERIFIED v0.9.6 归档含 32 个系列、5 篇文章、34 个活动详情。24 版中 11 版有实拍，v0.8.0 标记为重建，其余保留更新文字。
+- [采集清单](../scripts/release-snapshots/catalogue.mjs)按公开列表扩展。[发布器](../scripts/release-snapshots/publish.mjs)先归档加密原件，再上传筛选后的预览，按部署追加版本说明。正式发布时检查截图、记录和本机接收三个结果。候选验证与生产结果分开记录。
+
+## Snapshot — 站内层级与阅读体验
 
 - VERIFIED [v0.9.5 正式发布与截图](./releases/v0.9.5.md) · [任务 #63](https://github.com/CMI-Community/Website/issues/63) · 博客和工具目录共用首页字体与留白。官网新增 /tools，旧网址沿用同一数据和版式。保留系列的定制内容和栏目子导航。
 - [页面层级](../app/modules/welcome/Trail.tsx)提供稳定的上级入口。[返回与弹窗](../app/modules/welcome/interaction.ts)统一站内浏览、直接打开和关闭弹窗时的行为。三个站点均已发布。[弹窗回退 v0.9.6 已修复](./releases/v0.9.6.md)。

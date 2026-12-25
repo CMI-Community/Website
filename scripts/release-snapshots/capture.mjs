@@ -2,7 +2,8 @@ import { chromium } from "playwright";
 import { createHash } from "node:crypto";
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
-import { origin, allowed, plan, matrix, inspectHome } from "./cases.mjs";
+import { origin, allowed, matrix, inspectHome } from "./cases.mjs";
+import { catalogue } from "./catalogue.mjs";
 
 const target = JSON.parse(readFileSync("output/production-target.json", "utf8"));
 const out = "output/package/";
@@ -31,7 +32,7 @@ async function inspect(expected) {
 
 const started = new Date();
 const live = await inspect(target.expected);
-const pages = plan(live.event || "/events/unavailable");
+const pages = await catalogue(live);
 const cases = matrix(pages);
 mkdirSync("output", { recursive: true });
 mkdirSync(out);
@@ -204,7 +205,13 @@ async function capture(context, group, viewport, attempt) {
         });
         row.appearance = appearance;
         row.observed = view.title + " · " + viewport.width + "×" + viewport.height;
-        if (group.length === "full" && view.action === "open") {
+        if (group.length === "auto" && appearance.scrollHeight <= 28000) {
+          // Always retain the viewport. A very long gallery or unavailable
+          // below-fold image must not discard the record for this page.
+          try {
+            if (await warmLongPage(p)) await shoot(p, row, viewport, true);
+          } catch { row.longPageWarning = "viewport-only"; }
+        } else if (group.length === "full" && view.action === "open") {
           stage = "full-page";
           if (await warmLongPage(p)) await shoot(p, row, viewport, true);
         }
@@ -232,7 +239,10 @@ async function capture(context, group, viewport, attempt) {
     await p.close();
   }
   const failed = rows.filter(job => job.row.status !== "captured");
-  if (failed.length && attempt === 1) return capture(context, group, viewport, 2);
+  if (failed.length && attempt < 3) {
+    await sleep(attempt * 1200);
+    return capture(context, group, viewport, attempt + 1);
+  }
   console.log(viewport.width, group.views[0].id, failed.length ? "blocked: " + failed.map(f => f.view.id).join(",") : "ok");
 }
 

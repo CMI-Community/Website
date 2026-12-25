@@ -10,7 +10,7 @@ const page = (path, id, title, selector, widths = pair, length = "full") => ({
 });
 
 // Stable ids let the offline gallery compare the same page across releases.
-// Each detail template is sampled once. Never follow links to admin or account pages.
+// catalogue.mjs expands detail templates from same-site public indexes.
 export function plan(eventPath) {
   return [
     { url: origin + "/?lang=zh", length: "full", views: [
@@ -56,7 +56,7 @@ export function matrix(pages) {
     id: (width < 600 ? "mobile-" : "desktop-") + width, width, height: width < 600 ? 844 : 900,
   }));
   const cases = pages.flatMap(({ url, views, length }) => views.map(v => ({
-    id: v.id, title: v.title, route: new URL(url).pathname, origin: new URL(url).origin,
+    id: v.id, title: v.title, route: new URL(url).pathname + new URL(url).search, origin: new URL(url).origin,
     fullPageRequired: length === "full" && v.action === "open",
     viewports: viewports.filter(s => v.widths.includes(s.width)).map(s => s.id),
   })));
@@ -68,12 +68,12 @@ export function allowed(url, method) {
   return ["GET", "HEAD"].includes(method) &&
     [origin, tools, program, "https://assets.cmi.community", "https://fonts.googleapis.com",
       "https://fonts.gstatic.com"].includes(u.origin) &&
-    !/^\/(?:admin|auth|api\/(?:auth|admin))(?:\/|$)/i.test(u.pathname);
+    !/^\/(?:admin|auth|api\/(?:(?:v1\/)?(?:admin|integrations)|auth))(?:\/|$)/i.test(u.pathname);
 }
 
 export function inspectHome(html) {
   const manifest = html.match(/\/assets\/(manifest-[\w-]+\.js)/)?.[1];
   const event = html.match(/href="(\/events\/[a-f0-9-]{36})"/)?.[1];
   if (!manifest) throw new Error("No production manifest");
-  return { manifest, event };
+  return { manifest, event, versions: /href="\/versions(?:\?|")/.test(html) };
 }

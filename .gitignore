@@ -33,6 +33,7 @@ outputs/
 originals/
 raw/
 public/posters/
+public/version-previews/
 public/data/posters*.json
 *.psd
 *.ai

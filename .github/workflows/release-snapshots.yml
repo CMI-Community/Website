@@ -9,18 +9,44 @@ on:
       asset_manifest:
         type: string
         required: true
+      version:
+        type: string
+      changes:
+        type: string
+      changes_en:
+        type: string
+      focus:
+        type: string
   workflow_dispatch:
+    inputs:
+      repair_history:
+        type: boolean
+        default: false
+        description: "Also fill a missing public entry for the current release (never replace one)"
+      version:
+        type: string
+        description: "Public version, if still untagged"
+      changes:
+        type: string
+        description: "Optional public Chinese summary, separated by |"
+      changes_en:
+        type: string
+        description: "Optional public English summary, separated by |"
+      focus:
+        type: string
+        description: "Optional featured screenshot key"
 
 permissions:
   deployments: read
   contents: read
+  id-token: write
 
 jobs:
   capture:
     name: Encrypted production screenshots
-    if: github.repository == 'CMI-Community/Website'
+    if: github.repository == 'CMI-Community/Website' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 22
+    timeout-minutes: 55
     env:
       PUBLISHED_SHA: ${{ inputs.published_sha }}
       ASSET_MANIFEST: ${{ inputs.asset_manifest }}
@@ -80,3 +106,12 @@ jobs:
         run: |
           echo "::error::Incomplete screenshots. Retry Archive production visuals only. Do not rerun production."
           exit 1
+      - name: Publish verified public previews and release notes
+        if: inputs.published_sha != '' || inputs.repair_history == true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_CHANGES: ${{ inputs.changes }}
+          RELEASE_CHANGES_EN: ${{ inputs.changes_en }}
+          RELEASE_FOCUS: ${{ inputs.focus }}
+        run: node scripts/release-snapshots/publish.mjs
