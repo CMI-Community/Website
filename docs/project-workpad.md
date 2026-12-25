@@ -35,6 +35,9 @@ Last updated: 2026-12-25 09:52 Asia/Bangkok
 
 ## Snapshot — 市集访客入口
 
+- [首页 #63](https://github.com/CMI-Community/Website/issues/63) · [清迈吃喝玩乐地图](../app/modules/welcome/Welcome.tsx)。中英文首页的社区介绍下方直接打开 Google 地图共享列表。移动端保留原生链接，保存操作由访客在 Google 地图中完成。
+- OBSERVED 2026-12-25 公开列表显示 133 个地点。首页使用「100 多个」，与数量和访问权限有关的文案需随清单变化复核。没有同步地点、保存用户信息或接入地图 API。
+
 - VERIFIED [正式发布 v0.9.3](./releases/v0.9.3.md) · [任务 #63](https://github.com/CMI-Community/Website/issues/63)。首页和站内栏目增加[联系我们](https://cmi.community/contact?lang=zh)与[微信加群](https://cmi.community/contact?lang=zh&topic=group)，保留八个原渠道。合作须知补充英文版和双语咨询入口。打印平台开放前从业务菜单进入询价页。
 - VERIFIED [正式发布 v0.9.2](./releases/v0.9.2.md) 的首屏有八个联系方式，含 LINE 群和 WhatsApp。微信只显示提前加载的公众号二维码。全部系列在栏目下拉中，首页合作须知在页脚。访客可以从近期活动往下滚动浏览两座展馆。
 - VERIFIED [正式发布 v0.9.1](./releases/v0.9.1.md) 的中英文首页、栏目与市集页直接打开[工坊礼物区](https://program.cmi.community/3D-AI-workshop#gifts)和[浮世绘图录](https://tool.cmi.community/ukiyo-e/)。业务菜单使用相同图录地址。原有两个栏目书签仅作跳转，AI 道场档案不变。

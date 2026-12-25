@@ -5,6 +5,7 @@ import { COMMUNITY_LINKS } from "../../shared/community-socials";
 import { CommunityChannels, Contact, Join } from "./Contact";
 import { GlassLogo } from "./GlassLogo";
 import { Gallery } from "./Gallery";
+import { linkWindow } from "./interaction";
 import "./welcome.css";
 import { Brand, Navigation } from "./Navigation";
 import { contactUrl, homeOrder, identity, programEntryUrl, programs, titleFor, marketEnd, type Program, type Language } from "./programs";
@@ -36,6 +37,26 @@ function Art({ slug, card = false }: { slug: Program; card?: boolean }) {
   </div>;
 }
 
+const thailandMap = "https://maps.app.goo.gl/Fd9xLMAEsUwrQQ9q8?g_st=i";
+
+function ThailandMap({ lang }: Props) {
+  const zh = lang === "zh";
+  return <a className="cm-map" id="thailand-map" href={thailandMap} {...linkWindow(thailandMap)}
+    aria-labelledby="cm-map-title cm-map-open" aria-describedby="cm-map-source cm-map-copy cm-map-save">
+    <span className="cm-map-source" id="cm-map-source">
+      <b>{zh ? "泰国特色" : "Thailand"}</b>{zh ? "CMI 社区推荐" : "CMI Community picks"}
+    </span>
+    <h2 id="cm-map-title">{zh ? "清迈吃喝玩乐地图" : "Our Chiang Mai map"}</h2>
+    <p id="cm-map-copy">{zh
+      ? "吃饭、喝咖啡、逛书店，这些年我们在清迈和泰国各地攒了 100 多个好去处。"
+      : "Over the years, we’ve saved 100+ spots to eat, shop and explore across Thailand."}</p>
+    <span className="cm-map-action">
+      <strong id="cm-map-open">{zh ? "打开 Google 地图" : "Open Google Maps"}<ArrowUpRight size={17} weight="bold" aria-hidden="true" /></strong>
+      <span id="cm-map-save">{zh ? "在 App 内点「保存列表」" : "Save list in the app"}</span>
+    </span>
+  </a>;
+}
+
 export function Welcome({ lang, children }: PropsWithChildren<Props>) {
   const zh = lang === "zh";
   return <div id="home" lang={zh ? "zh-CN" : "en"}>
@@ -50,6 +71,7 @@ export function Welcome({ lang, children }: PropsWithChildren<Props>) {
                 <span key={value}>{value}</span>)}
               </div>
               <p>{identity[lang]}</p>
+              <ThailandMap lang={lang} />
               <Contact lang={lang} />
               <CommunityChannels lang={lang} />
             </div>

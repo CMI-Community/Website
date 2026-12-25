@@ -37,7 +37,39 @@ body:has(.cm-shell){background:#faf9f5}
 .cm-values span:nth-child(2)::before{background:#98bf3e}
 .cm-values span:nth-child(3)::before{background:#f3ba28}
 .cm-shell:lang(zh) .cm-values{font-size:clamp(16px,1.4vw,22px);letter-spacing:-.03em;gap:1em}
-.cm-intro>p{color:#42433d;font-weight:500;font-size:clamp(16px,1.23vw,20px);line-height:1.56;letter-spacing:-.017em;max-width:24em;margin:12px 0 28px}
+.cm-intro>p{color:#42433d;font-weight:500;font-size:clamp(16px,1.23vw,20px);line-height:1.56;letter-spacing:-.017em;max-width:24em;margin:12px 0 20px}
+.cm-intro .cm-map{
+  display:block;width:min(100%,405px);margin-bottom:18px;padding:15px 18px 0;border-radius:18px;
+  color:#183229;text-align:left;background:#ffda79 url(/welcome/chiang-mai-map.svg) no-repeat right 12px top 7px / min(24%,94px) auto;
+  box-shadow:inset 0 0 0 1px #8146001c;scroll-margin-top:calc(var(--cm-header-height,77px) + 16px);
+  transition:transform .2s,background-color .2s,box-shadow .2s
+}
+.cm-map-source{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:750;line-height:1.25}
+.cm-map-source b{background:#193c30;color:#fff8df;padding:4px 8px;border-radius:6px;font-weight:750}
+.cm-intro .cm-map h2{margin:8px 0 7px;font-size:clamp(19px,6.4cqw,25px);letter-spacing:-.035em;line-height:1.2}
+.cm-map p{font-size:14px;font-weight:500;line-height:1.45;letter-spacing:-.01em;text-wrap:balance}
+.cm-map-action{
+  display:flex;align-items:center;justify-content:space-between;gap:3px 8px;flex-wrap:wrap;
+  margin-top:11px;min-height:43px;padding:8px 0;border-top:1px dashed #5e400b59;font-size:13px;line-height:1.35
+}
+.cm-map-action strong{display:inline-flex;align-items:center;gap:4px;font-size:14px;font-weight:800}
+.cm-map-action svg{transition:transform .2s}
+@media(hover:hover){
+  .cm-intro .cm-map:hover{transform:translateY(-2px);background-color:#ffd263;box-shadow:0 6px 15px #6139071a}
+  .cm-map:hover .cm-map-action svg{transform:translate(2px,-2px)}
+}
+@container(max-width:370px){
+  .cm-intro .cm-map{padding:12px 14px 0;margin-bottom:14px;background-position:right 10px top 6px}
+  .cm-map .cm-map-source{font-size:11.5px;gap:6px}
+  .cm-map p{font-size:13px}
+  .cm-map-action{font-size:12px;margin-top:9px;min-height:39px}
+  .cm-map-action strong{font-size:13px}
+}
+@container(max-width:315px){
+  .cm-intro .cm-map{padding-inline:11px;background-size:21%;background-position:right 7px top 9px}
+  .cm-map .cm-map-source{font-size:11px}
+  .cm-map-action strong{font-size:12px}
+}
 .cm-glass{
   position:absolute;z-index:-1;width:calc(var(--span) * 1.356);left:calc(100% - var(--span) / 2);top:50%;
   transform:translate(-50%,-53%);pointer-events:none;
@@ -231,12 +263,12 @@ body:has(.cm-shell){background:#faf9f5}
 @media(max-width:740px){
   .cm-wrap{width:90%}
   .cm-hero-inner{flex-direction:column;justify-content:center;min-height:0;gap:11px;padding:14px 0 32px}
-  .cm-glass{order:-1;position:relative;top:auto;left:auto;transform:none;width:min(119vw,805px);flex:none}
+  .cm-glass{order:-1;position:relative;top:auto;left:auto;transform:none;width:min(112vw,46svh,805px);flex:none}
   .cm-intro{text-align:center;display:flex;flex-direction:column;align-items:center;width:100%;padding:0}
   .cm-intro h1{font-size:min(13.7cqw,54px);margin-left:0}
   .cm-values,.cm-shell:lang(zh) .cm-values{justify-content:center;gap:15px;font-size:16px;margin-top:12px}
   .cm-intro>p{margin:8px 0 14px;font-size:15px;text-wrap:balance;line-height:1.5}
-  .cm-actions,.cm-channels{width:min(100%,350px);margin-inline:auto}
+  .cm-intro .cm-map,.cm-actions,.cm-channels{width:min(100%,350px);margin-inline:auto}
   .cm-channels{margin-top:2px}
   .cm-channels a{font-size:clamp(11px,3vw,12px)}
   .cm-programs{padding:22px 0 40px}
@@ -280,6 +312,9 @@ body:has(.cm-shell){background:#faf9f5}
   .cm-view-frame{padding:env(safe-area-inset-top) 10px env(safe-area-inset-bottom)}
   .cm-modal .cm-view-frame>footer b{font-size:13px}
 }
+@media(max-width:740px) and (max-height:620px){
+  .cm-glass{width:min(100vw,36svh)}
+}
 @media(max-width:390px){
   .cm-shell h2{font-size:22px}
   .cm-shell:lang(zh) .cm-values{gap:10px;font-size:14px}
@@ -320,7 +355,7 @@ body:has(.cm-shell){background:#faf9f5}
 }
 @media(min-width:741px) and (max-width:1080px) and (max-aspect-ratio:9/10){
   .cm-hero-inner{flex-direction:column;justify-content:center;gap:6px;min-height:0;padding:18px 0 44px}
-  .cm-glass{position:relative;order:-1;flex:none;left:auto;top:auto;transform:none;width:110vw}
+  .cm-glass{position:relative;order:-1;flex:none;left:auto;top:auto;transform:none;width:min(110vw,64svh)}
   .cm-intro{display:flex;flex-direction:column;align-items:center;text-align:center;width:100%}
   .cm-intro h1{margin-left:0}
   .cm-intro>p{margin:10px auto 18px}
