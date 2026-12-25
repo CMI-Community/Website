@@ -16,7 +16,7 @@ export function defineWelcomeTests(waytoagiUrl: string) {
         await expect(link).toHaveAttribute("rel", /noopener/);
         await expect(link).toContainText(zh ? "泰国特色" : "Thailand");
         await expect(link).toContainText(zh ? "CMI 社区推荐" : "CMI Community picks");
-        await expect(link).toContainText(zh ? "保存列表" : "Save list");
+        await expect(link).toContainText(zh ? "在 App 内点「保存列表」" : "Save list in the app");
       }
     } finally {
       await page.close();

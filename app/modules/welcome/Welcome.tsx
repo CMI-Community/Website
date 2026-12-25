@@ -51,7 +51,7 @@ function ThailandMap({ lang }: Props) {
       : "Over the years, we’ve saved 100+ spots to eat, shop and explore across Thailand."}</p>
     <span className="cm-map-action">
       <strong id="cm-map-open">{zh ? "打开 Google 地图" : "Open Google Maps"}<ArrowUpRight size={17} weight="bold" aria-hidden="true" /></strong>
-      <span id="cm-map-save">{zh ? "再点「保存列表」" : "Then tap “Save list”"}</span>
+      <span id="cm-map-save">{zh ? "在 App 内点「保存列表」" : "Save list in the app"}</span>
     </span>
   </a>;
 }
