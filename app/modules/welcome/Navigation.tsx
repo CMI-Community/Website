@@ -81,6 +81,9 @@ export function Navigation({ lang, current, standalone = false, search, ...trail
               </a>
             </div>
           </details>
+          <a className="cm-nav-map" href={content("/map")} aria-current={current === "map" ? "page" : undefined}>
+            {zh ? "地图" : "Map"}
+          </a>
           <div className="cm-wide-links">{moreLinks}</div>
         </div>
         <div className="cm-language" aria-label={zh ? "选择语言" : "Choose language"} role="group">

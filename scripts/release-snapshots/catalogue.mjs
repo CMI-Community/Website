@@ -59,6 +59,7 @@ export async function catalogue(live, load = get) {
   const events = JSON.parse(data).events;
   if (!Array.isArray(events)) throw new Error("Missing public event list");
   const pages = plan(live.event || "/").filter(g => !["event", "article", "detail"].includes(g.views[0].id));
+  if (live.map) pages.push(detail("/map", "map", "社区地图", ".cm-places h1", "viewport"));
   if (live.versions) pages.push(detail("/versions", "versions", "版本记录", ".cm-versions h1", "viewport"));
   const posts = new Map(blog.records);
   let next = blog;
@@ -96,7 +97,7 @@ export async function catalogue(live, load = get) {
   for (const g of [...pages]) {
     const v = g.views[0];
     if (["blog", "series", "site-tools", "market", "kitchen", "talk", "natural", "dojo-archive", "cooperation",
-      "group", "contact", "printing", "partnership", "privacy", "versions"].includes(v.id)) {
+      "group", "contact", "printing", "partnership", "privacy", "versions", "map"].includes(v.id)) {
       const u = new URL(g.url);
       u.searchParams.set("lang", "en");
       pages.push(detail(u.pathname + u.search, v.id + "-en", v.title + " · EN", v.selector, "viewport"));

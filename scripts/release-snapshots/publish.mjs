@@ -12,6 +12,7 @@ const api = (path, filter) => JSON.parse(execFileSync("gh", ["api","repos/CMI-Co
 // A publisher may supply visitor-facing text, or use public merge titles and
 // the actual paths changed since the last successful production deployment.
 const areas = [
+  [/routes\/map\.|modules\/places\//,"map","社区地图","Community map"],
   [/versions|release-snapshots/,"versions","版本记录","Version history"],
   [/blog|blog-/,"blog","博客","Blog"],
   [/contact|socials/,"contact","联系与加群","Contact"],

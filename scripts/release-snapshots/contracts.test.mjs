@@ -17,8 +17,8 @@ test("discover only published series, paginated stories and events, with no offs
     "/api/v1/events": JSON.stringify({events:[{publicUrl:"/events/short-slug",title:"活动"}]}),
   };
   const load = async path => path.startsWith("/api") ? inputs[path] : marker + inputs[path];
-  const result = matrix(await catalogue({manifest:"manifest-test.js",versions:true},load)).cases;
-  for(const path of ["/b/22","/b/23","/series/my-group","/events/short-slug","/blog?page=2","/versions"]) {
+  const result = matrix(await catalogue({manifest:"manifest-test.js",versions:true,map:true},load)).cases;
+  for(const path of ["/b/22","/b/23","/series/my-group","/events/short-slug","/blog?page=2","/versions","/map","/map?lang=en"]) {
     assert.deepEqual(result.find(c=>c.route===path).viewports,["mobile-390","desktop-1280"]);
   }
   assert.equal(result.some(c=>/private|\/admin|\/series\/test/.test(c.route)),false);
@@ -33,7 +33,7 @@ test("discover only published series, paginated stories and events, with no offs
 
 test("unreviewed windows, individual photographs and admin paths stay out of previews",()=>{
   for(const id of ["wechat","photo-open","admin","../../file","new-private-page"])assert.equal(previewKey(id),false);
-  for(const id of ["home","versions","article-22","series-7da7a17f7ceab1ac"])assert.ok(previewKey(id));
+  for(const id of ["home","versions","map","map-en","article-22","series-7da7a17f7ceab1ac"])assert.ok(previewKey(id));
 });
 const deploy = { environment: "production", id: 4, sha };
 const status = { state: "success", log_url: "https://github.com/CMI-Community/Website/actions/runs/12/job/17" };
@@ -74,6 +74,11 @@ test("freeze distinct cases at phone and desktop widths with a strict read bound
   }
   assert.equal(allowed(origin + "/", "POST"), false);
   assert.equal(allowed("https://invalid.example.com/", "GET"), false);
+  const [first] = JSON.parse(readFileSync(new URL("../../app/modules/places/places.json", import.meta.url), "utf8"));
+  assert.ok(allowed(first.photo, "GET"));
+  assert.ok(!allowed(first.photo + "?not-on-list", "GET"));
+  assert.ok(!allowed(first.photo, "POST"));
+  assert.ok(inspectHome('/assets/manifest-abc.js <a href="/map?lang=en">Map</a>').map);
 });
 
 test("only production triggers automatic snapshots and GitHub artifacts hold only ciphertext", () => {
@@ -133,7 +138,7 @@ test("visitor notes use the actual change range, safe titles and a page that exi
 test("every public route family must be considered by the capture catalogue",()=>{
   const routes=readFileSync(new URL("../../app/routes.ts",import.meta.url),"utf8");
   const publicRoutes=Array.from(routes.matchAll(/route\("([^"]+)"/g),m=>m[1]).filter(path=>!path.startsWith("admin/"));
-  const mapped=["tools","versions","events/:id","series","series/:slug","blog","b/:shortId","archive/posters",
+  const mapped=["map","tools","versions","events/:id","series","series/:slug","blog","b/:shortId","archive/posters",
     "programs/:slug","project/*","en/project/*","th/project/*","privacy","contact","cooperation"];
   const aliases=["blog/:slug","en/*"];
   assert.deepEqual(publicRoutes.filter(path=>![...mapped,...aliases].includes(path)),[]);

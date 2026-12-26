@@ -1,3 +1,8 @@
+import places from "../../app/modules/places/places.json" with { type: "json" };
+
+// Only fetch the exact public thumbnails in the community list, never follow Maps links.
+const thumbnails = new Set(places.map(p => p.photo).filter(url => /^https:\/\/lh3\.googleusercontent\.com\/grass-cs\/[\w-]+=w\d+-h300-k-no$/.test(url)));
+
 export const origin = "https://cmi.community";
 export const program = "https://program.cmi.community";
 export const tools = "https://tool.cmi.community";
@@ -66,8 +71,8 @@ export function matrix(pages) {
 export function allowed(url, method) {
   const u = new URL(url);
   return ["GET", "HEAD"].includes(method) &&
-    [origin, tools, program, "https://assets.cmi.community", "https://fonts.googleapis.com",
-      "https://fonts.gstatic.com"].includes(u.origin) &&
+    (thumbnails.has(url) || [origin, tools, program, "https://assets.cmi.community", "https://fonts.googleapis.com",
+      "https://fonts.gstatic.com"].includes(u.origin)) &&
     !/^\/(?:admin|auth|api\/(?:(?:v1\/)?(?:admin|integrations)|auth))(?:\/|$)/i.test(u.pathname);
 }
 
@@ -75,5 +80,5 @@ export function inspectHome(html) {
   const manifest = html.match(/\/assets\/(manifest-[\w-]+\.js)/)?.[1];
   const event = html.match(/href="(\/events\/[a-f0-9-]{36})"/)?.[1];
   if (!manifest) throw new Error("No production manifest");
-  return { manifest, event, versions: /href="\/versions(?:\?|")/.test(html) };
+  return { manifest, event, map: /href="\/map(?:\?|")/.test(html), versions: /href="\/versions(?:\?|")/.test(html) };
 }

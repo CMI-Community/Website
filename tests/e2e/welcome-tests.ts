@@ -5,22 +5,45 @@ const workshop = "https://program.cmi.community/3D-AI-workshop?lang=en#gifts";
 const prints = "https://tool.cmi.community/ukiyo-e/?lang=en";
 
 export function defineWelcomeTests(waytoagiUrl: string) {
-  test("the entire first-screen map links to the shared CMI list before scripts load", async ({ browser, baseURL }) => {
+  test("the homepage and navigation lead to the bilingual map even without scripts", async ({ browser, baseURL }) => {
     const page = await browser.newPage({ baseURL, javaScriptEnabled: false });
     try {
       for (const zh of [false, true]) {
         await page.goto(zh ? "/?lang=zh" : "/", { waitUntil: "domcontentloaded" });
-        const link = page.getByRole("link", { name: zh ? /清迈吃喝玩乐地图.*打开 Google 地图/ : /Our Chiang Mai map.*Open Google Maps/ });
+        const link = page.getByRole("link", { name: zh ? /清迈吃喝玩乐地图.*查看地点/ : /Our Chiang Mai map.*Browse places/ });
+        const path = zh ? "/map" : "/map?lang=en";
         await expect(link).toBeInViewport({ ratio: 0.99 });
-        await expect(link).toHaveAttribute("href", "https://maps.app.goo.gl/Fd9xLMAEsUwrQQ9q8?g_st=i");
-        await expect(link).toHaveAttribute("rel", /noopener/);
+        await expect(link).toHaveAttribute("href", path);
+        await expect(link).not.toHaveAttribute("target", "_blank");
         await expect(link).toContainText(zh ? "泰国特色" : "Thailand");
         await expect(link).toContainText(zh ? "CMI 社区推荐" : "CMI Community picks");
-        await expect(link).toContainText(zh ? "在 App 内点「保存列表」" : "Save list in the app");
+        await expect(page.locator(".cm-nav-map")).toHaveAttribute("href", path);
+        await link.click();
+        await expect(page.locator(".cm-nav-map")).toHaveAttribute("aria-current", "page");
+        await expect(page.locator(".places-save a")).toHaveAttribute("href", "https://maps.app.goo.gl/Fd9xLMAEsUwrQQ9q8?g_st=i");
+        await expect(page.locator(".places-save a")).toHaveAttribute("rel", /noopener/);
+        await expect(page.locator(".places-save")).toContainText(zh ? "保存列表" : "Save list");
+        await expect(page.locator(".place-photo img")).toHaveCount(133);
+        await expect(page.locator(".place-route")).toHaveCount(133);
+        await expect(page.locator(".place-route").first()).toHaveAttribute("href", /destination_place_id=ChIJ/);
+        await expect(page.locator(".place-route").nth(42)).toHaveAttribute("href", /destination=20.165133%2C99.631727$/);
       }
     } finally {
       await page.close();
     }
+  });
+
+  test("the map filters by name, community note and category", async ({ page }) => {
+    await page.goto("/map", { waitUntil: "domcontentloaded" });
+    await page.getByRole("button", { name: "逛街" }).click();
+    await page.getByRole("searchbox").fill("艺术村");
+    await expect(page.locator(".place-name")).toHaveCount(1);
+    await expect(page.locator(".place-name")).toContainText("Baan Kang Wat");
+    await page.getByRole("button", { name: "生活", exact: true }).click();
+    await page.getByRole("button", { name: "查看全部地点" }).click();
+    await expect(page.locator(".place-name")).toHaveCount(133);
+    await page.getByRole("searchbox").fill("cmi STUDIO");
+    await expect(page.locator(".place-name")).toContainText("CMI studio");
   });
 
   test("reading pages share the homepage menu and preserve the current page", async ({ page }) => {
