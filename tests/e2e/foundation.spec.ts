@@ -346,6 +346,53 @@ test("page fits the active viewport", async ({ page }) => {
   expect(archiveDimensions.scrollWidth).toBeLessThanOrEqual(archiveDimensions.clientWidth + 1);
 });
 
+test("poster details stay on screen and close without moving the homepage", async ({ page }) => {
+  await page.goto("/?lang=zh#event-museum", { waitUntil: "domcontentloaded" });
+  const wall = page.locator("#event-museum");
+  const tiles = wall.locator(".cmi-poster-tile");
+  await expect(tiles.first()).toBeAttached();
+  // Start part way into the gallery, where focusing the sliding sheet used
+  // to scroll the document and leave the close action behind the header.
+  await wall.evaluate(async el => {
+    await document.fonts.ready;
+    window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - 110, behavior: "instant" });
+    // The initial fragment navigation can still be settling as the tiles mount.
+    // Wait for three stationary frames before measuring the effect of the tap.
+    let last = window.scrollY;
+    for (let stable = 0; stable < 3;) {
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+      stable = window.scrollY === last ? stable + 1 : 0;
+      last = window.scrollY;
+    }
+  });
+  const target = await tiles.evaluateAll(nodes => nodes.findIndex(node => {
+    const r = node.getBoundingClientRect();
+    return r.top > 150 && r.bottom < innerHeight - 20 && r.left >= 0 && r.right <= innerWidth;
+  }));
+  expect(target).toBeGreaterThanOrEqual(0);
+  const tile = tiles.nth(target);
+  const bounds = (await tile.boundingBox())!;
+  const { y, touch } = await page.evaluate(() => ({ y: window.scrollY, touch: navigator.maxTouchPoints > 0 }));
+  if (touch) {
+    await page.touchscreen.tap(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+  } else await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+  const drawer = wall.getByRole("dialog");
+  await expect(drawer).toBeVisible();
+  await drawer.evaluate(async el => { await Promise.all(el.getAnimations().map(animation => animation.finished)); });
+  await expect(page.locator("body")).toHaveCSS("overflow", "hidden");
+  const close = drawer.getByRole("button", { name: "关闭海报详情" });
+  await expect(close).toBeInViewport({ ratio: 1 });
+  expect(await close.evaluate(el => {
+    const r = el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+  })).toBe(true);
+  expect(await page.evaluate(() => window.scrollY)).toBeCloseTo(y, 0);
+  await close.click();
+  await expect(drawer).toHaveCount(0);
+  await expect(page.locator("body")).not.toHaveCSS("overflow", "hidden");
+  expect(await page.evaluate(() => window.scrollY)).toBeCloseTo(y, 0);
+});
+
 test("poster wall keeps time ordering independent of synchronous and differential motion", async ({ page }) => {
   await page.goto("/?lang=zh&__activityNow=2026-09-19T08%3A00%3A00.000Z", { waitUntil: "domcontentloaded" });
   const wall = page.locator("#event-museum .cmi-poster-wall");

@@ -6,7 +6,7 @@ Last updated: 2026-12-26 17:22 Asia/Bangkok
 
 ## Now — 手机首页性能
 
-- [首页 #63](https://github.com/CMI-Community/Website/issues/63) · [ADR 0020](./adr/0020-home-museum-loading.md)。OBSERVED 正式版手机活动区限制了纵向手势，两座馆在首屏外就启动。VERIFIED 440 像素触屏模拟可纵向滑过活动区，公开照片和海报目录已通过本地回放。候选待预发布与正式复核，回滚点为 [v0.10.1](./releases/v0.10.1.md)。
+- [首页 #63](https://github.com/CMI-Community/Website/issues/63) · [ADR 0020](./adr/0020-home-museum-loading.md)。OBSERVED 正式版手机活动区限制了纵向手势，两座馆在首屏外就启动。VERIFIED 440 像素触屏模拟可纵向滑过活动区，公开照片和海报目录已通过本地回放。12 月 26 日 17:26 [首轮预发布](https://github.com/CMI-Community/Website/actions/runs/51933887667) 发现 Chromium 在海报详情入场时自动移动 129 像素，关闭按钮被遮挡。补充焦点和滚动位置回归。当前回滚点为社区地图 v0.11.0。
 
 ## Snapshot — 版本记录
 

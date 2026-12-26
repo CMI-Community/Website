@@ -377,7 +377,7 @@ function FlipWall({ zh, posters, assetBase, paused, onSelect, size, frequency, f
   )
 }
 
-function DetailDrawer({ zh, poster, assetBase, onClose }) {
+function DetailDrawer({ zh, poster, assetBase, onClose, onHomepage }) {
   const drawerRef = useRef(null)
 
   useEffect(() => {
@@ -385,9 +385,20 @@ function DetailDrawer({ zh, poster, assetBase, onClose }) {
       if (event.key === 'Escape') onClose()
     }
     window.addEventListener('keydown', onKeyDown)
-    drawerRef.current?.focus()
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [onClose])
+    // Focusing the animated drawer during slide-in can scroll the entire
+    // document and put its close button under the sticky site navigation.
+    const trigger = document.activeElement
+    const overflow = document.body.style.overflow
+    if (onHomepage) document.body.style.overflow = 'hidden'
+    drawerRef.current?.focus({ preventScroll: true })
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      if (onHomepage) {
+        document.body.style.overflow = overflow
+        if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true })
+      }
+    }
+  }, [onClose, onHomepage])
 
   if (!poster) return null
   const issueLabel = poster.series.issue ? (zh ? `第 ${poster.series.issue} 期` : `#${poster.series.issue}`) : (zh ? '社区活动' : 'Community event')
@@ -840,6 +851,7 @@ export function CmiPosterWall({
           poster={selected}
           assetBase={assetBase}
           onClose={closeDetail}
+          onHomepage={windowed}
         />
       )}
 
