@@ -34,7 +34,7 @@ const names: Record<string, string> = {
   cooperation: "Partnerships", contact: "Contact", group: "Joining WeChat", printing: "3D printing",
   partnership: "Partnership enquiries", privacy: "Privacy", lanna: "Lanna Museum", recap: "Museum recap",
   tools: "Tools directory", workshop: "3D workshop", dojo: "AI Dojo", ukiyo: "Ukiyo-e",
-  versions: "Version history", gifts: "Workshop gifts", print: "Print details",
+  map: "Community map", versions: "Version history", gifts: "Workshop gifts", print: "Print details",
   "color-spectrum": "Colour spectrum", "color-differential": "Variable speeds", random: "Shuffle",
   "time-asc": "Oldest first", "home-controls": "Gallery controls", "sticky-blog": "Blog link",
   "program-example": "Program page",

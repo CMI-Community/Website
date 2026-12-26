@@ -21,7 +21,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const localized = pathname === "/" || pathname === "/contact" || pathname.startsWith("/programs/");
   const lang = new URLSearchParams(search).get("lang");
   const chinese = lang === "zh";
-  const reading = /^\/(blog|b|series|tools|versions)(\/|$)/.test(pathname);
+  const reading = /^\/(blog|b|series|tools|map|versions)(\/|$)/.test(pathname);
   const language = localized ? chinese ? "zh-CN" : "en" : pathname.startsWith("/en/") || ((reading || /^\/(cooperation|archive|events|privacy)\b/.test(pathname)) && lang === "en")
     ? "en"
     : pathname.startsWith("/th/")
