@@ -1311,6 +1311,11 @@
   inset: 0;
 }
 
+.cmi-poster-wall--homepage:has(.cmi-detail-layer) { z-index: 360; }
+.cmi-poster-wall--homepage .cmi-detail-layer { position: fixed; }
+.cmi-poster-wall--homepage .cmi-detail { overscroll-behavior: contain; }
+.cmi-poster-wall--homepage .cmi-detail__header button { min-width: 44px; min-height: 44px; }
+
 .cmi-detail-backdrop {
   position: absolute;
   inset: 0;
@@ -1846,6 +1851,7 @@
 
 
 @media (pointer: coarse) {
+  .cmi-poster-wall--homepage .cmi-detail-backdrop { backdrop-filter: none; }
   .cmi-poster-wall--homepage .cmi-poster-wall__grain { display: none; }
   .cmi-poster-wall--homepage .cmi-flow-wall { mask-image: none; }
   .cmi-poster-wall--homepage .cmi-poster-tile { perspective: none; }

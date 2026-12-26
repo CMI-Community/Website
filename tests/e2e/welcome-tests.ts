@@ -278,6 +278,8 @@ export function defineWelcomeTests(waytoagiUrl: string) {
         await expect(links).toHaveCount(2, { timeout: 1000 });
       }).toPass({ timeout: 15_000 });
     };
+    // The menu itself opens natively. Escape is handled by the navigation script.
+    await expect(page.locator(".cm-language a").first()).toHaveAttribute("href", /^https?:/);
     await openServices("Services");
     await expect(links.first()).toHaveAttribute("href", "/contact?topic=printing");
     await expect(links.last()).toHaveAttribute("href", prints);
