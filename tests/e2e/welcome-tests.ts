@@ -240,11 +240,9 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     }
   });
 
-  test("English landing page, bilingual services and AI Dojo routes", async ({ page, request }) => {
+  test("English landing page exposes all programs, partnerships and contact links", async ({ page, request }) => {
     test.setTimeout(60_000);
     expect((await request.get("/", { maxRedirects: 0 })).status()).toBe(200);
-    const requests: string[] = [];
-    page.on("request", (r) => requests.push(r.url()));
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.getByRole("heading", { name: "CMI Community", exact: true })).toBeVisible();
@@ -272,6 +270,17 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     await expect(page.locator('a[href^="/cooperation"]')).toHaveCount(1);
     await expect(page.locator('.cm-footer a[href^="/cooperation"]')).toHaveText("Event partnerships");
     await expect(hero.locator(".cm-whatsapp")).toHaveAttribute("href", /^https:\/\/wa.me\/66641565702/);
+  });
+
+  // Keep the full keyboard, dialog, language and route journey together.
+  // Static first-screen assertions have their own page and test deadline.
+  test("English landing page supports bilingual services and AI Dojo routes", async ({ page }) => {
+    test.setTimeout(60_000);
+    const requests: string[] = [];
+    page.on("request", (r) => requests.push(r.url()));
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const hero = page.locator(".cm-hero");
+    const dojo = "https://program.cmi.community/ai-dojo";
     const trigger = page.locator(".cm-header").getByRole("button", { name: "Services", exact: true });
     const links = page.locator(".cm-services:visible a");
     // A language switch loads a new document. Its navigation is visible before hydration.
