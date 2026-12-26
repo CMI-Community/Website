@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useLocation } from "react-router";
 import { ArrowUpRight, MagnifyingGlass, NavigationArrow } from "@phosphor-icons/react/ssr";
 import type { Route } from "./+types/map";
@@ -62,7 +62,10 @@ function PlaceRow({ place, en }: { place: Place; en: boolean }) {
   </li>;
 }
 
+// Keep the list and native Maps links usable while React is starting.
+const subscribe = () => () => {};
 export default function CommunityMap() {
+  const interactive = useSyncExternalStore(subscribe, () => true, () => false);
   const { search } = useLocation();
   const en = new URLSearchParams(search).get("lang") === "en";
   const lang = en ? 1 : 0;
@@ -90,15 +93,16 @@ export default function CommunityMap() {
           <span>{en ? "Tap “Save list” in the app to keep all the places." : "在 App 里点「保存列表」，把整份清单带走"}</span>
         </div>
       </header>
-      <div className="places-tools">
+      <div className="places-tools" aria-busy={!interactive}>
         <label>
           <MagnifyingGlass size={20} aria-hidden />
-          <input type="search" aria-label={en ? "Search places" : "搜索地点"} placeholder={en ? "Search places" : "搜索地点或备注"}
+          <input type="search" aria-label={en ? "Search places" : "搜索地点"} disabled={!interactive}
+            placeholder={interactive ? (en ? "Search places" : "搜索地点或备注") : (en ? "Loading search…" : "正在加载搜索…")}
             value={query} onChange={event => setQuery(event.target.value)} />
         </label>
         <div role="group" aria-label={en ? "Category" : "地点分类"}>
           {Object.entries(groups).map(([key, label]) =>
-            <button key={key} type="button" aria-pressed={group === key} onClick={() => setGroup(key)}>{label[lang]}</button>)}
+            <button key={key} type="button" disabled={!interactive} aria-pressed={group === key} onClick={() => setGroup(key)}>{label[lang]}</button>)}
         </div>
       </div>
       <div className="places-summary">
