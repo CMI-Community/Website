@@ -1,6 +1,6 @@
 # ADR 0020　首页分区加载照片和海报
 
-- 状态：Proposed
+- 状态：Accepted
 - 日期：2026-12-25
 - 关联　[首页 #63](https://github.com/CMI-Community/Website/issues/63) · [社区内容](./0012-community-series-and-photo-management.md) · [滚动与排序](./0013-event-museum-time-order-and-motion.md)
 
