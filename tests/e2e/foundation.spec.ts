@@ -353,8 +353,18 @@ test("poster details stay on screen and close without moving the homepage", asyn
   await expect(tiles.first()).toBeAttached();
   // Start part way into the gallery, where focusing the sliding sheet used
   // to scroll the document and leave the close action behind the header.
-  await wall.evaluate(el => window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - 110, behavior: "instant" }));
-  const y = await page.evaluate(() => window.scrollY);
+  await wall.evaluate(async el => {
+    await document.fonts.ready;
+    window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - 110, behavior: "instant" });
+    // The initial fragment navigation can still be settling as the tiles mount.
+    // Wait for three stationary frames before measuring the effect of the tap.
+    let last = window.scrollY;
+    for (let stable = 0; stable < 3;) {
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+      stable = window.scrollY === last ? stable + 1 : 0;
+      last = window.scrollY;
+    }
+  });
   const target = await tiles.evaluateAll(nodes => nodes.findIndex(node => {
     const r = node.getBoundingClientRect();
     return r.top > 150 && r.bottom < innerHeight - 20 && r.left >= 0 && r.right <= innerWidth;
@@ -362,7 +372,8 @@ test("poster details stay on screen and close without moving the homepage", asyn
   expect(target).toBeGreaterThanOrEqual(0);
   const tile = tiles.nth(target);
   const bounds = (await tile.boundingBox())!;
-  if (await page.evaluate(() => navigator.maxTouchPoints > 0)) {
+  const { y, touch } = await page.evaluate(() => ({ y: window.scrollY, touch: navigator.maxTouchPoints > 0 }));
+  if (touch) {
     await page.touchscreen.tap(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
   } else await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
   const drawer = wall.getByRole("dialog");
