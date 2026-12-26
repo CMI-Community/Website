@@ -23,6 +23,8 @@ export function defineWelcomeTests(waytoagiUrl: string) {
         await expect(page.locator(".places-save a")).toHaveAttribute("href", "https://maps.app.goo.gl/Fd9xLMAEsUwrQQ9q8?g_st=i");
         await expect(page.locator(".places-save a")).toHaveAttribute("rel", /noopener/);
         await expect(page.locator(".places-save")).toContainText(zh ? "保存列表" : "Save list");
+        await expect(page.locator(".places-tools input")).toBeDisabled();
+        await expect(page.locator(".places-tools button:enabled")).toHaveCount(0);
         await expect(page.locator(".place-photo img")).toHaveCount(133);
         await expect(page.locator(".place-route")).toHaveCount(133);
         await expect(page.locator(".place-route").first()).toHaveAttribute("href", /destination_place_id=ChIJ/);
@@ -35,7 +37,9 @@ export function defineWelcomeTests(waytoagiUrl: string) {
 
   test("the map filters by name, community note and category", async ({ page }) => {
     await page.goto("/map", { waitUntil: "domcontentloaded" });
+    await expect(page.getByRole("searchbox")).toBeEnabled();
     await page.getByRole("button", { name: "逛街" }).click();
+    await expect(page.getByRole("button", { name: "逛街" })).toHaveAttribute("aria-pressed", "true");
     await page.getByRole("searchbox").fill("艺术村");
     await expect(page.locator(".place-name")).toHaveCount(1);
     await expect(page.locator(".place-name")).toContainText("Baan Kang Wat");

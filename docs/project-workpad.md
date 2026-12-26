@@ -1,6 +1,6 @@
 # CMI 官网 Project Workpad
 
-Last updated: 2026-12-26 17:21 Asia/Bangkok
+Last updated: 2026-12-26 17:22 Asia/Bangkok
 
 这是本项目唯一动态工作台。它只保存可操作的当前状态和链接，不复制 Issue、PR、日志或聊天全文。
 
@@ -39,6 +39,8 @@ Last updated: 2026-12-26 17:21 Asia/Bangkok
 - [导航组件](../app/modules/welcome/Navigation.tsx) 是主导航的统一来源。修改后按[独立站说明](../tools/community-tools/README.md)导出并同步更新工具目录和栏目站，保留本地子导航。
 
 ## Snapshot — 市集访客入口
+
+- [地图 #63](../app/routes/map.tsx) · 慢网下，地点列表和路线先可用，搜索框与分类等脚本就绪再启用，避免漏掉首次输入。
 
 - VERIFIED [v0.11.0 正式站与截图](./releases/v0.11.0.md) · [社区地图](https://cmi.community/map) · [#99](https://github.com/CMI-Community/Website/pull/99)。已核对中英文入口、图片、逐项导航地址与 Google 地图原清单。
 
