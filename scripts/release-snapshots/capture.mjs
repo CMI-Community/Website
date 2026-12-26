@@ -1,3 +1,4 @@
+import { homeScrollCapture, settleHome } from "./home.mjs";
 import { chromium } from "playwright";
 import { createHash } from "node:crypto";
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -105,7 +106,9 @@ async function shoot(p, row, viewport, fullPage, { fallback = false, section } =
     })) throw new Error("section outside viewport");
   };
   await checkPosition();
-  const data = await p.screenshot({ ...options, type: "png" });
+  const scrollCapture = fullPage && ["home", "english"].includes(row.caseId);
+  const data = scrollCapture ? await homeScrollCapture(p, options) : await p.screenshot({ ...options, type: "png" });
+  if (scrollCapture) row.fullPageMethod = "viewport-scroll";
   await checkPosition();
   const width = data.readUInt32BE(16);
   const height = data.readUInt32BE(20);
@@ -119,7 +122,8 @@ async function shoot(p, row, viewport, fullPage, { fallback = false, section } =
 
 async function show(p, view) {
   if (view.action === "scroll") {
-    await p.locator(view.selector).first().evaluate(el => el.scrollIntoView({ block: "start", behavior: "instant" }));
+    const anchor = view.selector.split(" ")[0];
+    await p.locator(anchor).first().evaluate(el => el.scrollIntoView({ block: "start", behavior: "instant" }));
   } else if (view.action === "wechat") {
     await p.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     await p.locator(".cm-intro .cm-wechat").click({ timeout: 5000 });
@@ -131,21 +135,14 @@ async function show(p, view) {
     await p.waitForFunction(() => document.querySelector(".cm-language a")?.getAttribute("href")?.startsWith("https://"));
   }
   await settle(p);
+  if (["programs", "events", "photos", "posters"].includes(view.id)) await settleHome(p);
 }
 
 async function warmLongPage(p) {
   const height = await p.evaluate(() => document.documentElement.scrollHeight);
   if (height <= p.viewportSize().height + 1) return false;
   if (height > 50000) throw new Error("page-too-long");
-  // Visit both virtual museums explicitly, even when mobile scroll increments
-  // would otherwise skip a row. These images are not ordinary lazy content.
-  for (const museum of ["#photo-museum", "#event-museum"]) {
-    const section = p.locator(museum);
-    if (await section.count()) {
-      await section.first().evaluate(el => el.scrollIntoView({ behavior: "instant", block: "center" }));
-      await settle(p);
-    }
-  }
+  if (await p.locator("#home").count()) return true;
   for (let y = 0; y < height; y += Math.floor(p.viewportSize().height * 1.25)) {
     await p.evaluate(top => window.scrollTo({ top, behavior: "instant" }), y);
     await p.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -153,8 +150,7 @@ async function warmLongPage(p) {
   await settle(p);
   await p.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await settle(p);
-  // Galleries render thousands of virtual slots, but ordinary lazy images on the
-  // same page must have finished decoding before taking a full-length screenshot.
+  // Ordinary lazy images need to finish decoding before a full-length screenshot.
   await p.waitForFunction(() => Array.from(document.images).every(el =>
     el.closest("dialog,.photo-museum,.cmi-poster-wall,[hidden]") ||
     !el.offsetWidth || !el.getAttribute("src") || el.complete && el.naturalWidth ||

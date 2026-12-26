@@ -33,13 +33,14 @@
 .home-hero .activity-timeline__jumps button,
 .home-hero .activity-timeline__controls button { min-height: 42px; }
 
-@media (max-width: 840px) {
-  .home-hero { padding: 18px 4px 24px; }
-  .home-hero .activity-timeline__header { gap: 14px; padding-bottom: 10px; }
+@media (max-width: 840px), (max-width: 960px) and (max-height: 520px) {
+  .home-hero { padding: 14px 4px 12px; }
+  .home-hero .activity-timeline__header { gap: 10px 6px; padding-bottom: 10px; }
 }
 
 .home-photo-section,.home-event-section { min-height: 100svh; }
 .home-museum-unavailable {
+  overflow-anchor: none;
   display: grid;
   place-content: center;
   gap: 10px;
@@ -55,6 +56,13 @@
 .home-museum-unavailable span { margin: 0; }
 .home-museum-unavailable p { color: #ffab74; font: 700 9px "DM Mono", monospace; letter-spacing: .14em; }
 .home-museum-unavailable h2 { font: 500 clamp(30px, 6vw, 62px) "Noto Serif SC", serif; }
-.home-museum-unavailable span { color: #aaa396; font-size: 11px; }
-.home-museum-unavailable button { justify-self: center; margin-top: 8px; padding: 9px 13px; border: 1px solid #aaa396; color: #efefe9; background: transparent; font-size: 9px; cursor: pointer; }
+.home-museum-unavailable span { color: #aaa396; font-size: 14px; }
+.home-museum-unavailable button { justify-self: center; min-height: 44px; margin-top: 8px; padding: 9px 13px; border: 1px solid #aaa396; color: #efefe9; background: transparent; font-size: 14px; cursor: pointer; }
 .home-museum-unavailable button:hover { color: #141511; background: #efefe9; }
+
+#home [data-viewport-media]:not([data-loaded]) { opacity: 0; }
+#home [data-viewport-media][data-loaded="error"] { background: #292822; }
+@media (scripting: none) {
+  #home [data-viewport-media] { display: none; }
+  #home noscript { display: contents; }
+}

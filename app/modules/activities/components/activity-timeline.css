@@ -106,7 +106,8 @@
   scroll-snap-type: x proximity;
   scrollbar-color: var(--home-signal) transparent;
   scrollbar-width: thin;
-  touch-action: pan-x;
+  /* A vertical swipe starting on a poster belongs to the document. */
+  touch-action: manipulation;
 }
 
 .activity-timeline__track:focus-visible {
@@ -230,7 +231,7 @@
   transform: rotateX(var(--activity-tilt-x)) rotateY(var(--activity-tilt-y));
   transform-style: preserve-3d;
   transition: transform 160ms ease-out, box-shadow 220ms ease-out, filter 220ms ease-out;
-  will-change: transform;
+
 }
 
 .activity-timeline__poster img {
@@ -510,18 +511,22 @@
   background: #ffab74;
 }
 
-@media (max-width: 840px) {
+.activity-timeline__copy .activity-timeline__summary { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.65; font-size: 12px; margin: 8px 0; }
+.activity-timeline__copy .activity-timeline__location { font-size: 12px; margin: 7px 0; }
+
+@media (max-width: 840px), (max-width: 960px) and (max-height: 520px) {
   .activity-timeline {
     margin: 5px 12px 10px;
   }
 
   .activity-timeline__header {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 7px;
     padding-block: 7px;
   }
 
   .activity-timeline__intro {
+    grid-column: 1 / -1;
     display: grid;
     gap: 3px;
   }
@@ -539,23 +544,31 @@
     min-height: 44px;
   }
 
-  .activity-timeline__controls {
-    display: none;
+  .activity-timeline__controls { display: flex; }
+  .activity-timeline__jumps button { padding-inline: 2px; letter-spacing: 0; }
+  .activity-timeline__jumps b { margin-left: 4px; }
+  .activity-timeline__group-header {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
   .activity-timeline__track {
-    gap: 16px;
+    gap: 10px;
     margin-inline: -4px;
-    padding: 12px 4px 15px;
+    padding: 12px 4px 8px;
+    scroll-snap-type: none;
   }
 
   .activity-timeline__group-list {
-    gap: 16px;
+    gap: 12px;
   }
 
   .activity-timeline__activity {
-    flex-basis: clamp(178px, 56vw, 218px);
-    width: clamp(178px, 56vw, 218px);
+    flex-basis: clamp(140px, calc(50vw - 42px), 192px);
+    width: clamp(140px, calc(50vw - 42px), 192px);
   }
 
   .activity-timeline__empty {
@@ -563,12 +576,29 @@
   }
 
   .activity-timeline__now {
-    flex-basis: 50px;
+    flex-basis: 30px;
   }
 
-  .activity-timeline__copy h4 {
-    font-size: 13px;
+  .activity-timeline__poster img {
+    aspect-ratio: auto;
+    height: clamp(150px, 28svh, 246px);
   }
+  .activity-timeline__poster-button { perspective: none; }
+  .activity-timeline__poster { box-shadow: none; }
+  .activity-timeline__sequence, .activity-timeline__zoom { transform: none; font-size: 9px; }
+  .activity-timeline__copy h4 {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    font-size: 14px;
+    text-wrap: wrap;
+  }
+  .activity-timeline__copy > a { min-height: 42px; font-size: 12px; }
+  .activity-timeline__copy p { font-size: 11px; }
+  .activity-timeline__copy p span, .activity-timeline__status { font-size: 10px; }
+  .activity-timeline__copy .activity-timeline__location,
+  .activity-timeline__copy .activity-timeline__summary { display: none; }
 
   .activity-timeline-dialog {
     padding: 10px max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
@@ -616,6 +646,3 @@
     display: none;
   }
 }
-
-.activity-timeline__copy .activity-timeline__summary { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.65; font-size: 12px; margin: 8px 0; }
-.activity-timeline__copy .activity-timeline__location { font-size: 12px; margin: 7px 0; }

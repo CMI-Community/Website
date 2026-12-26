@@ -9,6 +9,8 @@ const currentScene = { mode: 5, strength: 1 } as const;
 // same 900 × 600 artwork coordinates as the logo.
 export function GlassLogo({ scene, zh = false }: { scene?: Partial<Scene>; zh?: boolean }) {
   const layer = useRef<HTMLCanvasElement>(null);
+  const still = useRef<HTMLImageElement>(null);
+  const [useWebp, setUseWebp] = useState(false);
   const controller = useRef<ReturnType<typeof mount> | null>(null);
   const [ready, setReady] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -45,7 +47,12 @@ export function GlassLogo({ scene, zh = false }: { scene?: Partial<Scene>; zh?: 
         setReady(false);
       } else start();
     }
-    start();
+    // Give the high-resolution fallback a paint before compiling WebGL.
+    const image = still.current;
+    if (image) void image.decode().catch(() => {}).then(() => {
+      if (!dead) requestAnimationFrame(() => requestAnimationFrame(start));
+    });
+    else start();
     reduced.addEventListener("change", preference);
     return () => {
       dead = true;
@@ -66,15 +73,16 @@ export function GlassLogo({ scene, zh = false }: { scene?: Partial<Scene>; zh?: 
   return (
     <>
       <div className="cm-glass" aria-hidden="true">
-        <canvas ref={layer} width={900} height={600} />
-        <img
-          src="/welcome/glass/still-v1.webp"
-          width="900"
-          height="600"
-          alt=""
-          fetchPriority="high"
-          decoding="async"
-        />
+        <canvas ref={layer} width={3} height={2} />
+        <picture>
+          {!useWebp && <>
+            <source type="image/avif" media="(max-width: 740px)"
+              srcSet="/welcome/glass/still-v2-1200.avif" />
+            <source type="image/avif" srcSet="/welcome/glass/still-v2-1800.avif" />
+          </>}
+          <img ref={still} src="/welcome/glass/still-v2.webp" width="1800" height="1200"
+            alt="" fetchPriority="high" decoding="async" onError={() => setUseWebp(true)} />
+        </picture>
       </div>
       {animated && ready && (
         <div className="cm-ripple-controls" role="group" aria-label={zh ? "玻璃光纹" : "Glass ripples"}>

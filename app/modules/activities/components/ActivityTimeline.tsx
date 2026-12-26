@@ -1,3 +1,4 @@
+import { ViewportImage } from "../../media/ViewportMedia";
 import { linkWindow, outsideSite } from "../../welcome/interaction";
 import {
   useEffect,
@@ -143,7 +144,7 @@ export function ActivityTimeline({ upcoming, ongoing, completed, zh = true }: Ac
     });
   };
 
-  const renderCard = (entry: TimelineEntry, index: number, eager: boolean) => {
+  const renderCard = (entry: TimelineEntry, index: number) => {
     const { activity, status } = entry;
     return (
       <article
@@ -172,16 +173,14 @@ export function ActivityTimeline({ upcoming, ongoing, completed, zh = true }: Ac
             {String(index + 1).padStart(2, "0")}
           </span>
           <span className="activity-timeline__poster">
-            <img
+            <ViewportImage
               src={getActivityPosterSrc(activity)}
               alt={activity.poster.alt}
               width={activity.poster.width}
               height={activity.poster.height}
-              loading={eager ? "eager" : "lazy"}
-              fetchPriority={eager ? "high" : "auto"}
-              decoding="async"
               draggable="false"
             />
+            <noscript><img src={getActivityPosterSrc(activity)} alt={activity.poster.alt} loading="lazy" /></noscript>
             <i aria-hidden="true" />
           </span>
           <span className="activity-timeline__zoom" aria-hidden="true">{zh ? "点击放大 ＋" : "Enlarge ＋"}</span>
@@ -251,7 +250,7 @@ export function ActivityTimeline({ upcoming, ongoing, completed, zh = true }: Ac
           </header>
           <div className="activity-timeline__group-list">
             {activeEntries.length ? (
-              activeEntries.map((entry, index) => renderCard(entry, index, index === 0))
+              activeEntries.map((entry, index) => renderCard(entry, index))
             ) : (
               <p className="activity-timeline__empty">{zh ? "暂无即将举行的活动" : "No upcoming events yet"}</p>
             )}
@@ -276,7 +275,7 @@ export function ActivityTimeline({ upcoming, ongoing, completed, zh = true }: Ac
           <div className="activity-timeline__group-list">
             {completedEntries.length ? (
               completedEntries.map((entry, index) => (
-                renderCard(entry, index, activeEntries.length === 0 && index === 0)
+                renderCard(entry, index)
               ))
             ) : (
               <p className="activity-timeline__empty">{zh ? "近期还没有已完成活动" : "No recent events"}</p>

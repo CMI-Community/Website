@@ -37,3 +37,5 @@ ADR 保存跨任务仍然有效、影响长期边界或难以回滚的决定。�
 - [ADR 0018](./0018-release-snapshots.md) 正式版本的加密视觉档案（Proposed）。
 
 - [ADR 0019](./0019-public-version-history.md) 官网版本记录与公开预览（Accepted）。
+
+- [ADR 0020](./0020-home-museum-loading.md) 首页分区加载照片与海报（Proposed）。

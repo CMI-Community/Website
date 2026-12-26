@@ -179,6 +179,7 @@ test("admin creates, previews, publishes, edits and unpublishes a real local eve
     await expect(
       publicPage.getByRole("heading", { name: title, exact: true }),
     ).toBeVisible();
+    await publicPage.locator("#event-museum").evaluate(el => el.scrollIntoView({ block: "start", behavior: "instant" }));
     await expect(
       publicPage.locator(`[data-poster-key="activity-${id}.webp"]`).first(),
     ).toBeAttached();

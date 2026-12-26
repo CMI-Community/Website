@@ -4,16 +4,20 @@ import {
   useMemo,
   useRef,
   useState,
-  type CSSProperties,
+  useLayoutEffect,
   type TouchEvent,
 } from "react";
 import { createPortal } from "react-dom";
 import type { PhotoRecord } from "../photo-catalog";
 import "./photo-museum.css";
+import { ViewportImage } from "../../media/ViewportMedia";
+import { RollingTrack } from "../../media/RollingTrack";
 
 interface PhotoMuseumProps {
   zh?: boolean;
   photos: PhotoRecord[];
+  visible?: boolean;
+  near?: boolean;
   assetBase: string;
 }
 
@@ -55,11 +59,9 @@ function PhotoCard({
           <small>{photo.id}</small>
         </span>
       ) : (
-        <img
+        <ViewportImage
           src={assetUrl(assetBase, photo.thumbnailPath)}
           alt={photo.alt}
-          loading="lazy"
-          decoding="async"
           draggable="false"
           onError={() => setFailed(true)}
         />
@@ -86,41 +88,45 @@ function PhotoLane({
   zh: boolean;
   onOpen: (photo: PhotoRecord, trigger: HTMLButtonElement) => void;
 }) {
-  const laneStyle = {
-    "--photo-lane-duration": `${Math.max(140, photos.length * 3.2)}s`,
-  } as CSSProperties;
-
+  const lane = useRef<HTMLDivElement>(null);
+  const [bounds, setBounds] = useState({ width: 0, height: 0 });
+  useLayoutEffect(() => {
+    const element = lane.current!;
+    const resize = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      setBounds({ width, height });
+    });
+    resize.observe(element);
+    return () => resize.disconnect();
+  }, []);
   return (
     <div
       className={`photo-museum__lane photo-museum__lane--${direction}`}
       data-lane={laneIndex + 1}
-      style={laneStyle}
+      ref={lane}
     >
-      <div className="photo-museum__track">
-        {[false, true].map((duplicate) => (
-          <div
-            className="photo-museum__set"
-            key={duplicate ? "duplicate" : "primary"}
-            aria-hidden={duplicate || undefined}
-          >
-            {photos.map((photo) => (
-              <PhotoCard
-                zh={zh}
-                photo={photo}
-                assetBase={assetBase}
-                onOpen={onOpen}
-                duplicate={duplicate}
-                key={`${duplicate ? "copy" : "source"}-${photo.id}`}
-              />
-            ))}
-          </div>
-        ))}
-      </div>
+      {bounds.width > 0 && <RollingTrack
+        className="photo-museum__track"
+        setClass="photo-museum__set"
+        count={photos.length}
+        extent={bounds.width + 42}
+        reverse={direction === "right"}
+        seconds={3.2}
+        distance={i => Math.max(46, bounds.height * photos[i].width / photos[i].height) + (bounds.width <= 720 ? 2 : 3)}
+        renderItem={(index, duplicate) => <PhotoCard
+          key={photos[index].id}
+          zh={zh}
+          photo={photos[index]}
+          assetBase={assetBase}
+          onOpen={onOpen}
+          duplicate={duplicate}
+        />}
+      />}
     </div>
   );
 }
 
-export function PhotoMuseum({ photos, assetBase, zh = true }: PhotoMuseumProps) {
+export function PhotoMuseum({ photos, assetBase, zh = true, visible = true, near = true }: PhotoMuseumProps) {
   const orderedPhotos = useMemo(
     () => [...photos].sort((a, b) => a.displayOrder - b.displayOrder),
     [photos],
@@ -236,7 +242,7 @@ export function PhotoMuseum({ photos, assetBase, zh = true }: PhotoMuseumProps) 
 
   const selectedPhoto = selectedIndex === null ? null : orderedPhotos[selectedIndex];
   return (
-    <div className="photo-museum" data-paused={paused ? "true" : "false"}>
+    <div className="photo-museum" data-paused={paused || isOpen || !visible ? "true" : "false"}>
       <header className="photo-museum__header">
         <div>
           <p>PHOTO MUSEUM · COMMUNITY MEMORY</p>
@@ -253,7 +259,7 @@ export function PhotoMuseum({ photos, assetBase, zh = true }: PhotoMuseumProps) 
       </header>
 
       <div className="photo-museum__viewport" aria-label={zh ? "CMI Community 动态照片墙" : "CMI Community photo wall"}>
-        {lanes.map((lanePhotos, laneIndex) => (
+        {near && lanes.map((lanePhotos, laneIndex) => (
           <PhotoLane
             zh={zh}
             photos={lanePhotos}

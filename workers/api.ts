@@ -1,3 +1,4 @@
+import { loadMuseumPhotoCatalog } from "../app/modules/community-content/content-repository.server";
 import { z } from "zod";
 import { loadPublicPosterCatalog } from "../app/modules/activities/event-public";
 import { editorContent, publicContent, type ContentRow } from "../app/modules/publishing/public-content";
@@ -415,6 +416,10 @@ export async function handleV1Api(
   try {
     if (url.pathname === "/api/v1/health" && request.method === "GET") {
       return json({ ok: true, service: "cmi-community-platform", environment: env.APP_ENV });
+    }
+    if (url.pathname === "/api/v1/photos") {
+      if (request.method !== "GET") return methodNotAllowed(["GET"]);
+      return json({ photos: await loadMuseumPhotoCatalog(env) });
     }
     if (url.pathname === "/api/v1/posters" && request.method === "GET") {
       return await handlePosterCatalog(env);
