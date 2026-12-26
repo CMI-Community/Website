@@ -161,22 +161,71 @@ function d1(command: string): string {
 
 defineWelcomeTests(WAYTOAGI_ACTIVITY_URL);
 
-test("community archive retains independent museum fallbacks", async ({ page }) => {
-  await page.goto("/?lang=zh", { waitUntil: "domcontentloaded" });
-  if (await page.locator(".photo-museum").count()) {
-    const primaryLanes = page.locator(
-      '.photo-museum__lane .photo-museum__set:not([aria-hidden="true"])',
-    );
-    await expect(primaryLanes).toHaveCount(7);
-    await expect(primaryLanes.locator(".photo-museum__card")).toHaveCount(528);
-  } else {
-    await expect(page.getByRole("heading", { name: "照片档案正在连接" })).toBeAttached();
+test("home defers each archive, retries in place and releases distant media", async ({ page, request }) => {
+  const requests: string[] = [];
+  page.on("request", req => {
+    if (/\/api\/v1\/(photos|posters)$/.test(req.url())) requests.push(new URL(req.url()).pathname);
+  });
+  const photos = Array.from({ length: 532 }, (_, i) => ({
+    id: "photo-" + i, alt: "Test photo " + i, width: 320, height: 240, displayOrder: i + 1,
+    fullPath: "/sample/full/" + i, thumbnailPath: "/sample/thumb/" + i,
+  }));
+  const sample = patternPng(32, 24, [[125, 180, 36], [41, 129, 196]]);
+  let fail = true;
+  await page.route("**/api/v1/photos", route => fail ? route.fulfill({ status: 503 }) : route.fulfill({ json: { photos } }));
+  await page.route("**/sample/**", route => route.fulfill({ contentType: "image/png", body: sample }));
+  const response = await page.goto("/?lang=zh", { waitUntil: "domcontentloaded" });
+  const html = await response!.text();
+  expect(html).not.toContain("photo-museum__card");
+  expect(html).not.toContain("cmi-poster-tile");
+  await expect(page.locator(".cm-language a").first()).toHaveAttribute("href", /^https?:/);
+  expect(requests).toEqual([]);
+  const section = page.locator("#photo-museum");
+  await section.evaluate(el => el.scrollIntoView({ block: "start", behavior: "instant" }));
+  await expect(section.getByRole("heading", { name: "照片馆暂时无法连接" })).toBeVisible();
+  const before = await page.evaluate(() => window.scrollY);
+  fail = false;
+  await section.getByRole("button", { name: "重新连接" }).click();
+  await expect(section.locator(".photo-museum__lane")).toHaveCount(7);
+  await expect(section.locator(".photo-museum__header-meta")).toContainText("532 FRAGMENTS");
+  await expect(section.locator('img[data-loaded="true"]').first()).toBeVisible();
+  expect(await section.locator(".photo-museum__card").count()).toBeLessThan(160);
+  expect(await page.evaluate(() => window.scrollY)).toBeCloseTo(before, 0);
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await expect(section.locator(".photo-museum__card")).toHaveCount(0);
+  await expect(page.locator("#event-museum .cmi-wall-stage canvas")).toHaveCount(0);
+  expect(requests.filter(p => p.endsWith("photos"))).toHaveLength(2);
+  expect((await request.post("/api/v1/photos")).status()).toBe(405);
+  const result = await request.get("/api/v1/photos");
+  expect(result.ok()).toBeTruthy();
+  expect(result.headers()["cache-control"]).toBe("no-store");
+  for (const item of (await result.json()).photos) {
+    expect(Object.keys(item).sort()).toEqual(["alt", "displayOrder", "fullPath", "height", "id", "thumbnailPath", "width"]);
   }
-  if (await page.locator("#event-museum .cmi-poster-wall").count()) {
-    await expect(page.locator("#event-museum .cmi-poster-wall")).toBeAttached();
-  } else {
-    await expect(page.getByRole("heading", { name: "海报档案正在连接" })).toBeAttached();
+});
+
+test("vertical swipes on event art scroll the page without opening or moving a card", async ({ page }, info) => {
+  test.skip(info.project.name !== "mobile-390", "touch input");
+  await page.goto("/?lang=zh&__activityNow=2026-09-19T08%3A00%3A00.000Z");
+  const tile = page.locator(".activity-timeline__poster-button").first();
+  await tile.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  await expect(tile.locator("img")).toHaveAttribute("data-loaded", "true");
+  const bounds = (await tile.boundingBox())!;
+  const x = bounds.x + bounds.width / 2, y = bounds.y + bounds.height / 2;
+  const client = await page.context().newCDPSession(page);
+  const initial = await page.evaluate(() => scrollY);
+  const track = page.locator(".activity-timeline__track");
+  const left = await track.evaluate(el => el.scrollLeft);
+  expect((await page.locator("#events").boundingBox())!.height).toBeLessThan(665);
+  await expect(page.locator(".activity-timeline__summary").first()).toBeHidden();
+  await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+  for (let i = 1; i <= 9; i++) {
+    await client.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x - 3 * i, y: y - 22 * i }] });
   }
+  await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(initial + 90);
+  expect(await track.evaluate(el => el.scrollLeft)).toBeCloseTo(left, 0);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
 test("activity timeline keeps future and completed events around NOW", async ({ page }, testInfo) => {
@@ -219,11 +268,9 @@ test("activity timeline keeps future and completed events around NOW", async ({ 
       `/events/${activity.posterKey.slice(9,-5)}`,
     );
   }
-  if (await page.locator("#event-museum .cmi-poster-wall").count()) {
-    for (const activity of expected.museumReady) {
-      await expect(page.locator(`[data-poster-key="${activity.posterKey}"]`).first()).toBeAttached();
-    }
-  }
+  const catalog = await (await page.request.get("/api/v1/posters")).json();
+  const keys = new Set(catalog.posters.map((poster: { id: string }) => poster.id));
+  for (const activity of expected.museumReady) expect(keys.has(activity.posterKey)).toBe(true);
 
   const selected = displayed[0]!;
   const selectedStatus = expected.ongoing.includes(selected)
@@ -237,6 +284,7 @@ test("activity timeline keeps future and completed events around NOW", async ({ 
   const posterButton = selectedCard.getByRole("button", {
     name: `放大海报（${selectedStatus}）：${selected.title}`,
   });
+  await posterButton.scrollIntoViewIfNeeded();
   const poster = posterButton.locator("img");
   await expect(poster).toBeVisible();
   await expect.poll(() => poster.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
@@ -301,6 +349,7 @@ test("page fits the active viewport", async ({ page }) => {
 test("poster wall keeps time ordering independent of synchronous and differential motion", async ({ page }) => {
   await page.goto("/?lang=zh&__activityNow=2026-09-19T08%3A00%3A00.000Z", { waitUntil: "domcontentloaded" });
   const wall = page.locator("#event-museum .cmi-poster-wall");
+  await page.locator("#event-museum").evaluate(el => el.scrollIntoView({ block: "start", behavior: "instant" }));
   await wall.scrollIntoViewIfNeeded();
   await expect(wall).toHaveAttribute("data-scroll-style", "sync");
   await expect(wall.locator(".cmi-flow-wall")).toHaveClass(/cmi-flow-wall--up/);

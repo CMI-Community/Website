@@ -40,8 +40,16 @@ void main(){
   gl_Position=vec4(corner*2.-1.,.99,1.);
 }`;
 
+// A stable sub-level offset avoids contour lines in 8-bit output. It must
+// never be applied to the packed normal/part atlas or vary with animation time.
+const dither = `
+float dither() {
+  return (fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715)))) - .5) / 255.;
+}`;
+
 export const table = `#version 300 es
 precision highp float;
+${dither}
 uniform sampler2D irradiance;
 uniform vec2 pointer;
 uniform float strength;
@@ -67,10 +75,13 @@ void main(){
   // page remains visible both in the shadow and between the light rays.
   vec4 layer=mix(vec4(vec3(.176,.104,.087)*shade,shade),vec4(sun,1.),a);
   frag=layer*fade*strength;
+  frag.a=clamp(frag.a+dither()*smoothstep(0.,.014,frag.a),0.,1.);
+  frag.rgb=min(frag.rgb,vec3(frag.a));
 }`;
 
 export const glass = `#version 300 es
 precision highp float;
+${dither}
 uniform sampler2D shell;
 uniform sampler2D plate;
 uniform sampler2D irradiance;
@@ -290,6 +301,7 @@ void main(){
     float ceiling=1.-max(max(finalColor.r,finalColor.g),finalColor.b);
     through=min(.79*(1.-rim),min(ceiling*10.,min(finalColor.r,min(finalColor.g,finalColor.b))));
   }
+  finalColor+=dither();
   frag=vec4(clamp(finalColor-through*ground,vec3(0.),vec3(1.-through)),1.-through);
 }`;
 

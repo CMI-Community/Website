@@ -1,10 +1,14 @@
 # CMI 官网 Project Workpad
 
-Last updated: 2026-12-26 17:00 Asia/Bangkok
+Last updated: 2026-12-26 17:12 Asia/Bangkok
 
 这是本项目唯一动态工作台。它只保存可操作的当前状态和链接，不复制 Issue、PR、日志或聊天全文。
 
-## Now — 版本记录
+## Now — 手机首页性能
+
+- [首页 #63](https://github.com/CMI-Community/Website/issues/63) · [ADR 0020](./adr/0020-home-museum-loading.md)。OBSERVED 正式版手机活动区限制了纵向手势，两座馆在首屏外就启动。VERIFIED 440 像素触屏模拟可纵向滑过活动区，公开照片和海报目录已通过本地回放。候选待预发布与正式复核，回滚点为 [v0.10.1](./releases/v0.10.1.md)。
+
+## Snapshot — 版本记录
 
 - VERIFIED [v0.10.0 正式发布](./releases/v0.10.0.md) · [官网时间线](https://cmi.community/versions#release-d8835277622)。部署 `8835277622` 自动完成 275 个画面、470 张原图。新增的 243 张公开预览经回读校验，32 个系列、5 篇文章和 34 个活动详情均有桌面与手机截图。
 - [任务 #50](https://github.com/CMI-Community/Website/issues/50) · [ADR 0019](./adr/0019-public-version-history.md) · [操作说明](./operations/release-snapshots.md)。首页页脚新增[版本记录](../app/routes/versions.tsx)。按版本、页面、设备和改动检索。VERIFIED v0.9.6 归档含 32 个系列、5 篇文章、34 个活动详情。导入的 24 版中 11 版有实拍，v0.8.0 标记为重建，其余保留更新文字。

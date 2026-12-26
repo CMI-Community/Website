@@ -1,0 +1,6 @@
+@keyframes museum-row { to { transform: translateY(var(--roll-step)); } }
+@keyframes museum-column { to { transform: translateX(var(--roll-step)); } }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-rolling-axis] { animation: none !important; will-change: auto; }
+}

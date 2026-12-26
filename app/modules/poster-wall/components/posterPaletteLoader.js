@@ -13,10 +13,11 @@ function readPalette(url) {
       clearTimeout(timer)
       image.onload = null
       image.onerror = null
+      image.removeAttribute('src')
       if (!value) paletteCache.delete(url)
       resolve(value)
     }
-    const timer = setTimeout(() => { finish(null); image.src = '' }, 20000)
+    const timer = setTimeout(() => finish(null), 20000)
     image.onload = () => {
       try {
         const canvas = document.createElement('canvas')
@@ -58,6 +59,7 @@ export async function loadPosterPalettes(posters, assetBase, onProgress, isCance
       onProgress({ completed, failed, total: posters.length })
     }
   }
-  await Promise.all(Array.from({ length: Math.min(6, posters.length) }, worker))
+  const limit = matchMedia('(pointer: coarse), (max-width: 840px)').matches ? 2 : 6
+  await Promise.all(Array.from({ length: Math.min(limit, posters.length) }, worker))
   return palettes
 }

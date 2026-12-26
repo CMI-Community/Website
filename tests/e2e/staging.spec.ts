@@ -99,9 +99,9 @@ test("deployed timeline matches current public activities around NOW", async ({ 
       activity.publicUrl,
     );
   }
-  for (const activity of expected.museumReady) {
-    await expect(page.locator(`[data-poster-key="activity-${activity.id}.webp"]`).first()).toBeAttached();
-  }
+  const catalog = await (await request.get("/api/v1/posters")).json();
+  const posterKeys = new Set(catalog.posters.map((poster: { id: string }) => poster.id));
+  for (const activity of expected.museumReady) expect(posterKeys.has(`activity-${activity.id}.webp`)).toBe(true);
 
   if (!displayed.length) return;
   const selected = displayed[0]!;
@@ -116,6 +116,7 @@ test("deployed timeline matches current public activities around NOW", async ({ 
   const posterButton = selectedCard.getByRole("button", {
     name: `放大海报（${selectedStatus}）：${selected.title}`,
   });
+  await posterButton.scrollIntoViewIfNeeded();
   const poster = posterButton.locator("img");
   await expect.poll(() => poster.evaluate((image: HTMLImageElement) => image.naturalWidth))
     .toBe(selected.poster.width);
@@ -153,7 +154,7 @@ test("Photo Museum preserves every image and supports navigation and full-screen
   const goToMuseum = async (id: "photo-museum" | "event-museum") => {
     const menu = page.locator('.cm-header [data-panel="more"]');
     if (await menu.isVisible()) await menu.click();
-    await page.locator(`.cm-header a[href="#${id}"]:visible`).click();
+    await page.locator(`.cm-header a[href$="#${id}"]:visible`).click();
   };
   await goToMuseum("photo-museum");
   await expect(page.locator("#photo-museum")).toBeInViewport();
@@ -165,7 +166,12 @@ test("Photo Museum preserves every image and supports navigation and full-screen
     '.photo-museum__lane .photo-museum__set:not([aria-hidden="true"])',
   );
   await expect(primaryLanes).toHaveCount(7);
-  await expect(primaryLanes.locator(".photo-museum__card")).toHaveCount(528);
+  const { photos } = await (await page.request.get("/api/v1/photos")).json() as { photos: { id: string }[] };
+  expect(photos.length).toBeGreaterThan(0);
+  expect(new Set(photos.map(item => item.id)).size).toEqual(photos.length);
+  await expect(page.locator(".photo-museum__header-meta")).toContainText(photos.length + " FRAGMENTS");
+  await expect(primaryLanes.locator(".photo-museum__card").first()).toBeVisible();
+  expect(await primaryLanes.locator(".photo-museum__card").count()).toBeLessThan(160);
   const primaryPhotos = primaryLanes.locator(".photo-museum__card");
   const visiblePhotoId = await primaryPhotos.evaluateAll((cards) => {
     const card = cards.find((candidate) => {
@@ -174,8 +180,8 @@ test("Photo Museum preserves every image and supports navigation and full-screen
     });
     return card?.getAttribute("data-photo-id") ?? null;
   });
-  expect(visiblePhotoId).toMatch(/^cmi-photo-\d{3}$/);
-  const visiblePhoto = primaryPhotos.filter({ has: page.locator(`img[src*="${visiblePhotoId}"]`) }).first();
+  expect(visiblePhotoId).toBeTruthy();
+  const visiblePhoto = page.locator(`.photo-museum__card[data-photo-id="${visiblePhotoId}"]`).first();
   const visibleImage = visiblePhoto.locator("img");
   await expect(visibleImage).toBeVisible();
   await expect.poll(() => visibleImage.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
@@ -188,13 +194,14 @@ test("Photo Museum preserves every image and supports navigation and full-screen
   expect(thumbnailResponse.headers()["cache-control"]).toContain("no-store");
 
   await visiblePhoto.click();
-  const visiblePhotoNumber = Number(visiblePhotoId!.slice(-3));
-  const dialog = page.getByRole("dialog", { name: new RegExp(`照片 ${visiblePhotoNumber} / 528`) });
+  const visiblePhotoNumber = photos.findIndex(item => item.id === visiblePhotoId) + 1;
+  expect(visiblePhotoNumber).toBeGreaterThan(0);
+  const dialog = page.getByRole("dialog", { name: new RegExp(`照片 ${visiblePhotoNumber} / ${photos.length}`) });
   await expect(dialog).toBeVisible();
   await expect.poll(() => dialog.locator("figure img").evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
   await page.keyboard.press("ArrowRight");
-  const nextPhotoNumber = visiblePhotoNumber === 528 ? 1 : visiblePhotoNumber + 1;
-  await expect(page.getByRole("dialog", { name: new RegExp(`照片 ${nextPhotoNumber} / 528`) })).toBeVisible();
+  const nextPhotoNumber = visiblePhotoNumber === photos.length ? 1 : visiblePhotoNumber + 1;
+  await expect(page.getByRole("dialog", { name: new RegExp(`照片 ${nextPhotoNumber} / ${photos.length}`) })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.locator(".photo-lightbox")).toHaveCount(0);
 
@@ -202,6 +209,7 @@ test("Photo Museum preserves every image and supports navigation and full-screen
   await expect(page).toHaveURL(/#event-museum$/);
   const eventMuseum = page.locator("#event-museum .cmi-poster-wall--homepage");
   await eventMuseum.scrollIntoViewIfNeeded();
+  await expect(eventMuseum.locator('canvas[data-loaded="true"]').first()).toBeVisible({ timeout: 15000 });
   await expect(eventMuseum).toBeInViewport();
   await expect(page.locator("#event-museum .cmi-community-dock")).toHaveCount(0);
   await expect(page.locator("#event-museum .cmi-wall-controls")).toBeAttached();

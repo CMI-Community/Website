@@ -78,7 +78,8 @@ body:has(.cm-shell){background:#faf9f5}
 .cm-glass canvas,.cm-glass img{display:block;width:100%;height:auto;aspect-ratio:3/2}
 .cm-glass canvas{position:absolute;inset:0;visibility:hidden}
 .cm-glass canvas[data-ready]{visibility:visible}
-.cm-glass canvas[data-ready]+img{visibility:hidden}
+.cm-glass picture{display:block}
+.cm-glass canvas[data-ready]+picture{visibility:hidden}
 .cm-detail-actions,.cm-related{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .cm-actions{display:grid;grid-template-columns:1fr 1.29fr;gap:5px 12px;width:min(100%,405px);min-width:0}
 .cm-actions:lang(zh){grid-template-columns:1fr 1fr}

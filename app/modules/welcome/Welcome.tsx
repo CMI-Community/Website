@@ -1,3 +1,4 @@
+import { ViewportImage } from "../media/ViewportMedia";
 import type { PropsWithChildren } from "react";
 import { ArrowDown, ArrowRight, ArrowUpRight, Asterisk, MapPin } from "@phosphor-icons/react/ssr";
 import { getProjectIssuePath, PROJECT_SERIES } from "../projects/project-catalog";
@@ -31,8 +32,10 @@ function Footer({ lang }: Props) {
 }
 
 function Art({ slug, card = false }: { slug: Program; card?: boolean }) {
+  const src = "/welcome/" + programs[slug].art + ".webp";
   return <div className="cm-art" data-art={programs[slug].art} aria-hidden="true">
-    <img src={"/welcome/" + programs[slug].art + ".webp"} alt="" loading={card ? "lazy" : "eager"} decoding="async" />
+    {card ? <ViewportImage src={src} alt="" /> : <img src={src} alt="" decoding="async" />}
+    {card && <noscript><img src={src} alt="" loading="lazy" /></noscript>}
   </div>;
 }
 

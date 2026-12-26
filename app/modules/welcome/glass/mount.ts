@@ -33,13 +33,14 @@ export function mount(canvas: HTMLCanvasElement, options: Options = {}) {
     previous = 0,
     elapsed = 0,
     nextDrift = 0;
-  const driftStep = 1000 / 30;
+  let driftStep = 1000 / 30;
+  let releaseTimer = 0;
   let maxWidth = options.studio ? 2160 : 1800,
     slow = 0;
   const running = () => alive && !lost && visible && !document.hidden;
   const motion = () => !paused && (options.studio || !reduced.matches);
   function size() {
-    const dpr = Math.min(2.5, Math.max(1.6, devicePixelRatio));
+    const dpr = Math.min(3, Math.max(1.6, devicePixelRatio));
     const w = 3 * Math.ceil(Math.min(maxWidth, Math.max(3, canvas.clientWidth * dpr)) / 3);
     if (canvas.width !== w || canvas.height !== (w * 2) / 3) {
       canvas.width = w;
@@ -72,8 +73,10 @@ export function mount(canvas: HTMLCanvasElement, options: Options = {}) {
       previous = now;
       if (delta > (drifting && !interactive ? 53 : 30)) slow += 1;
       else slow = Math.max(0, slow - 1);
-      if (slow >= 7 && maxWidth > 750 && !options.studio) {
-        maxWidth = Math.max(750, Math.round(maxWidth * 0.76));
+      if (slow >= 7 && !options.studio) {
+        // Reduce motion rate before spending the sharpness of the glass.
+        if (driftStep < 50) driftStep = 50;
+        else if (maxWidth > 1200) maxWidth = Math.max(1200, Math.round(maxWidth * 0.85));
         slow = 0;
         size();
       }
@@ -146,6 +149,10 @@ export function mount(canvas: HTMLCanvasElement, options: Options = {}) {
             ).arrayBuffer()
           : bytes;
       if (!alive || lost) return;
+      if (!running()) {
+        started = false;
+        return;
+      }
       size();
       gpu = renderer(canvas, mesh, img);
       wake();
@@ -154,6 +161,7 @@ export function mount(canvas: HTMLCanvasElement, options: Options = {}) {
     }
   }
   function sync() {
+    clearTimeout(releaseTimer);
     if (running()) {
       void load();
       wake();
@@ -162,6 +170,17 @@ export function mount(canvas: HTMLCanvasElement, options: Options = {}) {
       cancelAnimationFrame(frame);
       frame = previous = nextDrift = 0;
       targetX = targetY = x = y = 0;
+      // A paused RAF still owns a multisampled drawing buffer and textures.
+      // Keep the still visible and rebuild only if the visitor returns.
+      if (gpu && !options.studio) releaseTimer = window.setTimeout(() => {
+        if (running() || !gpu) return;
+        canvas.removeAttribute("data-ready");
+        gpu.dispose();
+        gpu = undefined;
+        canvas.width = 3;
+        canvas.height = 2;
+        started = ready = false;
+      }, 500);
     }
   }
   const observer = new IntersectionObserver((entries) => {
@@ -170,7 +189,7 @@ export function mount(canvas: HTMLCanvasElement, options: Options = {}) {
   });
   observer.observe(canvas);
   const resize = new ResizeObserver(() => {
-    if (gpu) {
+    if (gpu && running()) {
       size();
       wake();
     }
@@ -229,6 +248,7 @@ export function mount(canvas: HTMLCanvasElement, options: Options = {}) {
   );
   function destroy() {
     alive = false;
+    clearTimeout(releaseTimer);
     window.clearTimeout(touchRelease);
     abort.abort();
     observer.disconnect();

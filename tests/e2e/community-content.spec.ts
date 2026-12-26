@@ -154,9 +154,9 @@ test("administrator publishes a series and related photos, browses the gallery a
       const museum = visitor.locator(".photo-museum");
       await expect(museum).toHaveAttribute("data-paused", "true");
       await expect(museum).toBeInViewport({ ratio: 0.8 });
-      // The reverse-flow lane starts on the duplicate set. Click the real
-      // visible tile, just as a pointer user does, rather than an offscreen copy.
+      // Wait for the measured lane and use the tile under the pointer.
       const copies = visitor.locator(`.photo-museum__card[data-photo-id="${photo!.id}"]`);
+      await expect(copies.first()).toBeAttached();
       const visibleCopy = await copies.evaluateAll(elements => elements.findIndex(element => {
         const bounds = element.getBoundingClientRect();
         const x = bounds.x + bounds.width / 2, y = bounds.y + bounds.height / 2;

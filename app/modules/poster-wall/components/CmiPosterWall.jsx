@@ -1,3 +1,5 @@
+import { PosterPreview } from "../../media/ViewportMedia"
+import { RollingTrack } from "../../media/RollingTrack"
 import { linkWindow } from "../../welcome/interaction";
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BackgroundRadio } from './BackgroundRadio.jsx'
@@ -72,7 +74,7 @@ function splitIntoLanes(items, count) {
   return lanes
 }
 
-function PosterTile({ zh, poster, assetBase, onSelect, index, eager = false, duplicate = false }) {
+function PosterTile({ zh, poster, assetBase, onSelect, index, eager = false, duplicate = false, windowed = false }) {
   return (
     <button
       className="cmi-poster-tile"
@@ -85,13 +87,13 @@ function PosterTile({ zh, poster, assetBase, onSelect, index, eager = false, dup
       style={{ '--tile-index': index }}
     >
       <span className="cmi-poster-tile__image-wrap">
-        <img
+        {windowed ? <PosterPreview src={getPosterUrl(poster, assetBase)} /> : <img
           src={getPosterUrl(poster, assetBase)}
           alt={poster.title}
           loading={eager ? 'eager' : 'lazy'}
           decoding="async"
           draggable="false"
-        />
+        />}
       </span>
       <span className="cmi-poster-tile__meta" aria-hidden="true">
         <span>{poster.publishedDate.slice(0, 4)}</span>
@@ -101,7 +103,7 @@ function PosterTile({ zh, poster, assetBase, onSelect, index, eager = false, dup
   )
 }
 
-function SynchronousFlow({ zh, posters, assetBase, direction, speed, paused, onSelect, size }) {
+function SynchronousFlow({ zh, posters, assetBase, direction, speed, paused, onSelect, size, windowed }) {
   const vertical = direction === 'up' || direction === 'down'
   const laneCount = vertical
     ? clamp(Math.ceil(size.width / 190), 3, 8)
@@ -113,7 +115,7 @@ function SynchronousFlow({ zh, posters, assetBase, direction, speed, paused, onS
   const minimumItems = vertical
     ? laneCount * (Math.ceil(Math.max(1, size.height - 153) / (tileHeight + 9)) + 1)
     : laneCount * (Math.ceil(size.width / (tileWidth + 9)) + 1)
-  const repeatCount = posters.length ? Math.max(1, Math.ceil(minimumItems / posters.length)) : 0
+  const repeatCount = !windowed && posters.length ? Math.max(1, Math.ceil(minimumItems / posters.length)) : 0
   const items = Array.from({ length: repeatCount }, () => posters).flat()
   const span = Math.ceil(items.length / laneCount) * ((vertical ? tileHeight : tileWidth) + 9)
 
@@ -129,7 +131,16 @@ function SynchronousFlow({ zh, posters, assetBase, direction, speed, paused, onS
         '--lane-delay': '0s',
       }}
     >
-      <div className="cmi-flow-track">
+      {windowed ? <RollingTrack
+        className="cmi-flow-track" setClass="cmi-flow-set"
+        count={posters.length} lanes={laneCount} vertical={vertical}
+        reverse={direction === 'right' || direction === 'down'}
+        distance={() => (vertical ? tileHeight : tileWidth) + 9}
+        extent={vertical ? size.height : size.width}
+        seconds={((vertical ? tileHeight : tileWidth) + 9) / (32 * speed)}
+        renderItem={(index, duplicate) => <PosterTile windowed zh={zh} poster={posters[index]}
+          assetBase={assetBase} onSelect={onSelect} index={index} duplicate={duplicate} />}
+      /> : <div className="cmi-flow-track">
         {[0, 1].map(repeat => (
           <div className="cmi-flow-set" key={repeat} aria-hidden={repeat === 1 ? 'true' : undefined}>
             {items.map((poster, index) => (
@@ -146,17 +157,20 @@ function SynchronousFlow({ zh, posters, assetBase, direction, speed, paused, onS
             ))}
           </div>
         ))}
-      </div>
+      </div>}
     </div>
   )
 }
 
-function FlowWall({ zh, posters, assetBase, direction, speed, paused, onSelect, size }) {
+function FlowWall({ zh, posters, assetBase, direction, speed, paused, onSelect, size, windowed }) {
   const vertical = direction === 'up' || direction === 'down'
   const laneCount = vertical
     ? clamp(Math.ceil(size.width / 190), 3, 8)
     : clamp(Math.ceil(size.height / 215), 3, 5)
   const lanes = useMemo(() => splitIntoLanes(posters, laneCount), [posters, laneCount])
+  const length = vertical
+    ? (size.width - 20 - (laneCount - 1) * 9) / laneCount / 0.8
+    : Math.max(1, (size.height - (size.width <= 840 ? 197 : 153) - (laneCount - 1) * 9) / laneCount) * 0.8
 
   return (
     <div
@@ -166,7 +180,15 @@ function FlowWall({ zh, posters, assetBase, direction, speed, paused, onSelect, 
     >
       {lanes.map((lane, laneIndex) => (
         <div className="cmi-flow-lane" key={`${direction}-${laneIndex}`}>
-          <div
+          {windowed ? <RollingTrack
+            className="cmi-flow-track" setClass="cmi-flow-set"
+            count={lane.length} vertical={vertical}
+            reverse={direction === 'right' || direction === 'down'}
+            distance={() => length + 9} extent={vertical ? size.height : size.width}
+            seconds={(length + 9) / ((44 - laneIndex * 3) * speed)}
+            renderItem={(index, duplicate) => <PosterTile windowed zh={zh} poster={lane[index]}
+              assetBase={assetBase} onSelect={onSelect} index={index} duplicate={duplicate} />}
+          /> : <div
             className="cmi-flow-track"
             style={{
               '--duration': `${(72 + laneIndex * 13) / speed}s`,
@@ -189,14 +211,14 @@ function FlowWall({ zh, posters, assetBase, direction, speed, paused, onSelect, 
                 ))}
               </div>
             ))}
-          </div>
+          </div>}
         </div>
       ))}
     </div>
   )
 }
 
-function FlipWall({ zh, posters, assetBase, paused, onSelect, size, frequency, flipSpeed, probability, batchSize }) {
+function FlipWall({ zh, posters, assetBase, paused, onSelect, size, frequency, flipSpeed, probability, batchSize, windowed }) {
   const compact = size.width < 720
   const gap = compact ? 3 : 5
   const horizontalPadding = compact ? 8 : 14
@@ -340,10 +362,12 @@ function FlipWall({ zh, posters, assetBase, paused, onSelect, size, frequency, f
               style={{ '--flip-rotation': `${cell.turn * 180}deg` }}
             >
               <span className="cmi-flip-cell__face cmi-flip-cell__front">
-                <img src={getPosterUrl(front, assetBase)} alt="" loading={index < columns * 2 ? 'eager' : 'lazy'} />
+                {windowed ? (cell.flipping || visible === front) && <PosterPreview src={getPosterUrl(front, assetBase)} />
+                  : <img src={getPosterUrl(front, assetBase)} alt="" loading={index < columns * 2 ? 'eager' : 'lazy'} />}
               </span>
               <span className="cmi-flip-cell__face cmi-flip-cell__back">
-                <img src={getPosterUrl(back, assetBase)} alt="" loading="lazy" />
+                {windowed ? (cell.flipping || visible === back) && <PosterPreview src={getPosterUrl(back, assetBase)} />
+                  : <img src={getPosterUrl(back, assetBase)} alt="" loading="lazy" />}
               </span>
             </span>
           </button>
@@ -439,6 +463,9 @@ function DetailDrawer({ zh, poster, assetBase, onClose }) {
  * 可独立嵌入的 CMI 社区历史海报墙。
  *
  * @param {object} props
+ * @param {boolean} [props.visible=true] Animate only while visible.
+ * @param {boolean} [props.near=true] Mount tiles only near the viewport.
+ * @param {boolean} [props.windowed=false] Use bounded tracks for the embedded wall.
  * @param {boolean} [props.zh=true] Show Chinese controls.
  * @param {Array<object>} props.posters 海报数据；图片文件名是每条数据的主键。
  * @param {string} props.assetBase 优化后海报图片的公共路径。
@@ -467,6 +494,9 @@ function DetailDrawer({ zh, poster, assetBase, onClose }) {
  */
 export function CmiPosterWall({
   zh = true,
+  visible = true,
+  near = true,
+  windowed = false,
   posters,
   assetBase = '/posters/',
   logoUrl = '/brand/cmi-community-logo.png',
@@ -522,7 +552,7 @@ export function CmiPosterWall({
   )
 
   useEffect(() => {
-    if (sortOrder !== 'color') return undefined
+    if (sortOrder !== 'color' || !visible) return undefined
     let cancelled = false
     setPaletteProgress({ completed: 0, total: posters.length, failed: 0 })
     loadPosterPalettes(posters, assetBase, progress => {
@@ -531,7 +561,7 @@ export function CmiPosterWall({
       if (!cancelled) setPalettes(result)
     })
     return () => { cancelled = true }
-  }, [posters, assetBase, sortOrder, paletteAttempt])
+  }, [posters, assetBase, sortOrder, paletteAttempt, visible])
 
   const orderedPosters = useMemo(() => {
     const chronological = orderPosters(posters, sortOrder === 'date-asc' ? 'date-asc' : 'date-desc')
@@ -769,7 +799,7 @@ export function CmiPosterWall({
       )}
 
       <main className="cmi-wall-stage">
-        {mode === 'flow' ? (
+        {near && (mode === 'flow' ? (
           <FlowDisplay
             zh={zh}
             key={`${sortOrder}-${scrollStyle}-${direction}`}
@@ -777,7 +807,8 @@ export function CmiPosterWall({
             assetBase={assetBase}
             direction={direction}
             speed={speed}
-            paused={paused || Boolean(selected) || feedbackOpen}
+            windowed={windowed}
+            paused={!visible || paused || Boolean(selected) || feedbackOpen}
             onSelect={selectPoster}
             size={size}
           />
@@ -787,7 +818,8 @@ export function CmiPosterWall({
             key={`${sortOrder}-${sortOrder === 'random' ? randomSeed : 0}-${sortOrder === 'color' ? palettes.size : 0}`}
             posters={orderedPosters}
             assetBase={assetBase}
-            paused={paused || Boolean(selected) || feedbackOpen}
+            windowed={windowed}
+            paused={!visible || paused || Boolean(selected) || feedbackOpen}
             onSelect={selectPoster}
             size={size}
             frequency={flipFrequency}
@@ -795,7 +827,7 @@ export function CmiPosterWall({
             probability={flipProbability}
             batchSize={flipBatchSize}
           />
-        )}
+        ))}
       </main>
 
       {showCommunityLinks && (
