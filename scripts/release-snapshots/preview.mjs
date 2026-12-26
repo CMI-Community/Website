@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url";
 
 const allowed = new Set(("home english programs events menu services more footer photos posters blog site-tools series detail article event " +
   "dojo-archive market kitchen natural talk cooperation contact group printing partnership privacy archive lanna recap dojo workshop tools ukiyo " +
-  "versions gifts print program-example color-spectrum color-differential time-asc random sticky-blog home-controls").split(" "));
+  "versions map gifts print program-example color-spectrum color-differential time-asc random sticky-blog home-controls").split(" "));
 const digest = bytes => createHash("sha256").update(bytes).digest("hex");
 export function previewKey(key) {
   return allowed.has(key.replace(/-(?:en|th)$/, "")) || /^(?:series-[a-f0-9]{16}|event-[a-f0-9]{16}|article-[1-9]\d*|blog-page-[1-9]\d*)$/.test(key);

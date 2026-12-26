@@ -56,7 +56,7 @@ body:has(.cm-shell){background:#faf9f5}
 .cm-map-action svg{transition:transform .2s}
 @media(hover:hover){
   .cm-intro .cm-map:hover{transform:translateY(-2px);background-color:#ffd263;box-shadow:0 6px 15px #6139071a}
-  .cm-map:hover .cm-map-action svg{transform:translate(2px,-2px)}
+  .cm-map:hover .cm-map-action svg{transform:translateX(3px)}
 }
 @container(max-width:370px){
   .cm-intro .cm-map{padding:12px 14px 0;margin-bottom:14px;background-position:right 10px top 6px}

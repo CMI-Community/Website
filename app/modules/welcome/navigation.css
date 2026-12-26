@@ -13,8 +13,9 @@ html:has(.cm-header){--cm-header-height:77px;--cm-paper:#faf9f5;--cm-ink:#1c201e
 .cm-brand{font-weight:800;font-size:20px;line-height:1;letter-spacing:-.043em;white-space:nowrap;gap:9px}
 .cm-brand img{display:block;width:52px;height:52px;object-fit:contain;margin-left:-4px;transform:translateY(2px)}
 .cm-wide-links,.cm-nav-set{gap:clamp(17px,2vw,36px)}
-.cm-navigation .cm-trigger,.cm-wide-links a{min-height:44px;gap:6px;letter-spacing:-.02em}
-.cm-wide-links a:hover,.cm-wide-links a[aria-current],.cm-trigger:hover,.cm-menu a:hover,.cm-menu a[aria-current]{color:#995029}
+.cm-nav-map{display:flex;align-items:center}
+.cm-navigation .cm-trigger,.cm-nav-map,.cm-wide-links a{min-height:44px;gap:6px;letter-spacing:-.02em}
+.cm-nav-map:hover,.cm-nav-map[aria-current],.cm-wide-links a:hover,.cm-wide-links a[aria-current],.cm-trigger:hover,.cm-menu a:hover,.cm-menu a[aria-current]{color:#995029}
 .cm-language{gap:3px}
 .cm-language svg{margin-right:7px}
 .cm-language a{border-radius:22px;padding:5px 10px;font-size:13px;font-weight:750;white-space:nowrap;color:var(--muted)}
@@ -50,7 +51,7 @@ html:has(.cm-header){--cm-header-height:77px;--cm-paper:#faf9f5;--cm-ink:#1c201e
   .cm-brand{font-size:17px;gap:5px}
   .cm-brand img{width:46px;height:46px}
 }
-@media(max-width:930px){
+@media(max-width:980px){
   html:has(.cm-header){--cm-header-height:67px}
   .cm-mobile-more{display:block}
   .cm-mobile-more .cm-menu{right:0;left:auto}
@@ -76,14 +77,16 @@ html:has(.cm-header){--cm-header-height:77px;--cm-paper:#faf9f5;--cm-ink:#1c201e
   .cm-menu a{min-height:47px}
   .cm-menu-programs{left:0;right:auto}
 }
-@media(max-width:390px){
+@media(max-width:420px){
   .cm-navigation{font-size:12px;gap:8px}
   .cm-navigation .cm-brand img{width:41px;height:41px}
   .cm-nav-set{gap:9px}
   .cm-language a{padding:4px 6px}
 }
 @media(max-width:350px){
-  .cm-navigation{gap:6px}
+  .cm-navigation{gap:4px}
+  .cm-nav-set{gap:6px}
+  .cm-language a{padding-inline:4px}
   .cm-navigation .cm-trigger{gap:2px}
 }
 @media(prefers-reduced-motion:reduce){

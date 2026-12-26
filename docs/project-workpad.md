@@ -1,6 +1,6 @@
 # CMI 官网 Project Workpad
 
-Last updated: 2026-12-26 17:04 Asia/Bangkok
+Last updated: 2026-12-26 17:12 Asia/Bangkok
 
 这是本项目唯一动态工作台。它只保存可操作的当前状态和链接，不复制 Issue、PR、日志或聊天全文。
 
@@ -40,9 +40,8 @@ Last updated: 2026-12-26 17:04 Asia/Bangkok
 
 ## Snapshot — 市集访客入口
 
-- VERIFIED [v0.10.1 正式发布与双端截图](./releases/v0.10.1.md) · [#94](https://github.com/CMI-Community/Website/pull/94) · 已从中英文首页进入同一份清单。整份收藏请在 Google 地图 App 内操作。
-- [首页 #63](https://github.com/CMI-Community/Website/issues/63) · [清迈吃喝玩乐地图](../app/modules/welcome/Welcome.tsx)。中英文首页的社区介绍下方直接打开 Google 地图共享列表。移动端保留原生链接，保存操作由访客在 Google 地图中完成。
-- OBSERVED 2026-12-25 公开列表显示 133 个地点。首页使用「100 多个」，与数量和访问权限有关的文案需随清单变化复核。没有同步地点、保存用户信息或接入地图 API。
+- [首页 #63](https://github.com/CMI-Community/Website/issues/63) · [社区地图](../app/routes/map.tsx)。中英文首页的黄色入口与主导航进入站内 /map，Google 地图原清单在列表页顶部，收藏由访客在 Google 地图内完成。前版见 [v0.10.1](./releases/v0.10.1.md)。
+- OBSERVED [清单快照](../app/modules/places/places.json) 按 2026-12-25 原序收录 133 项，132 项有地点 ID，1 项用原始坐标。130 张缩略图引用 Google 的公开图片，另 3 项以自绘定位图和坐标展示。分类由本站整理。增补条目时更新快照并核对缩略图、导航与中英回归测试，不自动同步，不收集访客位置。
 
 - VERIFIED [正式发布 v0.9.3](./releases/v0.9.3.md) · [任务 #63](https://github.com/CMI-Community/Website/issues/63)。首页和站内栏目增加[联系我们](https://cmi.community/contact?lang=zh)与[微信加群](https://cmi.community/contact?lang=zh&topic=group)，保留八个原渠道。合作须知补充英文版和双语咨询入口。打印平台开放前从业务菜单进入询价页。
 - VERIFIED [正式发布 v0.9.2](./releases/v0.9.2.md) 的首屏有八个联系方式，含 LINE 群和 WhatsApp。微信只显示提前加载的公众号二维码。全部系列在栏目下拉中，首页合作须知在页脚。访客可以从近期活动往下滚动浏览两座展馆。
