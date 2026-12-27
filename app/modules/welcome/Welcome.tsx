@@ -5,6 +5,7 @@ import { getProjectIssuePath, PROJECT_SERIES } from "../projects/project-catalog
 import { COMMUNITY_LINKS } from "../../shared/community-socials";
 import { CommunityChannels, Contact, Join } from "./Contact";
 import { GlassLogo } from "./GlassLogo";
+import { NewYearCountdown } from "./NewYearCountdown";
 import { Gallery } from "./Gallery";
 import "./welcome.css";
 import { Brand, Navigation } from "./Navigation";
@@ -57,7 +58,7 @@ function ThailandMap({ lang }: Props) {
   </a>;
 }
 
-export function Welcome({ lang, children }: PropsWithChildren<Props>) {
+export function Welcome({ lang, initialNow, children }: PropsWithChildren<Props & { initialNow: number }>) {
   const zh = lang === "zh";
   return <div id="home" lang={zh ? "zh-CN" : "en"}>
     <Navigation lang={lang} />
@@ -70,6 +71,7 @@ export function Welcome({ lang, children }: PropsWithChildren<Props>) {
               <div className="cm-values">{(zh ? ["连接彼此", "一起创造", "让影响发生"] : ["Connect", "Make", "Impact"]).map(value =>
                 <span key={value}>{value}</span>)}
               </div>
+              <NewYearCountdown zh={zh} initialNow={initialNow} />
               <p>{identity[lang]}</p>
               <ThailandMap lang={lang} />
               <Contact lang={lang} />
