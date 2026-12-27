@@ -15,3 +15,5 @@ Experiment 保存“先验证再决定”的可撤销尝试。它不是开发日
 - [EXP-2026-002 首页互动玻璃标志](./EXP-2026-002-liquid-glass.md) · Concluded
 
 - [EXP-2026-003 透明玻璃下的流动光纹](./EXP-2026-003-glass-current.md) · Concluded
+
+- [EXP-2026-004 玻璃里的诗](./EXP-2026-004-glass-poem.md) · Concluded

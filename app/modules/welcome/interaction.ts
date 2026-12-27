@@ -98,6 +98,9 @@ export function connectInteractions(signal: AbortSignal, reactRouter = false) {
     }
     while (layers.length > depth) {
       const panel = layers.pop()!;
+      // Consume the layer entry without discarding unsaved glass edits.
+      // The next Back can still navigate away from this document.
+      if (panel.hasAttribute("data-cm-explicit-close")) continue;
       if (panel instanceof HTMLDialogElement) panel.close();
       else panel.querySelector<HTMLButtonElement>("[data-cm-dismiss]")?.click();
     }

@@ -90,6 +90,7 @@ uniform vec2 pointer;
 uniform float time;
 uniform float intensity;
 uniform bool backdrop;
+uniform bool hasInk;
 uniform int mode;
 uniform vec3 ground;
 in vec3 N;
@@ -225,6 +226,16 @@ void main(){
   // Neither the floor shader nor the projection receives its clock.
   if(mode==5) trans+=currentAt(target,time)*intensity;
   if(mode==4) trans=vec3(paper(target+chroma).r,paper(target).g,paper(target-chroma).b);
+  // A print just below the front surface. Limit travel near the steep
+  // bevel so a face cannot sample a neighbouring piece. The unchanged
+  // lighting, caustics, Fresnel reflections and glints all follow this step.
+  if(hasInk){
+    vec2 bendXY = clamp((hit-uv)*size,vec2(-15.),vec2(15.))*.42;
+    vec2 printXY = P.xy + bendXY + pointer*vec2(1.75,1.25);
+    vec2 st = printXY/vec2(900.,-600.)+.5;
+    vec4 ink = texture(plate,st);
+    trans = mix(trans, ink.rgb * (.76 + .24*trans), .93*ink.a);
+  }
   vec3 w=P;
   vec3 normal=n;
   vec3 light=normalize(vec3(-.56,.68,.57)+vec3(pointer*.37,0.)-.0009*w);

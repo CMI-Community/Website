@@ -1,10 +1,16 @@
 # CMI 官网 Project Workpad
 
-Last updated: 2026-12-27 05:45 Asia/Bangkok
+Last updated: 2026-12-27 17:09 Asia/Bangkok
 
 这是本项目唯一动态工作台。它只保存可操作的当前状态和链接，不复制 Issue、PR、日志或聊天全文。
 
-## Now — 手机首页性能
+## Now — 首页本地预览
+
+- [#63](https://github.com/CMI-Community/Website/issues/63) · [ADR 0021](./adr/0021-glass-community.md) · 新增移动端倾斜感光。云端无独立模型密钥时按图库匹配，保留手绘上传。VERIFIED 本地素材库含 160 种表情与角色、250 件装饰与道具、四种画风。已验证图库搭配、局部擦拭保留、白色提亮、小橡皮和触控笔压力模拟。UNKNOWN 实体 iPad 与 Apple Pencil 的手感，未部署。
+- [#63](https://github.com/CMI-Community/Website/issues/63) · [ADR 0021](./adr/0021-glass-community.md) · VERIFIED 本机 Worker 和隔离 D1、R2 已验证匿名与署名发布、作品墙、同出口去重投票、擦净与首页保留、手绘和图片共享、本机模型搭配。UNKNOWN 云端模型、线上边缘限流与内容治理，未迁移线上数据，未部署。
+- [#63](https://github.com/CMI-Community/Website/issues/63) · [EXP-2026-004 玻璃里的诗](./experiments/EXP-2026-004-glass-poem.md) · VERIFIED 本地已验证阅读、表情折射、染色、手绘、装扮和保存。未发布，正式站保留 v0.11.1。
+
+## Snapshot — 手机首页性能
 
 - VERIFIED [v0.11.1 正式发布](./releases/v0.11.1.md) · [版本记录](https://cmi.community/versions#release-d8860823949) · [首页 #63](https://github.com/CMI-Community/Website/issues/63) · [ADR 0020](./adr/0020-home-museum-loading.md)。活动海报支持纵向滑动。玻璃首帧、展馆分批加载、点开和关闭海报已在正式站复测。保留 v0.11.0 回滚点。
 - OBSERVED Chromium 和 WebKit 触屏模拟各往返四次，未观察到意外重载。UNKNOWN 实体 iPhone 在系统内存压力下的表现。若有复现，记录设备系统版本、浏览器版本和触发位置。

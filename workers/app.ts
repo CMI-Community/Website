@@ -9,6 +9,7 @@ import { publicPhotoAsset } from "./photo-media";
 import { publicPosterColorImage } from "./poster-media";
 import { handleV1Api } from "./api";
 import { createAuth } from "./auth";
+import { glassApi } from "./glass-api";
 import { handleFeedback } from "./feedback";
 import { withApiHeaders } from "./lib/http";
 import { acceptRelease } from "./release-upload";
@@ -127,6 +128,7 @@ export default {
     if (redirect) return redirect;
 
     const url = new URL(request.url);
+    if (url.pathname.startsWith("/api/glass/")) return withApiHeaders(await glassApi(request, env));
     if (url.pathname === "/api/release-visuals") return acceptRelease(request, env);
     const blogMedia = await handleBlogMedia(request, env);
     if (blogMedia) return blogMedia;

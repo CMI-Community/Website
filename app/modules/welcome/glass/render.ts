@@ -8,6 +8,8 @@ export type Scene = {
   ground: [number, number, number];
   shadow: number;
   medium?: Medium;
+  /** An immutable upload ticket per edit. Only used by the local poem studio. */
+  ink?: { canvas: HTMLCanvasElement };
 };
 export const base: Scene = {
   mode: 0,
@@ -163,6 +165,7 @@ export function renderer(canvas: HTMLCanvasElement, bytes: ArrayBuffer, light: H
   gl.uniform1i(object.u.plate, 2);
   let uploaded: Medium | undefined;
   let videoTime = -1;
+  let lastInk: Scene["ink"];
   const max = gl.getParameter(gl.MAX_TEXTURE_SIZE);
   return {
     draw(scene: Scene, x: number, y: number, t: number) {
@@ -181,7 +184,20 @@ export function renderer(canvas: HTMLCanvasElement, bytes: ArrayBuffer, light: H
       gl.useProgram(object.p);
       const u = object.u,
         m = scene.medium;
-      if (m && scene.mode === 4) {
+      // The poem and custom media are mutually exclusive. Reuse the media
+      // texture and leave it untouched while only the incident light moves.
+      gl.uniform1i(u.hasInk, scene.ink ? 1 : 0);
+      if (scene.ink) {
+        if (lastInk !== scene.ink) {
+          const canvas = scene.ink.canvas;
+          if (lastInk?.canvas === canvas) {
+            gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
+          } else {
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
+          }
+          uploaded = canvas;
+        }
+      } else if (m && scene.mode === 4) {
         const movie = m instanceof HTMLVideoElement;
         const w = movie ? m.videoWidth : m instanceof HTMLImageElement ? m.naturalWidth : m.width;
         const h = movie ? m.videoHeight : m instanceof HTMLImageElement ? m.naturalHeight : m.height;
@@ -201,6 +217,7 @@ export function renderer(canvas: HTMLCanvasElement, bytes: ArrayBuffer, light: H
         uploaded = undefined;
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
       }
+      lastInk = scene.ink;
       gl.uniform2f(u.pointer, x, y);
       gl.uniform1f(u.time, t);
       gl.uniform1i(u.mode, scene.mode);

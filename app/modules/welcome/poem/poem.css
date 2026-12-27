@@ -1,0 +1,368 @@
+html:has(.gp[open]) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+dialog.gp {
+  --paper: #f5f2ec;
+  --ink: #26392f;
+  --muted: #535f55;
+  --line: #303b322e;
+  --serif: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", serif;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: transparent;
+  color: var(--ink);
+  font:
+    500 15px/1.4 Manrope,
+    "PingFang SC",
+    "Microsoft YaHei",
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+html dialog.gp[open]::backdrop {
+  background: #f5f2ec;
+  backdrop-filter: none;
+  animation: gp-fade 810ms both;
+}
+.gp button {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  margin: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  border: 0;
+  font: inherit;
+  letter-spacing: 0.045em;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.gp button:disabled {
+  opacity: 0.36;
+  cursor: default;
+}
+.gp button:focus-visible {
+  outline: 2px solid #277455;
+  outline-offset: 3px;
+}
+.gp button svg {
+  flex: none;
+}
+.gp .gp-close {
+  position: absolute;
+  z-index: 6;
+  right: max(env(safe-area-inset-right), 3.35vw);
+  top: max(env(safe-area-inset-top), 4.25dvh);
+  width: 46px;
+  height: 46px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: #f8f6f055;
+  animation: gp-fade 0.56s 0.32s both;
+}
+.gp-layout {
+  margin: auto;
+  height: 100%;
+  width: min(100%, 2020px);
+  position: relative;
+}
+.gp-page {
+  position: absolute;
+  top: 6%;
+  bottom: 6%;
+  left: 8%;
+  width: 36.5%;
+  z-index: 1;
+  animation: gp-rise 1.25s 0.34s cubic-bezier(0.16, 0.74, 0.19, 1) both;
+}
+.gp-poem {
+  position: absolute;
+  inset: 0 0 50px;
+  overflow: auto;
+  outline: 0;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  mask-image: linear-gradient(transparent, #000 10%, #000 82%, transparent 99.5%);
+}
+.gp-poem::-webkit-scrollbar {
+  display: none;
+}
+.gp-lines {
+  padding: clamp(52px, 8dvh, 138px) 0 18dvh;
+}
+.gp-poem p {
+  margin: 0;
+  font: 400 clamp(18px, min(1.56vw, 2.65dvh), 30px)/1.97 var(--serif);
+  letter-spacing: 0.048em;
+  text-wrap: balance;
+  line-break: strict;
+}
+.gp-poem p:nth-child(-n + 2) {
+  font-size: clamp(26px, min(2.86vw, 4.95dvh), 56px);
+  line-height: 1.52;
+  letter-spacing: 0.03em;
+  margin-left: -0.018em;
+}
+.gp-poem p:nth-last-child(-n + 2) {
+  font-size: clamp(23px, 2.25vw, 44px);
+  line-height: 1.6;
+}
+.gp-poem .gp-stanza {
+  margin-top: 1.2em;
+}
+.gp-poem p:nth-child(3) {
+  margin-top: 1.85em;
+}
+.gp .gp-next {
+  position: absolute;
+  bottom: 0;
+  height: 44px;
+  gap: 18px;
+  color: var(--muted);
+}
+.gp-track {
+  width: clamp(88px, 10vw, 158px);
+  height: 2px;
+  background: #39423420;
+}
+.gp-track span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #465747;
+  transform-origin: 0;
+  transform: scaleX(0.045);
+}
+.gp-side {
+  position: absolute;
+  left: 43%;
+  width: 54%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  grid-template-columns: 100%;
+  grid-template-rows: 100%;
+}
+.gp-art {
+  position: relative;
+  width: min(134%, 113dvh);
+  aspect-ratio: 3/2;
+  flex: none;
+  transform-origin: 0 0;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y;
+}
+.gp-dock,
+.gp-dock .cm-pane {
+  position: absolute;
+  inset: 0;
+}
+.gp .gp-toggle {
+  position: absolute;
+  bottom: max(6dvh, min(15dvh, calc(48dvh - 22vw)));
+  color: var(--muted);
+  font-size: 14px;
+  height: 44px;
+  min-width: 108px;
+  padding: 0 19px;
+  border: 1px solid var(--line);
+  border-radius: 100px;
+  background: #faf9f344;
+  animation: gp-fade 0.85s 1.02s both;
+}
+@media (hover: hover) {
+  .gp .gp-close:hover,
+  .gp .gp-toggle:hover {
+    color: #12271f;
+    background: #fffcf5;
+    border-color: #717d695c;
+  }
+  .gp-next:hover svg {
+    transform: translateY(3px);
+  }
+}
+.gp[data-mode="play"] .gp-side {
+  position: static;
+  align-items: center;
+  width: 100%;
+  height: calc(100% - var(--tools));
+}
+.gp[data-mode="play"] .gp-art {
+  width: min(112%, calc((100dvh - var(--tools) - 10px) * 1.52));
+  touch-action: none;
+}
+.gp[data-mode="play"] .gp-toggle {
+  left: max(env(safe-area-inset-left), 3.35vw);
+  top: max(env(safe-area-inset-top), 4.25dvh);
+  bottom: auto;
+  z-index: 5;
+  min-width: 0;
+  animation: none;
+}
+.gp {
+  --tools: 185px;
+}
+@media (max-width: 760px), (max-aspect-ratio: 9/10) {
+  .gp {
+    --fold: min(70vw, 38dvh);
+  }
+  .gp .gp-close {
+    top: max(15px, env(safe-area-inset-top));
+    right: 4.5vw;
+    width: 41px;
+    height: 41px;
+  }
+  .gp[data-mode="read"] .gp-side {
+    left: 0;
+    right: 0;
+    top: 20px;
+    width: 100%;
+    height: var(--fold);
+  }
+  .gp[data-mode="read"] .gp-art {
+    width: min(114vw, calc(var(--fold) * 1.61));
+  }
+  .gp-page {
+    left: 9%;
+    width: 82%;
+    top: calc(var(--fold) + 52px);
+    bottom: max(14px, env(safe-area-inset-bottom));
+  }
+  .gp-poem {
+    bottom: 39px;
+  }
+  .gp-lines {
+    padding: 5.5dvh 0 12dvh;
+  }
+  .gp-poem p {
+    font-size: clamp(16px, 4.42vw, 24px);
+    line-height: 1.97;
+    letter-spacing: 0.023em;
+  }
+  .gp-poem p:nth-child(-n + 2) {
+    font-size: clamp(22px, 6.58vw, 38px);
+  }
+  .gp-poem p:nth-last-child(-n + 2) {
+    font-size: clamp(18px, 5.2vw, 32px);
+  }
+  .gp-poem p:nth-child(3) {
+    margin-top: 1.2em;
+  }
+  .gp .gp-next {
+    height: 40px;
+    gap: 13px;
+  }
+  .gp .gp-toggle {
+    font-size: 13px;
+    min-width: 0;
+    height: 40px;
+    padding: 0 15px;
+    gap: 6px;
+  }
+  .gp[data-mode="read"] .gp-toggle {
+    bottom: -32px;
+  }
+  .gp[data-mode="play"] .gp-toggle {
+    left: 4.5vw;
+    top: max(15px, env(safe-area-inset-top));
+  }
+  .gp[data-mode="play"] .gp-side {
+    padding-top: 48px;
+  }
+  .gp[data-mode="play"] .gp-art {
+    width: min(118%, calc((100dvh - var(--tools) - 44px) * 1.55));
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .gp {
+    --fold: 0px;
+    --tools: 126px;
+  }
+  .gp[data-mode="read"] .gp-side {
+    left: 44%;
+    width: 55%;
+    height: 94%;
+    top: 0;
+  }
+  .gp[data-mode="read"] .gp-art {
+    width: min(75vw, 101dvh);
+  }
+  .gp[data-mode="read"] .gp-toggle {
+    bottom: 0;
+  }
+  .gp-page {
+    inset: 4% auto 2% 5%;
+    width: 39%;
+  }
+  .gp-lines {
+    padding: 10dvh 0 16dvh;
+  }
+  .gp-poem p {
+    font-size: 16px;
+  }
+  .gp-poem p:nth-child(-n + 2) {
+    font-size: clamp(18px, 3.1vw, 24px);
+  }
+  .gp[data-mode="play"] .gp-side {
+    padding-top: 0;
+  }
+}
+html dialog.gp[open][data-leaving]::backdrop {
+  animation: gp-exit 0.55s both;
+}
+.gp[data-visited] .gp-page,
+.gp[data-visited] .gp-toggle {
+  animation: gp-fade 0.45s both;
+}
+.gp[data-leaving] :is(.gp-page, .gp-close, .gp-toggle, .gp-tools, .gp-edit) {
+  animation: gp-exit 0.34s both;
+  pointer-events: none;
+}
+@keyframes gp-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes gp-exit {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes gp-rise {
+  from {
+    opacity: 0;
+    transform: translateY(13dvh);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html dialog.gp[open]::backdrop,
+  .gp * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

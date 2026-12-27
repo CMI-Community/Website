@@ -17,6 +17,9 @@ interface CloudflareEnv {
   OPENAI_API_KEY?: string;
   EVENT_AUTOFILL_MODEL?: string;
   BLOG_OPENAI_API_KEY?: string;
+  /** Isolated budget. Never fall back to private admin / blog credentials. */
+  GLASS_OPENAI_API_KEY?: string;
+  GLASS_VOTE_SECRET?: string;
   BLOG_TRANSLATION_DAILY_LIMIT?: string;
   BLOG_WECHAT_IMPORT_ENABLED?: string;
 }
