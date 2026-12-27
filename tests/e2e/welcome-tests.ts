@@ -5,6 +5,36 @@ const workshop = "https://program.cmi.community/3D-AI-workshop?lang=en#gifts";
 const prints = "https://tool.cmi.community/ukiyo-e/?lang=en";
 
 export function defineWelcomeTests(waytoagiUrl: string) {
+  test.describe("New Year countdown", () => {
+    test.use({ timezoneId: "Asia/Shanghai" });
+
+    test("follows the visitor's midnight and clears the last minute on time", async ({ page }) => {
+      await page.clock.install({ time: new Date("2026-12-31T15:58:00Z") });
+      await page.clock.pauseAt(new Date("2026-12-31T15:58:30Z"));
+      await page.goto("/?lang=zh", { waitUntil: "domcontentloaded" });
+      const line = page.locator(".cm-values + .cm-countdown");
+      await expect(line).toContainText("2023 至 2026");
+      await expect(line.getByRole("timer")).toHaveText("距 2027 还有 0 天 0 小时 2 分钟");
+      await page.clock.fastForward(30_000);
+      await expect(line.getByRole("timer")).toHaveText("距 2027 还有 0 天 0 小时 1 分钟");
+      await page.clock.fastForward(60_000);
+      await expect(line).toHaveCount(0);
+    });
+
+    test("uses Chiang Mai time when the device time zone is unavailable", async ({ page }) => {
+      await page.addInitScript(() => {
+        const options = Intl.DateTimeFormat.prototype.resolvedOptions;
+        Intl.DateTimeFormat.prototype.resolvedOptions = function () {
+          return { ...options.call(this), timeZone: "" };
+        };
+      });
+      await page.clock.setFixedTime(new Date("2026-12-30T15:58:00Z"));
+      await page.goto("/?lang=en", { waitUntil: "domcontentloaded" });
+      await expect(page.locator(".cm-countdown")).toContainText("2023–2026");
+      await expect(page.locator(".cm-countdown [role=timer]")).toHaveText("1 day 1 hr 2 min until 2027");
+    });
+  });
+
   test("glass camera requires a choice and stops before editing, hiding or leaving", async ({ page }) => {
     test.setTimeout(60_000);
     await page.emulateMedia({ reducedMotion: "no-preference" });

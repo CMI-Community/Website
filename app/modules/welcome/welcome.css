@@ -37,7 +37,20 @@ body:has(.cm-shell){background:#faf9f5}
 .cm-values span:nth-child(2)::before{background:#98bf3e}
 .cm-values span:nth-child(3)::before{background:#f3ba28}
 .cm-shell:lang(zh) .cm-values{font-size:clamp(16px,1.4vw,22px);letter-spacing:-.03em;gap:1em}
+.cm-countdown{
+  display:flex;align-items:baseline;flex-wrap:wrap;gap:3px .8em;margin-top:10px;
+  color:#465149;font-size:clamp(12px,4cqw,16px);font-weight:550;line-height:1.4;
+  font-variant-numeric:tabular-nums;letter-spacing:-.01em
+}
+.cm-countdown span:first-child{font-weight:720;border-right:1px solid #20322b45;padding-right:.8em;line-height:1}
+.cm-countdown b{font-size:1.16em;font-weight:780;color:#193c30}
 .cm-intro>p{color:#42433d;font-weight:500;font-size:clamp(16px,1.23vw,20px);line-height:1.56;letter-spacing:-.017em;max-width:24em;margin:12px 0 20px}
+/* Make room for the timer without pushing the glass controls below the fold. */
+@media(min-width:1081px){
+  .cm-hero-inner:has(.cm-countdown){padding-block:clamp(22px,2.4vw,64px)}
+  .cm-intro:has(.cm-countdown) .cm-values{margin-top:18px}
+  .cm-countdown+p{margin-top:7px}
+}
 .cm-intro .cm-map{
   display:block;width:min(100%,405px);margin-bottom:18px;padding:15px 18px 0;border-radius:18px;
   color:#183229;text-align:left;background:#ffda79 url(/welcome/chiang-mai-map.svg) no-repeat right 12px top 7px / min(24%,94px) auto;
@@ -384,6 +397,11 @@ body:has(.cm-shell){background:#faf9f5}
 }
 @media(max-width:740px),(min-width:741px) and (max-width:1080px) and (max-aspect-ratio:9/10){
   .cm-ripple-controls{position:relative;order:-1;bottom:auto;width:100%;margin-bottom:12px}
+  .cm-countdown{justify-content:center;margin-top:6px}
+  .cm-intro:has(.cm-countdown) .cm-values{margin-top:6px}
+  .cm-hero-inner:has(.cm-countdown) .cm-glass{margin-top:max(-3.4svh,-7vw)}
+  .cm-hero-inner:has(.cm-countdown) .cm-ripple-controls{margin-bottom:8px}
+  .cm-countdown+p{margin-block:4px 11px}
 }
 @media(max-height:520px) and (orientation:landscape) and (max-width:740px){
   .cm-glass{width:min(92vw,calc((100svh - 150px) * 1.5))}
