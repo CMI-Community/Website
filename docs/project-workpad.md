@@ -1,10 +1,14 @@
 # CMI 官网 Project Workpad
 
-Last updated: 2026-12-27 21:53 Asia/Bangkok
+Last updated: 2026-12-27 22:24 Asia/Bangkok
 
 这是本项目唯一动态工作台。它只保存可操作的当前状态和链接，不复制 Issue、PR、日志或聊天全文。
 
-## Now — 拾页与私有采集箱
+## Now — 私有素材归类与编辑中心
+
+- [任务 #50](https://github.com/CMI-Community/Website/issues/50) · [ADR 0023](./adr/0023-studio-library.md)。手机采集箱实测收件和预览通过。编辑中心与多重归类在独立分支验证，部署以正式发布记录为准。
+
+## 拾页与私有采集箱
 
 - VERIFIED [v0.13.0](./releases/v0.13.0.md) 已部署。后台按所有者展示完整剪藏。手机首次配对和验收状态见发布记录。
 

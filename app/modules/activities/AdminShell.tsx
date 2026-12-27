@@ -18,6 +18,7 @@ export function AdminShell({
         </a>
         <nav aria-label="管理导航">
           <a href="/admin/events">活动</a>
+          <a href="/admin/studio">编辑中心</a>
           <a href="/admin/inbox">采集箱</a>
           <a href="/admin/photos">照片</a>
           <a href="/admin/series">系列栏目</a>

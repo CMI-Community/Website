@@ -43,3 +43,4 @@ ADR 保存跨任务仍然有效、影响长期边界或难以回滚的决定。�
 - [ADR 0021](./0021-glass-community.md) 玻璃创作、共享素材与匿名投票（Accepted）。
 
 - [ADR 0022](./0022-private-inbox.md) 手机剪藏与私有采集箱（Proposed）。
+- [ADR 0023](./0023-studio-library.md) 私有文稿、采集整理和多重关联（Proposed）。

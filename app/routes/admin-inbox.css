@@ -16,3 +16,15 @@
 .capture-pair section{background:#f4f8f6;border:1px solid #dce7e0;border-radius:14px;padding:1rem}
 .capture-pair h2,.capture-pair p{flex-basis:100%;margin:0;line-height:1.6}
 .capture-pair input{min-width:0;max-width:100%;box-sizing:border-box}
+.capture-view .capture-toolbar select,.capture-edit textarea,.capture-edit input:not([type=checkbox]){max-width:100%;background:#fff;border:1px solid #bccbc4;padding:.7rem 1rem;border-radius:12px;font:inherit;color:inherit}
+.capture-view .capture-toolbar select{max-width:min(280px,100%)}
+.capture-edit{background:#fff;border-radius:18px;padding:clamp(12px,3vw,28px);display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:1rem}
+.capture-edit label{display:grid;gap:6px}
+.capture-edit textarea,.capture-edit input:not([type=checkbox]){width:100%;box-sizing:border-box;resize:vertical}
+.capture-edit .capture-archive{display:flex;align-items:center;gap:7px}.capture-archive input{width:18px;height:18px}
+.capture-options,.capture-tags{display:flex;gap:8px;flex-wrap:wrap}.capture-tags:not(:empty){margin:12px 0}
+.capture-options{overflow:auto;max-height:210px;padding:5px}
+.capture-view .capture-options button,.capture-view .capture-tags button{white-space:normal;text-align:left;overflow-wrap:anywhere;font-size:14px;padding:8px 13px;height:auto;border-radius:12px}
+.capture-options small{display:block;font-weight:400}.capture-view .capture-tags button,.capture-view .capture-options [aria-pressed=true]{background:#dcece3;color:#184835;border-color:transparent}
+.capture-text,.capture-memo{white-space:pre-wrap;line-height:1.7}.capture-view .capture-memo{font-size:1.13rem}
+.capture-view article:has(.capture-edit){border-top:2px solid #21624c}

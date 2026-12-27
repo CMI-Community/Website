@@ -673,3 +673,28 @@ test("private phone inbox receives photos with no anonymous download", async ({ 
     await context.request.post("/api/v1/admin/api-keys/"+key.id+"/revoke",{headers,data:{}});
   }
 });
+
+test("private Studio loads the real editor, saves references, and checks revisions",async({page,context,request,baseURL})=>{
+ test.skip(baseURL!==origin,"local fixtures only");
+ test.setTimeout(75000);
+ const path="/api/v1/admin/studio", docs=path+"/spaces/personal/docs";
+ expect((await request.get(path+"/library")).status()).toBe(401);
+ await signIn(context);
+ const api=context.request;
+ const data=await api.get(path+"/library");
+ expect(data.status()).toBe(200);
+ const {options}=await data.json();
+ expect(options).toEqual(expect.arrayContaining([expect.objectContaining({key:"series:program:ai-3d"}),expect.objectContaining({key:"place:1"})]));
+ const title="Studio "+randomUUID();
+ const initial=await api.post(docs,{headers,data:{title,html:"<p>合成文字</p>"}});
+ expect(initial.status()).toBe(200);
+ const d=await initial.json(),url=docs+"/"+d.id;
+ const v=await api.post(url+"/versions",{headers,data:{label:"保存测试",revision:1}});
+ expect(v.status()).toBe(200);
+ expect((await api.put(url,{headers,data:{...d,title:"更新",sources:["place:1"]}})).status()).toBe(200);
+ expect((await api.put(url,{headers,data:d})).status()).toBe(409);
+ expect((await api.post(url+"/restore",{headers,data:{versionId:(await v.json()).id,revision:2}})).status()).toBe(200);
+ expect((await request.get(url)).status()).toBe(401);
+ await page.goto("/admin/studio");
+ await expect(page.getByRole("textbox",{name:"正文",exact:true}).or(page.locator('[contenteditable=true][aria-label="正文"]')).first()).toBeVisible({timeout:20000});
+});

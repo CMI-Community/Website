@@ -1,3 +1,5 @@
+import {privateClips,editClip,siteOptions} from "../app/modules/capture/library.server";
+import {filterClips} from "../app/modules/capture/library";
 /// <reference types="@cloudflare/workers-types" />
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
@@ -89,7 +91,7 @@ describe("private capture",()=>{
   it("returns all series and pairs archive events, rejects wrong labels and publication",async()=>{
     const r=await handleCapture(new Request(base+"catalog",{headers}),env,ctx);
     expect(r?.status).toBe(200);
-    expect(await r?.json()).toMatchObject({series:[{id:"kitchen"}],events:expect.arrayContaining([expect.objectContaining({id:"archive:old",seriesId:"kitchen",issue:3})])});
+    expect(await r?.json()).toMatchObject({series:expect.arrayContaining([expect.objectContaining({id:"kitchen"}),expect.objectContaining({id:"program:ai-3d"})]),events:expect.arrayContaining([expect.objectContaining({id:"archive:old",seriesId:"kitchen",issue:3})])});
     expect((await upload({...body,seriesId:"bad"}))?.status).toBe(422);
     expect((await upload({...body,status:"published"}))?.status).toBe(422);
     expect((await upload({...body,eventId:"archive:old",category:"另一类别"}))?.status).toBe(422);
@@ -142,4 +144,24 @@ describe("private capture",()=>{
     expect(await r?.json()).toEqual({version:1,id,stored:true,slot:0});
     expect(sqlite.prepare("SELECT json_extract(manifest,'$.files[0].latitude') lat FROM capture_inbox").get()).toMatchObject({lat:18.75});
   });
+});
+
+it("keeps multi-direction tags and editorial changes private across phone retries",async()=>{
+ const input={...body,relations:["series:program:ai-3d","series:kitchen","event:archive:old","informal:周末小聚"]};
+ expect((await upload(input))?.status).toBe(200);
+ const original=(await privateClips(env,"test"))[0];
+ expect(original.data.refs).toEqual(input.relations);
+ expect(await privateClips(env,"foreign")).toEqual([]);
+ const next={source:original.source,id,revision:0,data:{...original.data,title:"新标题",text:"整理稿",archived:true,refs:[...input.relations,"place:1"]}};
+ await expect(editClip(env,"foreign",next)).rejects.toMatchObject({status:404});
+ await editClip(env,"test",next);
+ await expect(editClip(env,"test",next)).rejects.toMatchObject({status:409});
+ expect((await upload(input))?.status).toBe(200);
+ const list=await privateClips(env,"test");
+ expect(list[0].original.text).toBe(body.text);
+ expect(list[0].data.text).toBe("整理稿");
+ const index=new Map((await siteOptions(env)).map(o=>[o.key,o]));
+ expect(filterClips(list,"合成测试",["place:1","series:program:ai-3d"],index)).toHaveLength(1);
+ expect(filterClips(list,"",["series:missing"],index)).toHaveLength(0);
+ expect(sqlite.prepare("SELECT count(*) n FROM community_photos").get()).toMatchObject({n:0});
 });

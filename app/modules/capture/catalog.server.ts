@@ -1,3 +1,4 @@
+import {programs} from "../welcome/programs";
 import { listSeries, getEventSeriesMemberships } from "../community-content/content-repository.server";
 import { listArchiveEvents } from "../community-content/archive-repository.server";
 import { listEvents } from "../activities/event-repository.server";
@@ -19,6 +20,6 @@ export async function captureCatalog(env: CloudflareEnv) {
   const kinds: Record<string,string> = {page:"页面", story:"故事", event:"活动",memory:"记忆",experiment:"实验", blog:"博客文章",photo:"照片",series:"系列栏目"};
   const containers = [...new Set([...Object.keys(kinds), ...types.results.map(x => x.type)])].map(id => ({id,name:kinds[id] ?? id}));
   return { version: 1, archiveAvailable: legacy !== null, containers,
-    series:series.map(({id,name}) => ({id,name})), events,
+    series:[...series.map(({id,name}) => ({id,name})),...Object.entries(programs).map(([slug,p])=>({id:"program:"+slug,name:p.name.zh}))], events,
     categories: [...new Set(events.map(e => e.category).filter(Boolean))].sort() };
 }

@@ -14,6 +14,7 @@ export const manifestSchema = z.object({
   text:z.string().max(50000), note:z.string().max(4000),
   container:z.string().max(128).optional(), category:z.string().max(240).optional(),
   seriesId:z.string().max(160).optional(), eventId:z.string().max(500).optional(),
+  relations:z.array(z.string().max(600).regex(/^(?:series|event|category|type|informal):.+$/)).max(64).optional(),
   files:z.array(file).max(50)
 }).strict().refine(m => m.files.length || m.text.trim() || m.note.trim())
   .refine(m => m.files.reduce((n,f) => n+f.bytes,0) <= 64 * 1024 * 1024);

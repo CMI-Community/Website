@@ -1,0 +1,6 @@
+.phone-review{border:1px solid #c3d5c9;background:#f7faf5;border-radius:16px;padding:16px;margin-block:18px}
+.phone-review summary{font-size:1.05rem;font-weight:650;cursor:pointer}
+.phone-files{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(215px,100%),1fr));gap:15px;margin-top:12px}
+.phone-files img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px}
+.phone-files p{overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:7px 0}
+.phone-files article{padding-bottom:10px}.phone-review button{margin:4px 5px 0 0;font-size:14px;padding:7px 11px}.phone-review [aria-pressed=true]{background:#1c4937;color:#fff}
