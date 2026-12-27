@@ -1,8 +1,13 @@
 # CMI 官网 Project Workpad
 
-Last updated: 2026-12-27 23:12 Asia/Bangkok
+Last updated: 2026-12-28 00:03 Asia/Bangkok
 
 这是本项目唯一动态工作台。它只保存可操作的当前状态和链接，不复制 Issue、PR、日志或聊天全文。
+
+## Now — 首页跨年倒计时
+
+- [首页 #63](https://github.com/CMI-Community/Website/issues/63) · [中英文倒计时](../app/modules/welcome/NewYearCountdown.tsx)按访客设备时区计算，读不到时区按清迈时间计算。当地 2027 年元旦零点自动收起。访客无需提供地理坐标。
+- OBSERVED 首次排版让部分短屏的玻璃按钮落到首屏下方。已调整留白，复查[桌面和手机浏览器测试](../tests/e2e/welcome-tests.ts)、时区缺失和跨年边界。验收通过后从主分支发布，并核对版本记录。
 
 ## Now — 私有素材归类与编辑中心
 

@@ -39,6 +39,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
   const activityLifecycle = partitionActivities(activities, activityReferenceTime);
   return {
     zh: new URL(request.url).searchParams.get("lang") === "zh",
+    initialNow: Date.now(),
     activityTimeline: {
       upcoming: activityLifecycle.upcoming,
       ongoing: activityLifecycle.ongoing,
@@ -49,7 +50,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
 
 export default function Home({ loaderData }: Route.ComponentProps) {
   const zh = loaderData.zh;
-  return <Welcome lang={zh ? "zh" : "en"}>
+  return <Welcome lang={zh ? "zh" : "en"} initialNow={loaderData.initialNow}>
     <div className="cmi-home-page">
       <section className="home-hero" id="events" aria-labelledby="activity-timeline-title">
         <ActivityTimeline {...loaderData.activityTimeline} zh={zh} />
