@@ -99,7 +99,7 @@ export function saveBlob(blob: Blob, file: string) {
   setTimeout(() => URL.revokeObjectURL(a.href), 30000)
 }
 export const localImage = (src: string) =>
-  /^\/(studio-assets\/|api\/v1\/admin\/(?:inbox|photos|studio)\/)|^data:image\/(jpeg|png|gif|webp);base64,/.test(src)
+  /^\/(studio-assets\/|media\/poster-colors\/|api\/v1\/admin\/(?:inbox|photos|studio|media)\/)|^data:image\/(jpeg|png|gif|webp);base64,/.test(src)
 export async function copy(text: string, html?: string) {
   try {
     if (html)

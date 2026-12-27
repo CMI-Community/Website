@@ -29,7 +29,7 @@ export interface PostOutput {
 
 // Only fetch images from our own library. Never follow redirects to external hosts.
 async function localImage(src: string) {
-  if (!/^\/(?:studio-assets\/logo\.png|api\/v1\/admin\/(?:inbox\/[\w-]+\/[\w-]+\/\d+|photos\/[\w-]+\/(?:image|preview)|studio\/spaces\/[\w-]+\/files\/[\w-]+))$/.test(src)) return ''
+  if (!/^\/(?:studio-assets\/logo\.png|media\/poster-colors\/[\w.-]+|api\/v1\/admin\/(?:media\/[\w-]+|inbox\/[\w-]+\/[\w-]+\/\d+|photos\/[\w-]+\/(?:image|preview)|studio\/spaces\/[\w-]+\/files\/[\w-]+))$/.test(src)) return ''
   const response = await fetch(src, { redirect: 'error', mode: 'same-origin' })
   if (!response.ok) return ''
   const blob = await response.blob()

@@ -1,12 +1,14 @@
 # CMI 官网 Project Workpad
 
-Last updated: 2026-12-27 22:24 Asia/Bangkok
+Last updated: 2026-12-27 22:39 Asia/Bangkok
 
 这是本项目唯一动态工作台。它只保存可操作的当前状态和链接，不复制 Issue、PR、日志或聊天全文。
 
 ## Now — 私有素材归类与编辑中心
 
 - [任务 #50](https://github.com/CMI-Community/Website/issues/50) · [ADR 0023](./adr/0023-studio-library.md)。手机采集箱实测收件和预览通过。编辑中心与多重归类在独立分支验证，部署以正式发布记录为准。
+
+- VERIFIED 官网候选版已支持从采集箱、活动、照片、栏目和博客选择素材，公众号原文与官网页面分开引用。本地合成账号已验证私有图文插入、保存、重新打开与匿名访问限制。UNKNOWN 真实管理员线上验收。未部署此变更。
 
 ## 拾页与私有采集箱
 

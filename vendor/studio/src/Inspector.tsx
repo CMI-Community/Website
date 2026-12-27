@@ -186,6 +186,7 @@ function Info({ s, d, open, setTab }: { s: Studio; d: Doc; open: Props['open']; 
             <Plus />
           </button>
         </h3>
+        <button className="btn" style={{width:'100%',marginBottom:10}} onClick={()=>open('integration')}>官网来源 · {d.sources.length-refs.length} 项</button>
         {refs.length ? (
           refs.map((a) => (
             <div className="ref" key={a.id}>

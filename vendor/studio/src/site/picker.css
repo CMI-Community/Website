@@ -1,0 +1,270 @@
+.site-picker {
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: min(675px, 65dvh);
+  min-height: 0;
+  padding: 18px 23px 0;
+}
+.site-head,
+.site-head label,
+.site-meta,
+.site-tabs,
+.site-tabs button,
+.site-label,
+.site-label b,
+.site-url,
+.site-ops,
+.site-url a,
+.site-url button,
+.site-back {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.site-head label {
+  background: var(--tint);
+  border: 1px solid var(--hair);
+  border-radius: 9px;
+  padding: 9px 13px;
+  flex: 1;
+  min-width: 0;
+}
+.site-head input {
+  width: 100%;
+  outline: 0;
+  min-width: 0;
+  background: transparent;
+}
+.site-head label:focus-within {
+  border-color: var(--green);
+}
+.site-head svg,
+.site-url svg,
+.site-label svg,
+.site-back svg {
+  height: 15px;
+  width: 15px;
+  flex-shrink: 0;
+}
+.site-meta {
+  color: var(--secondary-ink);
+  font-size: 12px;
+  flex-wrap: wrap;
+}
+.site-meta :is(button, a),
+.site-back,
+.site-file,
+.site-url :is(a, button),
+.site-label button {
+  color: var(--green);
+  font-weight: 600;
+}
+.site-meta a:hover,
+.site-meta button:hover,
+.site-url a:hover,
+.site-url button:hover {
+  text-decoration: underline;
+}
+.site-tabs {
+  flex: none;
+  overflow: auto;
+  gap: 5px;
+  padding-bottom: 2px;
+}
+.site-tabs button {
+  font-size: 13px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  gap: 6px;
+  white-space: nowrap;
+}
+.site-tabs small {
+  opacity: 0.8;
+  font-size: 11px;
+  color: inherit;
+}
+.site-tabs button[aria-pressed='true'] small {
+  color: #fff;
+}
+.site-tabs button[aria-pressed='true'] {
+  background: var(--deep);
+  color: white;
+}
+.site-tabs button:hover:not([aria-pressed='true']) {
+  background: var(--hover);
+}
+.site-list {
+  min-height: 0;
+  overflow: auto;
+  flex: 1;
+  padding-bottom: 18px;
+  overscroll-behavior: contain;
+}
+.site-list article {
+  display: flex;
+  gap: 19px;
+  padding: 16px 10px;
+  border-top: 1px solid var(--hair);
+  align-items: flex-start;
+}
+.site-list article.is-linked {
+  background: #f5faf7;
+}
+.site-main {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.site-photo,
+.site-type {
+  flex: none;
+  width: 132px;
+  height: 136px;
+  background: #f2f3ec;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  color: #688575;
+  overflow: hidden;
+}
+.site-type {
+  height: 86px;
+}
+.site-photo img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+.site-label,
+.site-main small {
+  color: var(--secondary-ink);
+  font-size: 12px;
+  line-height: 1.65;
+}
+.site-label b {
+  gap: 3px;
+  color: var(--green);
+}
+.site-label > span:first-child {
+  font-weight: 580;
+  color: #815631;
+}
+.site-main strong {
+  display: block;
+  font-size: 16px;
+  line-height: 1.55;
+  margin: 4px 0;
+  font-weight: 640;
+}
+.site-main details {
+  font-size: 13px;
+  color: #58645d;
+  margin: 4px 0;
+  white-space: pre-wrap;
+}
+.site-main details[open] summary {
+  font-size: 0;
+}
+.site-main details[open] summary:after {
+  content: '收起全文';
+  font-size: 12px;
+  color: var(--green);
+}
+.site-url,
+.site-file {
+  font-size: 12px;
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+.site-url :is(a, button) {
+  gap: 4px;
+  padding: 2px 0;
+}
+.site-url button {
+  border-left: 1px solid #cedbd2;
+  padding-left: 12px;
+}
+.site-ops {
+  margin-top: 12px;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.site-ops .btn {
+  height: 30px;
+  font-size: 12px;
+  padding: 0 10px;
+  gap: 4px;
+}
+.site-assoc {
+  padding: 4px 7px;
+  font-size: 12px;
+  color: var(--secondary-ink);
+}
+.site-picker + footer small {
+  font-size: 12px;
+  color: var(--secondary-ink);
+}
+.site-empty {
+  text-align: center;
+  color: var(--secondary-ink);
+  padding: 54px 5px;
+}
+.site-back {
+  font-size: 13px;
+  text-align: left;
+  max-height: 54px;
+  overflow: hidden;
+}
+@media (max-width: 670px) {
+  .site-tabs {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .site-tabs button {
+    padding: 5px 7px;
+  }
+  .site-picker {
+    padding: 12px 12px 0;
+    gap: 8px;
+  }
+  .site-photo,
+  .site-type {
+    width: 69px;
+    height: 79px;
+  }
+  .site-list article {
+    gap: 10px;
+    padding: 13px 2px;
+  }
+  .site-main strong {
+    font-size: 14px;
+  }
+  .site-ops .btn {
+    padding: 0 7px;
+  }
+  .site-head label {
+    padding: 8px;
+  }
+  .site-head .btn {
+    font-size: 12px;
+    padding: 0 8px;
+  }
+  .site-picker + footer small {
+    flex-basis: 55%;
+  }
+  .site-head input {
+    font-size: 16px;
+  }
+  .site-label {
+    gap: 4px;
+  }
+  .site-ops {
+    gap: 4px;
+  }
+  .site-meta {
+    gap: 6px;
+  }
+}

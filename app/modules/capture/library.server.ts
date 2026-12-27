@@ -1,15 +1,15 @@
 import places from "../places/places.json";
 import type { Manifest } from "./contract";
-import { captureCatalog } from "./catalog.server";
+import { captureCatalog, containersFor } from "./catalog.server";
 import { clipKey, initialRefs, type Note, type ClipView, type LinkOption } from "./library";
 import { z } from "zod";
 import { HttpError } from "../../../workers/lib/http";
 
-export async function siteOptions(env:CloudflareEnv):Promise<LinkOption[]> {
+export async function siteOptions(env:CloudflareEnv, supplemental=false):Promise<LinkOption[]> {
  const [cat,photos,blogs,entries,locations]=await Promise.all([
-  captureCatalog(env),
-  env.DB.prepare("SELECT id,alt,status FROM community_photos ORDER BY created_at DESC").all<{id:string;alt:string;status:string}>(),
-  env.DB.prepare("SELECT id, json_extract(draft_json,'$.title') title FROM blog_posts ORDER BY updated_at DESC").all<{id:string;title:string}>(),
+  supplemental?env.DB.prepare("SELECT DISTINCT type FROM content_entries ORDER BY type").all<{type:string}>().then(rows=>({series:[],events:[],categories:[],containers:containersFor(rows.results)})):captureCatalog(env),
+  supplemental?Promise.resolve({results:[]}):env.DB.prepare("SELECT id,alt,status FROM community_photos ORDER BY created_at DESC").all<{id:string;alt:string;status:string}>(),
+  supplemental?Promise.resolve({results:[]}):env.DB.prepare("SELECT id, json_extract(draft_json,'$.title') title FROM blog_posts ORDER BY updated_at DESC").all<{id:string;title:string}>(),
   env.DB.prepare("SELECT id,type,title,summary FROM content_entries WHERE type!='event' OR NOT EXISTS (SELECT 1 FROM event_details WHERE content_id=content_entries.id) ORDER BY updated_at DESC").all<{id:string;type:string;title:string;summary:string}>(),
   env.DB.prepare("SELECT DISTINCT trim(location) place FROM event_details WHERE trim(location)!='' ORDER BY place").all<{place:string}>()
  ]);

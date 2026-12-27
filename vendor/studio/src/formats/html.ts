@@ -34,7 +34,7 @@ export function imageSource(value: string) {
   try {
     const u = new URL(value, location.origin)
     if (u.origin === location.origin) {
-      return /^\/(?:studio-assets\/logo\.png|api\/v1\/admin\/(?:inbox\/[\w-]+\/[\w-]+\/\d+|photos\/[\w-]+\/(?:image|preview)|studio\/spaces\/[\w-]+\/files\/[\w-]+))$/.test(u.pathname) &&
+      return /^\/(?:studio-assets\/logo\.png|media\/poster-colors\/[\w.-]+|api\/v1\/admin\/(?:media\/[\w-]+|inbox\/[\w-]+\/[\w-]+\/\d+|photos\/[\w-]+\/(?:image|preview)|studio\/spaces\/[\w-]+\/files\/[\w-]+))$/.test(u.pathname) &&
         !/%2e|%2f|%5c/i.test(u.pathname)
         ? u.pathname
         : ''

@@ -217,8 +217,10 @@ export default function App() {
 
   const [channel, chooseChannel] = useState<Channel>()
   const ref = useRef<Editor | null>(null)
+  const [boundEditor, setBoundEditor] = useState<Editor | null>(null)
   const bind = useCallback((e: Editor | null) => {
     ref.current = e
+    setBoundEditor(e)
   }, [])
   const hideLeft = () => {
     if (innerWidth <= 850) setLeft(false)
@@ -640,7 +642,7 @@ export default function App() {
             p={popup}
             show={show}
             preset={preset}
-            editor={ref.current}
+            editor={boundEditor}
             choose={select}
             create={create}
             save={save}

@@ -1,7 +1,8 @@
+import { studioCatalog } from "../app/modules/capture/studio-catalog.server";
 import { z } from "zod";
 import { HttpError, apiError, isHttpError, json, parseJson } from "./lib/http";
 import { requireEventAdmin, requireSameOrigin, sha256 } from "./integration-auth";
-import { editClip, privateClips, siteOptions } from "../app/modules/capture/library.server";
+import { editClip, privateClips } from "../app/modules/capture/library.server";
 
 const root="/api/v1/admin/studio";
 const label=z.string().max(500);
@@ -29,7 +30,7 @@ const packed=(x:unknown)=>{
 const missing=()=>new HttpError(404,"MISSING","未找到该项目。");
 const changed=()=>new HttpError(409,"REVISION","该文稿已有新版本，请先另存副本。");
 function shell(){
- return new Response(`<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>编辑中心 · CMI Studio</title><link rel="stylesheet" href="/studio-assets/style.css?v=0140"><script type="module" src="/studio-assets/studio.js?v=0140"></script></head><body><div id="root"></div></body></html>`,{headers:{
+ return new Response(`<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>编辑中心 · CMI Studio</title><link rel="stylesheet" href="/studio-assets/style.css?v=0141"><script type="module" src="/studio-assets/studio.js?v=0141"></script></head><body><div id="root"></div></body></html>`,{headers:{
  "Content-Type":"text/html;charset=UTF-8","Cache-Control":"private,no-store","X-Robots-Tag":"noindex, nofollow","Referrer-Policy":"no-referrer",
  "Content-Security-Policy":"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob: data:; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'none'"
  }});
@@ -46,8 +47,8 @@ async function work(req:Request,env:CloudflareEnv,ctx:ExecutionContext){
  if(path==="/admin/studio"&&get)return shell();
  const sub=path.slice(root.length);
  if(sub==="/library"&&get){
-  const [options,clips]=await Promise.all([siteOptions(env),privateClips(env,owner)]);
-  return json({options,clips});
+  const [catalog,clips]=await Promise.all([studioCatalog(env),privateClips(env,owner)]);
+  return json({...catalog,clips,schema:2},{headers:{"Cache-Control":"private, no-store"}});
  }
  if(sub==="/clips"&&put)return json(await editClip(env,owner,await parseJson(req)));
  if(sub==="/spaces"){

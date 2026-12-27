@@ -165,3 +165,19 @@ it("keeps multi-direction tags and editorial changes private across phone retrie
  expect(filterClips(list,"",["series:missing"],index)).toHaveLength(0);
  expect(sqlite.prepare("SELECT count(*) n FROM community_photos").get()).toMatchObject({n:0});
 });
+
+it("keeps original and website URLs distinct in Studio without widening phone permissions",async()=>{
+  const {studioCatalog}=await import("../app/modules/capture/studio-catalog.server");
+  const original="https://mp.weixin.qq.com/s/fixture";
+  sqlite.prepare("INSERT INTO blog_posts(id,slug,draft_json,draft_source_url,created_at,updated_at) VALUES (?,?,?,?,?,?)").run("article","demo",JSON.stringify({title:"草稿",summary:"内部简介",seriesIds:["kitchen"]}),original,"2026","2026");
+  const catalog=await studioCatalog(env);
+  expect(catalog.options.find(x=>x.key==="blog:article")).toMatchObject({status:"draft",title:"草稿",href:original,related:["series:kitchen"]});
+  expect(catalog.options.find(x=>x.key==="blog:article")?.page).toBeUndefined();
+  expect(catalog.options.find(x=>x.key==="series:kitchen")?.page).toBeUndefined();
+  expect(catalog.options.find(x=>x.key==="series:program:ai-3d")?.page).toBe("https://cmi.community/programs/ai-3d");
+  expect(catalog.options.some(x=>x.kind==="活动"&&x.href?.startsWith("https://mp.weixin.qq.com/s/")&&x.page?.includes("/events/")&&x.image?.startsWith("/api/v1/admin/media/"))).toBe(true);
+  const phone=await handleCapture(new Request(base+"catalog",{headers}),env,ctx);
+  const content=await phone!.text();
+  expect(content).not.toContain(original);
+  expect(content).not.toContain("/api/v1/admin/");
+});
