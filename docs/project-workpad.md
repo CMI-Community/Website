@@ -577,3 +577,7 @@ Last updated: 2026-12-27 18:31 Asia/Bangkok
 - 新会话先读根级 `AGENTS.md`、本工作台、当前 Issue 和被链接的 ADR。
 - 运行时资源名称和 GitHub 状态可能变化；执行发布、迁移或删除前必须现场验证。
 - Issue 是任务状态权威源，工作台不复制 Issue 正文；若链接状态与本页文字冲突，先以 GitHub 状态为准并在当前 PR 修正本页。
+
+## 私有手机采集箱
+
+- [#50](https://github.com/CMI-Community/Website/issues/50) · [ADR 0022](./adr/0022-private-inbox.md) · VERIFIED 合成图片经 Swift 转码、分件提交、按用户隔离，未写入公开图库。预发布与正式私有桶均无公开域名。UNKNOWN 正式站收件，发布后用受权手机核验。

@@ -16,8 +16,10 @@ export const PHOTO_PERMISSIONS = [
   "photos:unpublish",
 ] as const;
 export type EventPermission = (typeof EVENT_PERMISSIONS)[number];
-type Permission = EventPermission | (typeof PHOTO_PERMISSIONS)[number];
+export const INBOX_PERMISSIONS = ["inbox:catalog","inbox:write"] as const;
+type Permission = (typeof INBOX_PERMISSIONS)[number] | EventPermission | (typeof PHOTO_PERMISSIONS)[number];
 export type KeyScope =
+  | { type: "inbox" }
   | { type: "photos" }
   | { type: "source" }
   | { type: "events"; eventIds: string[] };
@@ -46,12 +48,13 @@ const keyInput = z
     name: z.string().trim().min(1).max(80),
     source: z.string().regex(/^[a-z0-9][a-z0-9-]{1,63}$/),
     permissions: z
-      .array(z.enum([...EVENT_PERMISSIONS, ...PHOTO_PERMISSIONS]))
+      .array(z.enum([...EVENT_PERMISSIONS, ...PHOTO_PERMISSIONS, ...INBOX_PERMISSIONS]))
       .min(1)
       .max(5)
       .default(["events:write", "media:write"]),
     scope: z
       .discriminatedUnion("type", [
+        z.object({ type: z.literal("inbox") }).strict(),
         z.object({ type: z.literal("source") }).strict(),
         z.object({ type: z.literal("photos") }).strict(),
         z
@@ -275,6 +278,9 @@ export function parseKeyInput(raw: unknown) {
       "请检查授权名称、来源、权限、范围和有效期。",
     );
   const { permissions, scope } = parsed.data;
+  if (permissions.some(p => p.startsWith("inbox:") !== (scope.type === "inbox")) ||
+    (scope.type === "inbox" && !INBOX_PERMISSIONS.every(p=>permissions.includes(p))))
+    throw new HttpError(400, "INVALID_SCOPE", "采集密钥只允许读取分类和提交待处理素材。");
   if (
     permissions.some(
       (p) => p.startsWith("photos:") !== (scope.type === "photos"),

@@ -37,6 +37,7 @@ const permissions = [
   ["events:unpublish", "下架活动"],
   ["media:write", "上传海报"],
 ] as const;
+const inboxPermissions = [["inbox:catalog","读取栏目、类别和活动名称（含未发布）"],["inbox:write","仅提交采集素材"]] as const;
 const photoPermissions = [
   ["photos:read", "读取整个照片库（含历史、草稿和已下架照片）"],
   ["photos:write", "上传、替换照片和编辑资料"],
@@ -52,6 +53,7 @@ export default function AdminApiKeys({ loaderData }: Route.ComponentProps) {
   const [source, setSource] = useState("activity-center");
   const [days, setDays] = useState(7);
   const [selected, setSelected] = useState(["events:write", "media:write"]);
+  const [inbox,setInbox] = useState(false);
   const [gallery, setGallery] = useState(false);
   const [scopeType, setScopeType] = useState("source");
   const [eventIds, setEventIds] = useState("");
@@ -107,7 +109,7 @@ export default function AdminApiKeys({ loaderData }: Route.ComponentProps) {
             source,
             expiresInDays: days,
             permissions: selected,
-            scope: gallery
+            scope: inbox ? {type:"inbox"} : gallery
               ? { type: "photos" }
               : scopeType === "source"
                 ? { type: "source" }
@@ -148,21 +150,23 @@ export default function AdminApiKeys({ loaderData }: Route.ComponentProps) {
   }
   return (
     <AdminShell title="API 授权" environment={loaderData.environment}>
-      <p>为外部工具签发独立密钥。照片和活动分开授权。</p>
+      <p>为外部工具签发独立密钥。采集、照片和活动分开授权。</p>
       <form className="event-admin__form" onSubmit={issue}>
         <fieldset disabled={busy}>
           <legend>签发密钥</legend>
           <label>
             接入对象
             <select
-              value={gallery ? "photos" : "events"}
+              value={inbox ? "inbox" : gallery ? "photos" : "events"}
               onChange={(e) => {
                 const photos = e.target.value === "photos";
+                const capture = e.target.value === "inbox";
+                setInbox(capture);
                 setGallery(photos);
                 setSelected(
-                  photos ? ["photos:read"] : ["events:write", "media:write"],
+                  capture ? ["inbox:catalog","inbox:write"] : photos ? ["photos:read"] : ["events:write", "media:write"],
                 );
-                setSource(photos ? "photo-editor" : "activity-center");
+                setSource(capture ? "link-inbox" : photos ? "photo-editor" : "activity-center");
                 setScopeType("source");
                 setToken("");
                 setMessage("");
@@ -170,6 +174,7 @@ export default function AdminApiKeys({ loaderData }: Route.ComponentProps) {
               }}
             >
               <option value="events">活动中心</option>
+              <option value="inbox">手机采集箱</option>
               <option value="photos">照片管理</option>
             </select>
           </label>
@@ -220,13 +225,13 @@ export default function AdminApiKeys({ loaderData }: Route.ComponentProps) {
           </label>
           <fieldset className="event-admin__permissions">
             <legend>允许的操作</legend>
-            {(gallery ? photoPermissions : permissions).map(
+            {(inbox ? inboxPermissions : gallery ? photoPermissions : permissions).map(
               ([value, label]) => (
                 <label key={value}>
                   <input
                     type="checkbox"
                     disabled={
-                      gallery &&
+                      inbox || gallery &&
                       ["photos:publish", "photos:unpublish"].includes(value) &&
                       !selected.includes("photos:write")
                     }
@@ -249,7 +254,7 @@ export default function AdminApiKeys({ loaderData }: Route.ComponentProps) {
               ),
             )}
           </fieldset>
-          {gallery ? (
+          {inbox ? <p>可读取非公开目录。只能提交到私有采集箱，无法读取他人素材或发布内容。请在手机上填写此处的来源和密钥。</p> : gallery ? (
             <p className="event-admin__note">
               默认只读。只上传新照片可单选写入。编辑已有照片需同时具备读取与写入权限。发布或下架需额外勾选对应权限。
             </p>
@@ -354,14 +359,14 @@ export default function AdminApiKeys({ loaderData }: Route.ComponentProps) {
                   {key.permissions
                     .map(
                       (value) =>
-                        [...permissions, ...photoPermissions].find(
+                        [...permissions, ...photoPermissions, ...inboxPermissions].find(
                           (item) => item[0] === value,
                         )?.[1] ?? value,
                     )
                     .join("、")}
                 </p>
                 <p>
-                  {key.scope.type === "photos"
+                  {key.scope.type === "inbox" ? "范围：采集箱" : key.scope.type === "photos"
                     ? "范围：整个照片库"
                     : key.scope.type === "source"
                       ? "范围：此来源的活动"

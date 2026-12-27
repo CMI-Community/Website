@@ -132,7 +132,7 @@ async function integrationEndpoint(
   media: boolean,
 ): Promise<Response> {
   const key = await authenticateIntegration(request, env, source);
-  if (key.scope.type === "photos") throw new HttpError(403, "SCOPE_FORBIDDEN", "图库密钥不能访问活动。");
+  if (key.scope.type === "photos" || key.scope.type === "inbox") throw new HttpError(403, "SCOPE_FORBIDDEN", "此密钥不能访问活动。");
   const actor = {
     userId: key.userId,
     actorType: "integration" as const,
