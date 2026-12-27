@@ -16,6 +16,12 @@
     "ASSET_BASE_URL": "http://localhost:5173/local-assets",
     "AUTH_EMAIL_FROM": "CMI Community <community@auth.cmiswap.com>"
   },
+  "ratelimits": [
+    {"name": "GLASS_READ", "namespace_id": "608410", "simple": {"limit": 90, "period": 60}},
+    {"name": "GLASS_CHANGE", "namespace_id": "608411", "simple": {"limit": 18, "period": 60}},
+    {"name": "GLASS_STYLE", "namespace_id": "608412", "simple": {"limit": 4, "period": 60}},
+    {"name": "GLASS_TRAFFIC", "namespace_id": "608413", "simple": {"limit": 500, "period": 10}}
+  ],
   "d1_databases": [
     {
       "binding": "DB",
@@ -52,6 +58,12 @@
           "pattern": "staging.cmi.community",
           "custom_domain": true
         }
+      ],
+      "ratelimits": [
+        {"name": "GLASS_READ", "namespace_id": "608420", "simple": {"limit": 90, "period": 60}},
+        {"name": "GLASS_CHANGE", "namespace_id": "608421", "simple": {"limit": 18, "period": 60}},
+        {"name": "GLASS_STYLE", "namespace_id": "608422", "simple": {"limit": 4, "period": 60}},
+        {"name": "GLASS_TRAFFIC", "namespace_id": "608423", "simple": {"limit": 500, "period": 10}}
       ],
       "d1_databases": [
         {
@@ -93,6 +105,12 @@
           "pattern": "www.cmi.community",
           "custom_domain": true
         }
+      ],
+      "ratelimits": [
+        {"name": "GLASS_READ", "namespace_id": "608430", "simple": {"limit": 90, "period": 60}},
+        {"name": "GLASS_CHANGE", "namespace_id": "608431", "simple": {"limit": 18, "period": 60}},
+        {"name": "GLASS_STYLE", "namespace_id": "608432", "simple": {"limit": 4, "period": 60}},
+        {"name": "GLASS_TRAFFIC", "namespace_id": "608433", "simple": {"limit": 500, "period": 10}}
       ],
       "d1_databases": [
         {

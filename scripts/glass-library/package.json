@@ -1,0 +1,10 @@
+{
+  "name": "cmi-materials",
+  "private": true,
+  "dependencies": {
+    "@iconify-json/fluent-emoji": "1.2.7",
+    "@iconify-json/fluent-emoji-flat": "1.2.6",
+    "@iconify-json/fluent-emoji-high-contrast": "1.2.6",
+    "@iconify-json/noto": "1.2.10"
+  }
+}

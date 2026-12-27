@@ -5,6 +5,168 @@ const workshop = "https://program.cmi.community/3D-AI-workshop?lang=en#gifts";
 const prints = "https://tool.cmi.community/ukiyo-e/?lang=en";
 
 export function defineWelcomeTests(waytoagiUrl: string) {
+  test("glass poem preserves reading, fits faces and exits only with its close control", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/?lang=zh", { waitUntil: "domcontentloaded" });
+    const trigger = page.locator(".cm-read");
+    const dialog = page.locator("dialog.gp");
+    await trigger.click();
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator(".gp-lines p")).toHaveCount(67);
+    await expect(dialog.locator(".gp-lines p").last()).toHaveText("正是一切意义的发源之地。");
+    await page.keyboard.press("Escape");
+    await page.mouse.click(7, 7);
+    await expect(dialog).toBeVisible();
+    await expect.poll(() => page.evaluate(() => history.state?.cmLayer)).toBe(1);
+    await page.evaluate(() => history.back());
+    await expect.poll(() => page.evaluate(() => history.state?.cmLayer ?? 0)).toBe(0);
+    await expect(dialog).toBeVisible();
+    await dialog.locator(".gp-poem").evaluate((e) => { e.scrollTop = 560; });
+    await dialog.locator(".gp-toggle").click();
+    await dialog.locator(".gp-piece").nth(1).click();
+    await dialog.locator('[data-target="1"]').click();
+    await expect(dialog.locator('[data-face="🥰"]')).toHaveCount(1);
+    await dialog.locator('[data-tab="costume"]').click();
+    await dialog.locator('[data-id="chef"]').dragTo(dialog.locator('[data-target="0"]'));
+    await expect(dialog.locator('[data-prop="chef"]')).toHaveAttribute("data-head", "0");
+    await dialog.locator(".gp-toggle").click();
+    await expect.poll(() => dialog.locator(".gp-poem").evaluate((e) => e.scrollTop)).toBeGreaterThan(400);
+    await expect(dialog.locator(".gp-prop")).toHaveCount(1);
+    await dialog.locator(".gp-close").click();
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await expect(page.locator(".cm-glass .cm-pane > canvas")).toHaveCount(1);
+    await expect(page.locator(".cm-glass .gp-prop")).toBeVisible();
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(page.locator(".cm-glass .gp-prop")).toBeVisible();
+    await trigger.click();
+    await expect(dialog.locator(".gp-prop")).toHaveCount(1);
+    await dialog.locator(".gp-wipe").click();
+    await dialog.locator(".gp-clean button").click();
+    await expect(dialog.locator(".gp-prop")).toHaveCount(0);
+    await dialog.locator(".gp-close").click();
+    await expect(page.locator(".cm-glass img")).toBeVisible();
+  });
+
+  test("glass library searches across shelves and persists fitted variants", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const images: string[] = [];
+    page.on("request", r => { if (r.url().includes("/welcome/looks/")) images.push(r.url()); });
+    await page.goto("/?lang=zh");
+    await page.locator(".cm-read").click();
+    await page.locator(".gp-toggle").click();
+    const all = page.locator(".gp-all");
+    await expect(all).toContainText("160");
+    expect(images).toHaveLength(0);
+    await all.click();
+    await page.locator(".gl-search input").fill("熊猫");
+    await page.locator('[data-design="1f43c"]').click();
+    await page.locator('[data-style="paint"]').click();
+    await page.locator(".gc-fit button").nth(1).click();
+    const face = page.locator('[data-face="lib-paint-1f43c"]');
+    await expect(face).toHaveAttribute("data-head","1");
+    await all.click();
+    await page.locator(".gl-search input").fill("violin");
+    await page.locator('[data-style="ink"]').click();
+    await page.locator('[data-design="1f3bb"]').click();
+    await page.locator(".gc-fit button").last().click();
+    const violin = page.locator('[data-prop="lib-ink-1f3bb"]');
+    await expect(violin).toHaveAttribute("data-head","2");
+    await page.locator(".gp-close").click();
+    await page.reload({ waitUntil:"domcontentloaded" });
+    await expect(face).toHaveAttribute("data-head","1");
+    await expect(violin).toBeVisible();
+    expect(images.length).toBeLessThan(100);
+  });
+
+  test("white lifts pigment, local erasing keeps the face, partial cleaning survives reload", async ({page})=>{
+    await page.emulateMedia({reducedMotion:"reduce"});
+    await page.goto("/?lang=zh");
+    const go=(sel:string)=>page.locator(sel).click();
+    const press=async(x:number,y:number)=>{
+      const box=(await page.locator(".gp-layer").boundingBox())!;
+      await page.mouse.click(box.x+box.width*x/900,box.y+box.height*y/600);
+    };
+    const pixel=async(x:number,y:number)=>page.locator(".gp-ink").evaluate((el,pos)=>{
+      const c=el as HTMLCanvasElement;
+      return Array.from(c.getContext("2d")!.getImageData(Math.round(pos.x*c.width/900),Math.round(pos.y*c.height/600),1,1).data);
+    },{x,y});
+    await go(".cm-read");
+    await go(".gp-toggle");
+    await go('[data-target="0"]');
+    await go('[data-tab="dye"]');
+    await go('[data-color="#263549"]');
+    await press(450,390);
+    const dark=await pixel(450,390);
+    await go('[data-color="#ffffff"]');
+    await press(450,390);
+    expect((await pixel(450,390))[0]).toBeGreaterThan(dark[0]+30);
+    await go('[data-tab="draw"]');
+    await go('[data-color="#ffffff"]');
+    await press(450,390);
+    expect((await pixel(450,390))[0]).toBeGreaterThan(200);
+    await go(".gp-eraser");
+    await press(450,390);
+    expect((await pixel(450,390))[3]).toBe(0);
+    await press(265,160);
+    expect((await pixel(265,160))[3]).toBeGreaterThan(0);
+    await go(".gp-toggle");
+    await go(".gp-wipe");
+    await press(183,155);
+    const status=page.locator(".gp-clean p");
+    await expect(status).toHaveText(/· [1-9][0-9]?%/);
+    const part=await status.innerText();
+    expect((await pixel(240,158))[3]).toBe(0);
+    expect((await pixel(290,158))[3]).toBeGreaterThan(0);
+    await go(".gp-close");
+    await page.reload({waitUntil:"domcontentloaded"});
+    await expect(page.locator(".cm-glass [data-face]")).toHaveCount(1);
+    expect((await pixel(240,158))[3]).toBe(0);
+    expect((await pixel(290,158))[3]).toBeGreaterThan(0);
+    await go(".cm-read");
+    await go(".gp-wipe");
+    await expect(status).toHaveText(part);
+    await go(".gp-clean button");
+    await expect(page.locator("[data-face]")).toHaveCount(0);
+    await expect.poll(()=>page.evaluate(()=>localStorage.getItem("cmi-glass-v2"))).toBeNull();
+  });
+
+  test("glass art is public only on submit, with a single counted vote across anonymous sessions", async ({ page, browser, baseURL }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/?lang=zh");
+    await page.locator(".cm-read").click();
+    await page.locator(".gp-toggle").click();
+    await page.locator(".gp-piece").first().click();
+    await page.locator('[data-target="0"]').click();
+    await page.locator(".gp-share").click();
+    const reader = await browser.newPage({ baseURL, reducedMotion: "reduce" });
+    try {
+      const note = "本地测试 " + crypto.randomUUID();
+      await page.locator('textarea[name="note"]').fill(note);
+      await page.locator(".gc [type=submit]").click();
+      const work = page.locator(".gc-card").filter({ hasText: note });
+      await expect(work).toBeVisible();
+      await expect(work.locator("footer")).toContainText("未署名");
+      await expect.poll(() => work.locator("img").evaluate((e: HTMLImageElement) => e.naturalWidth)).toBe(750);
+      await reader.goto("/?lang=zh");
+      await reader.locator(".cm-read").click();
+      await reader.locator(".gp-wall").click();
+      const other = reader.locator(".gc-card").filter({ hasText: note }).locator(".gc-up");
+      await expect(other).toBeEnabled();
+      await work.locator(".gc-up").click();
+      await expect(work.locator(".gc-up")).toBeDisabled();
+      await expect(work.locator(".gc-up b")).toHaveText("1");
+      await other.click();
+      await expect(other).toBeDisabled();
+      await expect(other.locator("b")).toHaveText("1");
+      await reader.locator(".gc-sub button").click();
+      await expect(other).toHaveAttribute("aria-pressed","true");
+      await expect(other.locator("b")).toHaveText("1");
+    } finally {
+      await reader.close();
+    }
+  });
+
   test("the homepage and navigation lead to the bilingual map even without scripts", async ({ browser, baseURL }) => {
     const page = await browser.newPage({ baseURL, javaScriptEnabled: false });
     try {

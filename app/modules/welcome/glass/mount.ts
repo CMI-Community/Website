@@ -1,3 +1,4 @@
+import { followTilt, type TiltState } from "./tilt";
 import { base, renderer, type Scene } from "./render";
 
 type Options = {
@@ -7,6 +8,7 @@ type Options = {
   scene?: Partial<Scene>;
   onFail?: (error: unknown) => void;
   onReady?: () => void;
+  onTilt?: (state: TiltState) => void;
   studio?: boolean;
 };
 
@@ -111,15 +113,31 @@ export function mount(canvas: HTMLCanvasElement, options: Options = {}) {
     if (running() && gpu && !frame) frame = requestAnimationFrame(render);
   }
   let touchRelease = 0;
+  let lightX = 0,
+    lightY = 0,
+    pointing = false;
+  const tilt =
+    options.onTilt &&
+    followTilt(options.onTilt, (px, py) => {
+      lightX = px;
+      lightY = py;
+      if (pointing || !running()) return;
+      targetX = px;
+      targetY = py;
+      wake();
+    });
   const reset = () => {
     window.clearTimeout(touchRelease);
-    targetX = targetY = 0;
+    pointing = false;
+    targetX = lightX;
+    targetY = lightY;
     wake();
   };
   function point(e: PointerEvent) {
     if ((!motion() && scene.mode !== 5) || !running()) return;
     if (e.target instanceof Element && e.target.closest(".cm-ripple-controls")) return;
     window.clearTimeout(touchRelease);
+    pointing = true;
     const bounds = canvas.getBoundingClientRect();
     const clamp = (v: number) => Math.max(-1, Math.min(1, v));
     targetX = clamp(((e.clientX - bounds.left) / bounds.width) * 2.45 - 1.225);
@@ -162,6 +180,7 @@ export function mount(canvas: HTMLCanvasElement, options: Options = {}) {
   }
   function sync() {
     clearTimeout(releaseTimer);
+    tilt?.sync(running());
     if (running()) {
       void load();
       wake();
@@ -169,18 +188,20 @@ export function mount(canvas: HTMLCanvasElement, options: Options = {}) {
       window.clearTimeout(touchRelease);
       cancelAnimationFrame(frame);
       frame = previous = nextDrift = 0;
+      pointing = false;
       targetX = targetY = x = y = 0;
       // A paused RAF still owns a multisampled drawing buffer and textures.
       // Keep the still visible and rebuild only if the visitor returns.
-      if (gpu && !options.studio) releaseTimer = window.setTimeout(() => {
-        if (running() || !gpu) return;
-        canvas.removeAttribute("data-ready");
-        gpu.dispose();
-        gpu = undefined;
-        canvas.width = 3;
-        canvas.height = 2;
-        started = ready = false;
-      }, 500);
+      if (gpu && !options.studio)
+        releaseTimer = window.setTimeout(() => {
+          if (running() || !gpu) return;
+          canvas.removeAttribute("data-ready");
+          gpu.dispose();
+          gpu = undefined;
+          canvas.width = 3;
+          canvas.height = 2;
+          started = ready = false;
+        }, 500);
     }
   }
   const observer = new IntersectionObserver((entries) => {
@@ -248,6 +269,7 @@ export function mount(canvas: HTMLCanvasElement, options: Options = {}) {
   );
   function destroy() {
     alive = false;
+    tilt?.destroy();
     clearTimeout(releaseTimer);
     window.clearTimeout(touchRelease);
     abort.abort();
@@ -261,6 +283,7 @@ export function mount(canvas: HTMLCanvasElement, options: Options = {}) {
   return {
     destroy,
     redraw: wake,
+    toggleTilt: tilt?.toggle,
     reset,
     capture() {
       if (!gpu || !running()) return;
@@ -280,6 +303,7 @@ export function mount(canvas: HTMLCanvasElement, options: Options = {}) {
       }
     },
     aim(px: number, py: number) {
+      pointing = true;
       targetX = px;
       targetY = py;
       wake();
