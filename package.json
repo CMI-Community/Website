@@ -9,13 +9,13 @@
     "npm": ">=11.0.0"
   },
   "scripts": {
-    "build": "react-router build",
-    "build:staging": "CLOUDFLARE_ENV=staging react-router build",
-    "build:production": "CLOUDFLARE_ENV=production react-router build",
+    "build": "node scripts/build-studio.mjs && react-router build",
+    "build:staging": "node scripts/build-studio.mjs && CLOUDFLARE_ENV=staging react-router build",
+    "build:production": "node scripts/build-studio.mjs && CLOUDFLARE_ENV=production react-router build",
     "check": "npm run lint && npm run check:trace && npm run typecheck && npm run test && npm run build && npm run deploy:dry-run",
     "check:trace": "node scripts/check-traceability.mjs",
     "check:navigation": "node scripts/export-navigation.mjs && node output/navigation/directory/verify-routing.mjs",
-    "dev": "react-router dev",
+    "dev": "node scripts/build-studio.mjs && react-router dev",
     "preview": "npm run build && vite preview",
     "typegen": "wrangler types --env-interface CloudflareEnv && react-router typegen",
     "typecheck": "npm run typegen && tsc -b",

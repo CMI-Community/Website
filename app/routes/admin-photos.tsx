@@ -1,3 +1,5 @@
+import {privateClips} from "../modules/capture/library.server";
+import {PhotoReview,usePhotoReview} from "../modules/capture/PhotoReview";
 import { useEffect, useRef, useState } from "react";
 import type { Route } from "./+types/admin-photos";
 import { cloudflareContext } from "../shared/cloudflare-context";
@@ -34,14 +36,15 @@ export function meta() {
 }
 export async function loader({ request, context }: Route.LoaderArgs) {
   const { env, ctx } = context.get(cloudflareContext);
-  await requireAdminPage(request, env, ctx);
-  const [photos, series, events, memberships] = await Promise.all([
+  const actor=await requireAdminPage(request, env, ctx);
+  const [photos, series, events, memberships, clips] = await Promise.all([
     listPhotos(env.DB),
     listSeries(env.DB),
     listEvents(env.DB),
     getEventSeriesMemberships(env.DB),
+    privateClips(env,actor.userId),
   ]);
-  return { photos, series, events, memberships, environment: env.APP_ENV };
+  return { photos, series, events, memberships, clips, environment: env.APP_ENV };
 }
 
 function Preview({ blob, alt }: { blob: Blob; alt: string }) {
@@ -70,7 +73,9 @@ export default function AdminPhotos({ loaderData }: Route.ComponentProps) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const editor = usePhotoEditor((result) =>
+  const review=usePhotoReview(loaderData.clips);
+  const editor = usePhotoEditor((result,file) => {
+    review.saved(file,result.id);
     setPhotos((current) =>
       [result, ...current.filter((p) => p.id !== result.id)].sort(
         (a, b) =>
@@ -78,8 +83,8 @@ export default function AdminPhotos({ loaderData }: Route.ComponentProps) {
           b.createdAt.localeCompare(a.createdAt) ||
           a.id.localeCompare(b.id),
       ),
-    ),
-  );
+    );
+  });
   const locked = busy || editor.busy;
   const total = editor.items.length;
   const previews = editor.items.filter(
@@ -153,6 +158,7 @@ export default function AdminPhotos({ loaderData }: Route.ComponentProps) {
           上传新照片 ＋
         </button>
       </div>
+      <PhotoReview review={review} locked={locked||editor.items.length>=PHOTO_LIMIT} files={editor.items.flatMap(i=>i.file?[i.file]:[])} add={editor.addFiles}/>
       {editor.opened && (
         <section
           id="photo-editor"

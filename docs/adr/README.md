@@ -45,3 +45,4 @@ ADR 保存跨任务仍然有效、影响长期边界或难以回滚的决定。�
 - [ADR 0022](./0022-private-inbox.md) 手机剪藏与私有采集箱（Proposed）。
 
 - [ADR 0023](./0023-local-glass-camera.md) 玻璃相机的本机取景与拍照（Proposed）。
+- [ADR 0024](./0024-studio-library.md) 私有文稿、采集整理和多重关联（Proposed）。

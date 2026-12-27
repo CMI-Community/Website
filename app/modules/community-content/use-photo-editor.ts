@@ -43,7 +43,7 @@ function fromPhoto({
   return { alt, eventId, seriesId, sortOrder, status };
 }
 
-export function usePhotoEditor(onSave: (photo: CommunityPhoto) => void) {
+export function usePhotoEditor(onSave: (photo: CommunityPhoto,file?: File) => void) {
   const [items, setItems] = useState<EditorItem[]>([]);
   const [opened, setOpened] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -268,7 +268,7 @@ export function usePhotoEditor(onSave: (photo: CommunityPhoto) => void) {
             ready: undefined,
             error: undefined,
           });
-          onSave(result);
+          onSave(result,item.file);
           saved++;
         } catch (e) {
           update(key, { stage: "failed", error: errorMessage(e) });

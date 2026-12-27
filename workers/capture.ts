@@ -4,10 +4,15 @@ import { authenticateIntegration, requireEventAdmin, requirePermission, integrat
 import { HttpError, apiError, json, methodNotAllowed, isHttpError } from "./lib/http";
 
 async function validateTags(env:CloudflareEnv, m:Manifest) {
-  if (!m.container && !m.category && !m.seriesId && !m.eventId) return;
+  if (!m.relations?.length && !m.container && !m.category && !m.seriesId && !m.eventId) return;
   const catalog = await captureCatalog(env);
   if (!catalog.archiveAvailable && m.eventId?.startsWith("archive:"))
     throw new HttpError(503,"ARCHIVE_UNAVAILABLE","历史目录暂不可用，请稍后重试。");
+  if(m.relations?.length){
+    const ids=new Set([...catalog.series.map(x=>"series:"+x.id),...catalog.events.map(x=>"event:"+x.id),...catalog.categories.map(x=>"category:"+x),...catalog.containers.map(x=>"type:"+x.id)]);
+    if(m.relations.some(key=>!ids.has(key)&&!/^informal:.{1,120}$/.test(key)))
+      throw new HttpError(422,"TAG_CHANGED","请刷新目录后重新选择关联项。");
+  }
   const e = catalog.events.find(x => x.id === m.eventId);
   if ((m.seriesId && !catalog.series.some(s => s.id === m.seriesId)) ||
     (m.eventId && (!e || (m.seriesId && m.seriesId !== e.seriesId) || (m.category && m.category !== e.category))) ||

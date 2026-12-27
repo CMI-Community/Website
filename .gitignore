@@ -43,3 +43,5 @@ public/data/posters*.json
 
 # Also ignore a local dependency-directory symlink.
 node_modules
+
+/public/studio-assets/
