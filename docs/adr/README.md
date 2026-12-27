@@ -41,3 +41,5 @@ ADR 保存跨任务仍然有效、影响长期边界或难以回滚的决定。�
 - [ADR 0020](./0020-home-museum-loading.md) 首页分区加载照片与海报（Accepted）。
 
 - [ADR 0021](./0021-glass-community.md) 玻璃创作、共享素材与匿名投票（Accepted）。
+
+- [ADR 0022](./0022-local-glass-camera.md) 玻璃相机只在本机参与光影（Proposed）。

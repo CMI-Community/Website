@@ -1,3 +1,4 @@
+import type { LiveView } from "../camera/viewer";
 import { followTilt, type TiltState } from "./tilt";
 import { base, renderer, type Scene } from "./render";
 
@@ -27,6 +28,7 @@ export function mount(canvas: HTMLCanvasElement, options: Options = {}) {
     lost = false,
     paused = false;
   let gpu: ReturnType<typeof renderer> | undefined;
+  let live: LiveView | undefined;
   let targetX = 0,
     targetY = 0,
     x = 0,
@@ -59,7 +61,9 @@ export function mount(canvas: HTMLCanvasElement, options: Options = {}) {
     frame = 0;
     if (!running() || !gpu) return;
     try {
-      const interactive = x !== targetX || y !== targetY;
+      const tx = live?.kind === "front" ? live.x : targetX;
+      const ty = live?.kind === "front" ? live.y : targetY;
+      const interactive = x !== tx || y !== ty;
       const drifting = scene.mode === 5 && motion();
       // A very slow underlay can use 30 fps. Follow input at display rate,
       // and avoid mistaking intentional frame spacing for a slow device.
@@ -83,12 +87,12 @@ export function mount(canvas: HTMLCanvasElement, options: Options = {}) {
         size();
       }
       const k = 1 - Math.exp(-delta / 78);
-      x += (targetX - x) * k;
-      y += (targetY - y) * k;
-      const moving = Math.abs(x - targetX) + Math.abs(y - targetY) > 0.0015;
+      x += (tx - x) * k;
+      y += (ty - y) * k;
+      const moving = Math.abs(x - tx) + Math.abs(y - ty) > 0.0015;
       if (!moving) {
-        x = targetX;
-        y = targetY;
+        x = tx;
+        y = ty;
       }
       const flow =
         motion() &&
@@ -97,7 +101,7 @@ export function mount(canvas: HTMLCanvasElement, options: Options = {}) {
           (scene.mode === 4 && scene.medium instanceof HTMLVideoElement && !scene.medium.paused));
       if (flow) elapsed += delta * 0.001;
       if (scene.mode === 5 && elapsed >= 32) elapsed %= 32;
-      gpu.draw(scene, x, y, elapsed);
+      gpu.draw(scene, x, y, elapsed, live);
       if (!ready) {
         ready = true;
         canvas.dataset.ready = "true";
@@ -285,6 +289,15 @@ export function mount(canvas: HTMLCanvasElement, options: Options = {}) {
     redraw: wake,
     toggleTilt: tilt?.toggle,
     reset,
+    setLiveView(view?: LiveView) {
+      if (!view && live) {
+        x = targetX;
+        y = targetY;
+        gpu?.clearCamera();
+      }
+      live = view;
+      wake();
+    },
     capture() {
       if (!gpu || !running()) return;
       // Export at the same scale as the downloadable mask. A synchronous
@@ -294,12 +307,14 @@ export function mount(canvas: HTMLCanvasElement, options: Options = {}) {
       try {
         canvas.width = 1800;
         canvas.height = 1200;
-        gpu.draw(scene, x, y, elapsed);
+        // Exports (including the public gallery) never receive a camera
+        // texture or a head-derived light position.
+        gpu.draw(scene, live ? 0 : x, live ? 0 : y, elapsed);
         return canvas.toDataURL("image/png");
       } finally {
         canvas.width = w;
         canvas.height = h;
-        gpu.draw(scene, x, y, elapsed);
+        gpu.draw(scene, x, y, elapsed, live);
       }
     },
     aim(px: number, py: number) {

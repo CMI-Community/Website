@@ -10,6 +10,7 @@ import type { Piece } from "./objects";
 import { usesPicture } from "./share";
 import type { Shelf, StyleId } from "./looks";
 import { Sparkle, Broom, SquaresFour, UploadSimple, PlusCircle } from "@phosphor-icons/react/ssr";
+import { GlassCamera } from "../camera/GlassCamera";
 import { Wipe } from "./Wipe";
 const Community = lazy(() => import("./Community"));
 
@@ -19,6 +20,7 @@ const breaks = new Set([2, 5, 9, 12, 14, 18, 21, 24, 27, 35, 39, 44, 46, 51, 53,
 type Props = {
   host: HTMLDivElement;
   open: boolean;
+  cameraAvailable: boolean;
   zh: boolean;
   pane: RefObject<HTMLDivElement | null>;
   controller: RefObject<ReturnType<typeof mount> | null>;
@@ -40,7 +42,7 @@ function glide(dock: HTMLElement, from: DOMRect, duration: number, home?: DOMRec
   });
 }
 
-export default function GlassPoem({ open, host, zh, pane, controller, leave }: Props) {
+export default function GlassPoem({ open, cameraAvailable, host, zh, pane, controller, leave }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const home = useRef<HTMLElement | null>(null);
   const flight = useRef<Animation | null>(null);
@@ -87,6 +89,7 @@ export default function GlassPoem({ open, host, zh, pane, controller, leave }: P
     return () => clearTimeout(id);
   }, [notice]);
   const [playing, setPlaying] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const [visited, setVisited] = useState(false);
   const [end, setEnd] = useState(false);
 
@@ -137,7 +140,9 @@ export default function GlassPoem({ open, host, zh, pane, controller, leave }: P
     const modal = dialog.current!;
     if (modal.hasAttribute("data-leaving")) return;
     modal.setAttribute("data-leaving", "");
+    setLeaving(true);
     const done = () => {
+      setLeaving(false);
       setPlaying(false);
       setWiping(false);
       setPanel(null);
@@ -214,6 +219,9 @@ export default function GlassPoem({ open, host, zh, pane, controller, leave }: P
       <button type="button" className="gp-close" aria-label={zh ? "关闭" : "Close"} onClick={close}>
         <X size={23} weight="light" aria-hidden="true" />
       </button>
+      {open && cameraAvailable && !leaving && !playing && !wiping && !panel && (
+        <GlassCamera zh={zh} controller={controller} />
+      )}
       <div className="gp-layout">
         <div className="gp-page" hidden={playing || wiping}>
           <div

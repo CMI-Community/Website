@@ -1,10 +1,16 @@
 # CMI 官网 Project Workpad
 
-Last updated: 2026-12-27 19:09 Asia/Bangkok
+Last updated: 2026-12-27 19:43 Asia/Bangkok
 
 这是本项目唯一动态工作台。它只保存可操作的当前状态和链接，不复制 Issue、PR、日志或聊天全文。
 
-## Now — 玻璃位置和入口
+## Now — 玻璃相机本地实验
+
+- [首页 #63](https://github.com/CMI-Community/Website/issues/63) · [实验 005](./experiments/EXP-2026-005-glass-camera.md) · [ADR 0022](./adr/0022-local-glass-camera.md)。仅在访客主动选择后启用镜头，模型和图像均在本机处理，官网仍为 v0.12.1。
+- VERIFIED 本地模拟已验证方向、剪影、后摄透景、退出和导出隔离。UNKNOWN 真实设备的相机权限与延迟，尚未上线。
+- 已排队，未实现。[一键换装 #108](https://github.com/CMI-Community/Website/issues/108) · [全屏展示 #109](https://github.com/CMI-Community/Website/issues/109)。
+
+## Snapshot — 玻璃位置和入口
 
 - VERIFIED [v0.12.1 正式发布](./releases/v0.12.1.md) · [官网版本记录](https://cmi.community/versions#release-d8880613591) · [浏览器回归用例](../tests/e2e/welcome-tests.ts)。中英文首页统一从 cosplay 进入读诗和画室，移动端入口在玻璃下方。
 - VERIFIED 电脑、手机与 iPad 横竖四种模拟尺寸重复进入时，画布回到相同落点并保留创作。UNKNOWN 真机倾斜手感与 Apple Pencil 延迟。

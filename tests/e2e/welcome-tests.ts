@@ -5,6 +5,77 @@ const workshop = "https://program.cmi.community/3D-AI-workshop?lang=en#gifts";
 const prints = "https://tool.cmi.community/ukiyo-e/?lang=en";
 
 export function defineWelcomeTests(waytoagiUrl: string) {
+  test("glass camera requires a choice and stops before editing, hiding or leaving", async ({ page }) => {
+    test.setTimeout(60_000);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    const loads: string[] = [];
+    page.on("request", (req) => {
+      if (req.url().includes("/welcome/vision/")) loads.push(req.url());
+    });
+    await page.addInitScript(() => {
+      let calls = 0;
+      const tracks: MediaStreamTrack[] = [];
+      Object.defineProperty(window, "lensState", {
+        get: () => [calls, tracks.filter((t) => t.readyState === "live").length],
+      });
+      Object.defineProperty(navigator, "mediaDevices", {
+        value: {
+          async getUserMedia(opts: MediaStreamConstraints) {
+            calls++;
+            if (opts.audio !== false || typeof opts.video !== "object")
+              throw new Error("Unexpected constraints");
+            const facing = opts.video.facingMode;
+            if (typeof facing !== "object" || !("exact" in facing) || facing.exact !== "environment")
+              throw new DOMException("Denied", "NotAllowedError");
+            const canvas = document.createElement("canvas");
+            const stream = canvas.captureStream(12),
+              track = stream.getVideoTracks()[0];
+            tracks.push(track);
+            const mode = calls === 2 ? "user" : "environment";
+            track.getSettings = () => ({ facingMode: mode });
+            const draw = () => {
+              if (track.readyState !== "live") return;
+              canvas.getContext("2d")!.fillRect(0, 0, 128, 128);
+              requestAnimationFrame(draw);
+            };
+            draw();
+            return stream;
+          },
+        },
+      });
+    });
+    await page.goto("/?lang=zh", { waitUntil: "domcontentloaded" });
+    const state = () => page.evaluate(() => Reflect.get(window, "lensState"));
+    const open = page.locator(".gp-camera-button");
+    const menu = page.locator(".gp-camera-menu");
+    const rear = menu.getByRole("button", { name: /后置透景/ });
+    await page.locator(".cm-read").click();
+    await expect(open).toBeVisible({ timeout: 15_000 });
+    await open.click();
+    expect(await state()).toEqual([0, 0]);
+    await menu.getByRole("button", { name: /前置跟随/ }).click();
+    await expect(menu.getByRole("alert")).toContainText("权限");
+    await rear.click();
+    await expect(menu.getByRole("alert")).toContainText("无法确认后置镜头");
+    await expect.poll(state).toEqual([2, 0]);
+    await rear.click();
+    await expect(open).toHaveAttribute("data-live", "true");
+    await page.locator(".gp-toggle").click();
+    await expect.poll(state).toEqual([3, 0]);
+    await page.locator(".gp-links .gp-toggle").click();
+    await open.click();
+    await rear.click();
+    await expect(open).toHaveAttribute("data-live", "true");
+    await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
+    await expect.poll(state).toEqual([4, 0]);
+    await open.click();
+    await rear.click();
+    await expect(open).toHaveAttribute("data-live", "true");
+    await page.locator(".gp-close").click();
+    await expect.poll(state).toEqual([5, 0]);
+    expect(loads).toEqual([]);
+  });
+
   test("glass poem reuses one canvas and settles in the same slot after animated re-entry", async ({ page, isMobile }) => {
     test.setTimeout(90_000);
     await page.emulateMedia({ reducedMotion: "no-preference" });
