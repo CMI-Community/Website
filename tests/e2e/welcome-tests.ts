@@ -47,30 +47,32 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     await page.goto("/?lang=zh", { waitUntil: "domcontentloaded" });
     const state = () => page.evaluate(() => Reflect.get(window, "lensState"));
     const open = page.locator(".gp-camera-button");
-    const menu = page.locator(".gp-camera-menu");
-    const rear = menu.getByRole("button", { name: /后置透景/ });
+    const menu = page.locator(".gp-camera");
+    const rear = menu.locator('[data-lens="rear"]');
+    const shutter = menu.locator(".gp-shutter");
     await page.locator(".cm-read").click();
     await expect(open).toBeVisible({ timeout: 15_000 });
     await open.click();
     expect(await state()).toEqual([0, 0]);
     await menu.getByRole("button", { name: /前置跟随/ }).click();
     await expect(menu.getByRole("alert")).toContainText("权限");
+    await expect(shutter).toBeEnabled();
     await rear.click();
     await expect(menu.getByRole("alert")).toContainText("无法确认后置镜头");
     await expect.poll(state).toEqual([2, 0]);
     await rear.click();
-    await expect(open).toHaveAttribute("data-live", "true");
+    await expect(rear).toHaveAttribute("data-live", "true");
+    await page.locator(".gp-photo-back").click();
     await page.locator(".gp-toggle").click();
     await expect.poll(state).toEqual([3, 0]);
     await page.locator(".gp-links .gp-toggle").click();
     await open.click();
     await rear.click();
-    await expect(open).toHaveAttribute("data-live", "true");
+    await expect(rear).toHaveAttribute("data-live", "true");
     await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
     await expect.poll(state).toEqual([4, 0]);
-    await open.click();
     await rear.click();
-    await expect(open).toHaveAttribute("data-live", "true");
+    await expect(rear).toHaveAttribute("data-live", "true");
     await page.locator(".gp-close").click();
     await expect.poll(state).toEqual([5, 0]);
     expect(loads).toEqual([]);
@@ -109,16 +111,74 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     await page.goto("/?lang=zh", { waitUntil: "domcontentloaded" });
     const state = () => page.evaluate(() => Reflect.get(window, "trackStates"));
     await page.locator(".cm-read").click();
-    const camera = page.locator(".gp-camera-button");
+    await page.locator(".gp-camera-button").click();
+    const camera = page.locator('[data-lens="front"]');
     await camera.click();
-    await page.locator(".gp-camera-menu button").first().click();
     await expect(camera).toHaveAttribute("data-tracking", "light", { timeout: 15_000 });
     await expect(camera).toHaveText("轻量跟随");
     expect(await state()).toEqual(["live"]);
     await expect(page.locator(".gp-camera video, .gp-camera canvas")).toHaveCount(0);
-    await page.locator(".gp-camera-stop").click();
+    await camera.click();
     await expect.poll(state).toEqual(["ended"]);
     await expect(camera).not.toHaveAttribute("data-live", "true");
+  });
+
+  test("glass camera freezes both local PNGs without permission, including a transparent cutout", async ({ page }) => {
+    test.setTimeout(75_000);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "mediaDevices", { value: undefined });
+    });
+    const sends: string[] = [];
+    page.on("request", (r) => {
+      if (r.method() !== "GET" || r.url().includes("/welcome/vision/")) sends.push(r.url());
+    });
+    await page.goto("/?lang=zh", { waitUntil: "domcontentloaded" });
+    await page.locator(".cm-read").click();
+    await page.locator(".gp-toggle").click();
+    await page.locator(".gp-piece").nth(1).click();
+    await page.locator('[data-target="1"]').click();
+    await expect(page.locator('[data-face="🥰"]')).toHaveCount(1);
+    const targets = page.locator(".gp-links button, .gp-actions button, .gp-close");
+    expect(await targets.evaluateAll((buttons) => buttons.every((button) => {
+      const r = button.getBoundingClientRect();
+      return button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+    }))).toBe(true);
+    await page.locator(".gp-camera-button").click();
+    await expect(page.locator('[data-lens="rear"]')).toBeDisabled();
+    await page.locator(".gp-shutter").click();
+    const review = page.locator(".gp-review[open]");
+    const download = review.getByRole("link", { name: /下载/ });
+    const image = review.locator("img");
+    await expect(download).toHaveAttribute("download", /^CMI-poem-.*\.png$/);
+    await expect(image).toHaveAttribute("alt", "完整画面");
+    const shape = await image.evaluate(async (img: HTMLImageElement) => {
+      await img.decode();
+      return img.naturalWidth / img.naturalHeight - innerWidth / innerHeight;
+    });
+    expect(Math.abs(shape)).toBeLessThan(0.01);
+    await review.getByRole("button", { name: "透明 LOGO" }).click();
+    await expect(download).toHaveAttribute("download", /^CMI-logo-.*\.png$/);
+    const mask = await image.evaluate(async (img: HTMLImageElement) => {
+      await img.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      const ctx = canvas.getContext("2d")!;
+      ctx.drawImage(img, 0, 0);
+      const alpha = (x: number, y: number) => ctx.getImageData((x - 114) * 2, (y - 89) * 2, 1, 1).data[3];
+      return [alpha(120, 100), alpha(263, 353), alpha(450, 158), alpha(635, 158), alpha(450, 420)];
+    });
+    expect(mask).toEqual([0, 0, 255, 255, 255]);
+    const file = page.waitForEvent("download");
+    await download.click();
+    expect(await (await file).failure()).toBeNull();
+    await review.locator(".gp-retake").click();
+    await expect(review).toHaveCount(0);
+    await page.locator(".gp-photo-back").click();
+    await expect(page.locator(".gp-tools")).toBeVisible();
+    await expect(page.locator('[data-face="🥰"]')).toHaveCount(1);
+    expect(sends).toEqual([]);
   });
 
   test("glass poem reuses one canvas and settles in the same slot after animated re-entry", async ({ page, isMobile }) => {

@@ -1,15 +1,16 @@
 # CMI 官网 Project Workpad
 
-Last updated: 2026-12-27 21:27 Asia/Bangkok
+Last updated: 2026-12-27 21:42 Asia/Bangkok
 
 这是本项目唯一动态工作台。它只保存可操作的当前状态和链接，不复制 Issue、PR、日志或聊天全文。
 
 ## Now — 玻璃相机 HTTPS 测试
 
 - [首页 #63](https://github.com/CMI-Community/Website/issues/63) · [实验 005](./experiments/EXP-2026-005-glass-camera.md) · [ADR 0022](./adr/0022-local-glass-camera.md)。仅在访客主动选择后启用镜头，模型和图像均在本机处理，官网仍为 v0.12.1。
-- VERIFIED [HTTPS 测试入口](https://staging.cmi.community/?lang=zh&v=0744700) · [分支部署 #52121072444](https://github.com/CMI-Community/Website/actions/runs/52121072444)，提交 `0744700`。进入 cosplay 后选择「相机光影」。未改动正式站。共享测试环境后续可能随 main 更新。
+- VERIFIED [HTTPS 测试入口](https://staging.cmi.community/?lang=zh&v=862df7a) · [分支部署 #52123141188](https://github.com/CMI-Community/Website/actions/runs/52123141188)，Safari 兼容版 `862df7a`。未改动正式站。共享测试环境后续可能随 main 更新。
 - VERIFIED 本地验证导出隔离，测试站 WebKit 模拟已验证手机与平板的前摄跟随、柔化剪影、后摄透景和关闭。部署切换时个别资源暂时返回 404，复查脚本、模型并重试访问均已正常。UNKNOWN iPhone 和 iPad 真机授权与延迟。
 - OBSERVED 用户反馈 Safari 后置正常、前置无法启动。已在 WebKit 模拟复现两种启动失败，保留普通画布和轻量识别两条恢复路径。[复测范围](./experiments/EXP-2026-005-glass-camera.md)
+- VERIFIED 本地拍照版已验证完整画面、透明 LOGO 两种 PNG 和镜头释放。画室与读诗页共用快门，点击拍照才定格，下载与分享均由访客主动发起。
 - 已排队，未实现。[一键换装 #108](https://github.com/CMI-Community/Website/issues/108) · [全屏展示 #109](https://github.com/CMI-Community/Website/issues/109)。
 
 ## Snapshot — 玻璃位置和入口

@@ -26,7 +26,8 @@ export function mount(canvas: HTMLCanvasElement, options: Options = {}) {
     started = false,
     ready = false,
     lost = false,
-    paused = false;
+    paused = false,
+    reviewing = false;
   let gpu: ReturnType<typeof renderer> | undefined;
   let live: LiveView | undefined;
   let targetX = 0,
@@ -41,7 +42,7 @@ export function mount(canvas: HTMLCanvasElement, options: Options = {}) {
   let releaseTimer = 0;
   let maxWidth = options.studio ? 2160 : 1800,
     slow = 0;
-  const running = () => alive && !lost && visible && !document.hidden;
+  const running = () => alive && !lost && visible && !document.hidden && !reviewing;
   const motion = () => !paused && (options.studio || !reduced.matches);
   function size() {
     const dpr = Math.min(3, Math.max(1.6, devicePixelRatio));
@@ -284,11 +285,36 @@ export function mount(canvas: HTMLCanvasElement, options: Options = {}) {
     gpu = undefined;
     canvas.removeAttribute("data-ready");
   }
+  // WebGL discards the back buffer after each paint. Copy synchronously
+  // before restoring the live size, without changing CSS or capturing video.
+  function readFrame<T>(localPhoto: boolean, copy: () => T) {
+    if (!gpu || !running() || !ready) return;
+    const w = canvas.width,
+      h = canvas.height;
+    try {
+      canvas.width = 1800;
+      canvas.height = 1200;
+      const neutral = !localPhoto && live;
+      gpu.draw(scene, neutral ? 0 : x, neutral ? 0 : y, elapsed, localPhoto ? live : undefined);
+      return copy();
+    } finally {
+      canvas.width = w;
+      canvas.height = h;
+      gpu.draw(scene, x, y, elapsed, live);
+    }
+  }
   return {
     destroy,
     redraw: wake,
     toggleTilt: tilt?.toggle,
     reset,
+    holdPhoto(value: boolean) {
+      reviewing = value;
+      if (value) {
+        cancelAnimationFrame(frame);
+        frame = previous = nextDrift = 0;
+      } else if (alive) sync();
+    },
     setLiveView(view?: LiveView) {
       if (!view && live) {
         x = targetX;
@@ -298,24 +324,17 @@ export function mount(canvas: HTMLCanvasElement, options: Options = {}) {
       live = view;
       wake();
     },
+    // Existing studio downloads and the public wall stay camera-free.
     capture() {
-      if (!gpu || !running()) return;
-      // Export at the same scale as the downloadable mask. A synchronous
-      // read keeps the browser's original user gesture for repeated downloads.
-      const w = canvas.width,
-        h = canvas.height;
-      try {
-        canvas.width = 1800;
-        canvas.height = 1200;
-        // Exports (including the public gallery) never receive a camera
-        // texture or a head-derived light position.
-        gpu.draw(scene, live ? 0 : x, live ? 0 : y, elapsed);
-        return canvas.toDataURL("image/png");
-      } finally {
-        canvas.width = w;
-        canvas.height = h;
-        gpu.draw(scene, x, y, elapsed, live);
-      }
+      return readFrame(false, () => canvas.toDataURL("image/png"));
+    },
+    // Only the local shutter can copy the composited glass with its light,
+    // silhouette or refracted landscape. Never expose the source video.
+    copyPhoto(target: CanvasRenderingContext2D) {
+      return readFrame(true, () => {
+        target.drawImage(canvas, 0, 0);
+        return true;
+      });
     },
     aim(px: number, py: number) {
       pointing = true;
