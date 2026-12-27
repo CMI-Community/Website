@@ -24,7 +24,7 @@ function prepareGlassVision() {
     minify: true,
     platform: "browser",
     format: "iife",
-    outfile: join(dest, "viewer.js"),
+    outfile: join(dest, "viewer-v2.js"),
   });
 }
 

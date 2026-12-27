@@ -1,59 +1,28 @@
-import { FaceDetector, FilesetResolver, ImageSegmenter } from "@mediapipe/tasks-vision";
-import { columns, rows, primary, direction, silhouette, type Head, type ViewerReply } from "./viewer";
+import { vision } from "./vision";
+import type { ViewerReply } from "./viewer";
 
-function send(value: ViewerReply) {
-  self.postMessage(value, { transfer: typeof value === "string" ? [] : [value.mask.buffer] });
-}
+// Only send primitive messages or a small single-channel mask. Avoid
+// transferring ImageData itself, which is unreliable across WebKit builds.
+const send = (reply: ViewerReply) => self.postMessage(reply);
 
 async function start() {
-  const root = new URL("../", self.location.href);
-  const files = await FilesetResolver.forVisionTasks(new URL("runtime", root).href);
-  const detector = await FaceDetector.createFromOptions(files, {
-    baseOptions: { modelAssetPath: new URL("blaze_face_short_range.tflite", root).href },
-    runningMode: "VIDEO",
-    minDetectionConfidence: 0.55,
+  if (typeof OffscreenCanvas === "undefined") return send("unsupported");
+  const canvas = new OffscreenCanvas(1, 1);
+  const gl = canvas.getContext("webgl2");
+  if (!gl?.getContextAttributes()) return send("unsupported");
+  let first = true;
+  const process = await vision(() => {
+    if (first) {
+      first = false;
+      return canvas;
+    }
+    return new OffscreenCanvas(1, 1);
   });
-  const segmenter = await ImageSegmenter.createFromOptions(files, {
-    baseOptions: { modelAssetPath: new URL("selfie_segmenter.tflite", root).href },
-    runningMode: "VIDEO",
-    outputCategoryMask: false,
-    outputConfidenceMasks: true,
-  });
-  let previous: Head | undefined;
-  let lastSeen = 0;
-  self.onmessage = ({ data: frame }: MessageEvent<ImageData>) => {
+  self.onmessage = ({
+    data,
+  }: MessageEvent<{ pixels: Uint8ClampedArray<ArrayBuffer>; width: number; height: number }>) => {
     try {
-      const time = performance.now();
-      const aspect = frame.width / frame.height;
-      const heads = detector
-        .detectForVideo(frame, time)
-        .detections.flatMap(({ boundingBox: b, categories }) =>
-          b
-            ? [
-                {
-                  x: (b.originX + b.width / 2) / frame.width,
-                  y: (b.originY + b.height / 2) / frame.height,
-                  width: b.width / frame.width,
-                  score: categories[0].score,
-                },
-              ]
-            : [],
-        );
-      const head = primary(heads, previous);
-      if (head) {
-        previous = head;
-        lastSeen = time;
-      } else if (time - lastSeen > 350) previous = undefined;
-      let mask = new Uint8Array(columns * rows);
-      if (previous) {
-        const focus = previous;
-        segmenter.segmentForVideo(frame, time, (result) => {
-          const person = result.confidenceMasks?.[0];
-          if (!person) throw new Error("No person mask");
-          mask = silhouette(person.getAsFloat32Array(), person.width, person.height, focus, aspect);
-        });
-      }
-      send({ kind: "front", ...direction(previous), aspect, mask });
+      send(process(new ImageData(data.pixels, data.width, data.height)));
     } catch {
       send("failed");
     }

@@ -25,6 +25,8 @@ VERIFIED 官网玻璃的 GPU 截图同时供下载和作品发布使用。增加
 
 - 入口在读诗层。选择镜头后调用 [getUserMedia](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia)。桌面可用本机回环地址，其他设备通过可信 HTTPS 访问。不能核实后置镜头时直接停止，不回退到显示前置画面。
 - 首次获得前摄后按需加载本站提供的 [BlazeFace 近距模型](https://developers.google.com/edge/mediapipe/solutions/vision/face_detector) 和 [Selfie Segmenter](https://developers.google.com/edge/mediapipe/solutions/vision/image_segmenter)。来源、校验值及许可见[资源说明](../../public/welcome/vision/NOTICE.txt)。Web Worker 每次只接收一帧，长边最多 288 像素，每秒最多约 12 次。按脸部尺寸、可信度及上一帧的位置选择主要观看者，不识别身份或保存特征。渲染端只收到镜面方向和 64 × 48 的单色柔化轮廓。
+- 优先在后台线程处理。若缺少可用的离屏 WebGL，复用同一套模型，改用不加入页面的普通画布，降低采样频率。处理线程、WASM 或人脸模型失效时，改用随站发布的 [PICO 正脸检测模型](https://github.com/nenadmarkus/pico/tree/7d550c7/rnt)。完整模型准备超过 1.5 秒也可先启用轻量识别。切换复用原有视频流，无需再次授权。
+- 轻量模式用灰度检测头部，按位置和大小生成无五官的头肩轮廓。仅人形分割失效时保留精度更高的人脸定位。两种模式都只向玻璃传递低分辨率单色遮罩和光照方向。所有检测方式都失败就关闭摄像头。
 - 后摄直接供玻璃的独立 WebGL 纹理采样。前、后摄均不修改画布布局、绘画或持久化场景。截图同步重绘时不传入镜头纹理，灯光回到中性。进画室、擦玻璃、看作品、关闭或页面隐藏时释放轨道和纹理，结束工作线程。授权晚于取消返回时也关闭轨道。
 - 重新构建时从锁定版本的依赖生成本地工作线程及 WASM 资源，禁止运行时从第三方加载。网站不请求音频权限。系统管理已批准的网站权限。
 

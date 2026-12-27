@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { columns, rows, primary, direction, silhouette } from "../app/modules/welcome/camera/viewer";
+import { readFileSync } from "node:fs";
+import { faceFinder, outline } from "../app/modules/welcome/camera/lightweight";
 import { connect } from "../app/modules/welcome/camera/session";
 
 const head = { x: 0.3, y: 0.4, width: 0.24, score: 0.85 };
@@ -26,6 +28,23 @@ describe("Local glass camera", () => {
     expect(mask[18 * columns + 50]).toBe(0);
     expect(mask.some((n) => n > 0 && n < 220)).toBe(true);
     expect(silhouette(data.fill(0), 256, 256, head, 1).every((n) => n === 0)).toBe(true);
+  });
+  it("loads the bundled CPU cascade, rejects a missing model and leaves a blank image empty", () => {
+    const data = readFileSync("public/welcome/vision/facefinder-2013.bin");
+    const find = faceFinder(new Uint8Array(data).buffer);
+    expect(
+      find({ width: 160, height: 120, data: new Uint8ClampedArray(160 * 120 * 4) } as ImageData),
+    ).toEqual([]);
+    expect(() => faceFinder(new ArrayBuffer(32))).toThrow("Invalid facefinder model");
+  });
+  it("uses only the tracked position and size for the lightweight mask", () => {
+    const left = outline(head, 4 / 3);
+    const right = outline({ ...head, x: 0.7 }, 4 / 3);
+    expect(left.byteLength).toBe(columns * rows);
+    expect(left[19 * columns + 19]).toBeGreaterThan(160);
+    expect(right[19 * columns + 19]).toBe(0);
+    expect(right[19 * columns + 44]).toBe(left[19 * columns + 19]);
+    expect(outline(undefined, 1).every((n) => n === 0)).toBe(true);
   });
   it("stops all late tracks even if a permission prompt resolves after close", async () => {
     const tracks = [{ stop: vi.fn() }, { stop: vi.fn() }];

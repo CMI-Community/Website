@@ -76,6 +76,51 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     expect(loads).toEqual([]);
   });
 
+  test("glass camera keeps front tracking when the local vision worker fails", async ({ page }) => {
+    test.setTimeout(60_000);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.addInitScript(() => {
+      const tracks: MediaStreamTrack[] = [];
+      Object.defineProperty(window, "trackStates", { get: () => tracks.map(t => t.readyState) });
+      Object.defineProperty(navigator, "mediaDevices", { value: {
+        async getUserMedia(opts: MediaStreamConstraints) {
+          if (opts.audio !== false) throw new Error("Unexpected microphone request");
+          const canvas = document.createElement("canvas");
+          const stream = canvas.captureStream(12);
+          const track = stream.getVideoTracks()[0];
+          tracks.push(track);
+          track.getSettings = () => ({ facingMode: "user" });
+          const draw = () => {
+            if (track.readyState !== "live") return;
+            canvas.getContext("2d")!.fillRect(0, 0, 32, 32);
+            requestAnimationFrame(draw);
+          };
+          draw();
+          return stream;
+        }
+      }});
+      // A local model error after permission must not prompt for a second stream.
+      Object.defineProperty(window, "Worker", { value: class {
+        onmessage?: (event: MessageEvent) => void;
+        constructor() { setTimeout(() => this.onmessage?.(new MessageEvent("message", { data: "failed" })), 1); }
+        terminate() {}
+      }});
+    });
+    await page.goto("/?lang=zh", { waitUntil: "domcontentloaded" });
+    const state = () => page.evaluate(() => Reflect.get(window, "trackStates"));
+    await page.locator(".cm-read").click();
+    const camera = page.locator(".gp-camera-button");
+    await camera.click();
+    await page.locator(".gp-camera-menu button").first().click();
+    await expect(camera).toHaveAttribute("data-tracking", "light", { timeout: 15_000 });
+    await expect(camera).toHaveText("轻量跟随");
+    expect(await state()).toEqual(["live"]);
+    await expect(page.locator(".gp-camera video, .gp-camera canvas")).toHaveCount(0);
+    await page.locator(".gp-camera-stop").click();
+    await expect.poll(state).toEqual(["ended"]);
+    await expect(camera).not.toHaveAttribute("data-live", "true");
+  });
+
   test("glass poem reuses one canvas and settles in the same slot after animated re-entry", async ({ page, isMobile }) => {
     test.setTimeout(90_000);
     await page.emulateMedia({ reducedMotion: "no-preference" });

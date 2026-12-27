@@ -5,13 +5,14 @@ export const rows = 48;
 export type Head = { x: number; y: number; width: number; score: number };
 export type Reflection = {
   kind: "front";
+  lightweight?: boolean;
   x: number;
   y: number;
   aspect: number;
   mask: Uint8Array<ArrayBuffer>;
 };
 export type LiveView = Reflection | { kind: "rear"; video: HTMLVideoElement };
-export type ViewerReply = "ready" | "failed" | Reflection;
+export type ViewerReply = "ready" | "unsupported" | "failed" | Reflection;
 
 export function primary(heads: Head[], previous?: Head) {
   let best: Head | undefined;

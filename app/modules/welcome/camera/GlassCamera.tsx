@@ -18,9 +18,13 @@ const messages: Record<Fault, [string, string]> = {
     "Check that your camera is connected and available.",
   ],
   ended: ["相机已断开。可以重新选择镜头。", "Camera disconnected. Choose a lens to reconnect."],
+  frame: [
+    "无法读取镜头画面，相机已关闭。请重新打开页面。",
+    "Could not read camera frames. Camera off. Reopen the page in your browser.",
+  ],
   vision: [
-    "本地人形识别未能启动，已关闭相机。请稍后重试。",
-    "Local silhouette detection is unavailable. Camera off. Try again later.",
+    "两种本地识别方式都未能启动，已关闭相机。请检查网络后重新载入。",
+    "Local trackers could not start. Camera off. Check your connection and reload.",
   ],
 };
 
@@ -33,7 +37,7 @@ export function GlassCamera({
 }) {
   const [menu, setMenu] = useState(false);
   const [lens, setLens] = useState<Lens>();
-  const [active, setActive] = useState(false);
+  const [active, setActive] = useState<"full" | "light">();
   const [error, setError] = useState<Fault>();
   const current = useRef<AbortController | null>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -43,7 +47,7 @@ export function GlassCamera({
     current.current?.abort();
     current.current = null;
     setLens(undefined);
-    setActive(false);
+    setActive(undefined);
     setMenu(Boolean(fault));
     setError(fault);
   }
@@ -81,16 +85,17 @@ export function GlassCamera({
     const failed = (reason: Fault) => {
       if (!signal.aborted) stop(reason);
     };
-    let ready = false;
+    let ready: "full" | "light" | undefined;
     void connect(
       kind,
       signal,
       (view) => {
         if (signal.aborted) return;
         glass.setLiveView(view);
-        if (!ready) {
-          ready = true;
-          setActive(true);
+        const quality = view.kind === "front" && view.lightweight ? "light" : "full";
+        if (ready !== quality) {
+          ready = quality;
+          setActive(quality);
         }
       },
       failed,
@@ -107,7 +112,18 @@ export function GlassCamera({
         : "Camera access is unavailable in this browser."
       : null;
   const title = zh ? "相机光影" : "Camera light";
-  const action = lens === "front" ? (zh ? "前置跟随" : "Follow me") : zh ? "后置透景" : "Look through";
+  const action =
+    active === "light"
+      ? zh
+        ? "轻量跟随"
+        : "Lite mode"
+      : lens === "front"
+        ? zh
+          ? "前置跟随"
+          : "Follow me"
+        : zh
+          ? "后置透景"
+          : "Look through";
   const end = zh ? "关闭相机" : "Stop camera";
   return (
     <div
@@ -125,7 +141,8 @@ export function GlassCamera({
           type="button"
           ref={toggle}
           className="gp-camera-button"
-          data-live={active || undefined}
+          data-live={active ? true : undefined}
+          data-tracking={lens === "front" ? active : undefined}
           aria-expanded={menu}
           aria-label={lens ? (zh ? "切换镜头" : "Switch lens") : title}
           onClick={() => setMenu(!menu)}

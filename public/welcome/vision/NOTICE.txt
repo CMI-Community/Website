@@ -2,7 +2,7 @@ CMI uses the following MediaPipe components for on-device vision.
 Copyright Google LLC and The MediaPipe Authors. Apache License 2.0.
 See Apache-2.0.txt for the license.
 
-The classic worker bundles @mediapipe/tasks-vision 0.10.32 and CMI's local
+The local runtime bundles @mediapipe/tasks-vision 0.10.32 and CMI's local
 tracking code. The associated MediaPipe WebAssembly binaries and loaders
 are copied unmodified at build time.
 https://github.com/google-ai-edge/mediapipe
@@ -16,3 +16,10 @@ Selfie Segmenter (float16, version 1)
 https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/1/selfie_segmenter.tflite
 https://developers.google.com/ml-kit/images/vision/selfie-segmentation/selfie-model-card.pdf
 SHA-256 191ac9529ae506ee0beefa6b2c945a172dab9d07d1e802a290a4e4038226658b
+
+The optional CPU-only fallback uses the PICO facefinder (2013) cascade
+and a TypeScript adaptation of the upright tree traversal in picornt.c.
+Copyright (c) 2013 Nenad Markus. See PICO-LICENSE.txt for the MIT license.
+https://github.com/nenadmarkus/pico/tree/7d550c7/rnt
+https://github.com/nenadmarkus/pico/blob/7d550c7/rnt/cascades/facefinder
+SHA-256 d8014993e7298c7b1865d1f8b855d6dbf4ec5c808bf879e2091ab6837abf90cd
