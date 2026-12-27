@@ -445,8 +445,8 @@ export default function Community(props: Props) {
                   )}
                   empty={
                     zh
-                      ? "画一个、上传一张，或者让 AI 为你做一个。"
-                      : "Draw a prop, upload an image or create one with AI."
+                      ? "画一个道具或上传一张图，分享给大家。"
+                      : "Draw a prop or upload an image to share."
                   }
                 />
               )}

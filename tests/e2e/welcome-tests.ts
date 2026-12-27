@@ -132,6 +132,7 @@ export function defineWelcomeTests(waytoagiUrl: string) {
   });
 
   test("glass art is public only on submit, with a single counted vote across anonymous sessions", async ({ page, browser, baseURL }) => {
+    test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), "Posting artwork and votes requires the isolated local database.");
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/?lang=zh");
     await page.locator(".cm-read").click();
