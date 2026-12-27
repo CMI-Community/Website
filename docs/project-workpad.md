@@ -1,13 +1,13 @@
 # CMI 官网 Project Workpad
 
-Last updated: 2026-12-27 21:42 Asia/Bangkok
+Last updated: 2026-12-27 21:45 Asia/Bangkok
 
 这是本项目唯一动态工作台。它只保存可操作的当前状态和链接，不复制 Issue、PR、日志或聊天全文。
 
 ## Now — 玻璃相机 HTTPS 测试
 
-- [首页 #63](https://github.com/CMI-Community/Website/issues/63) · [实验 005](./experiments/EXP-2026-005-glass-camera.md) · [ADR 0022](./adr/0022-local-glass-camera.md)。仅在访客主动选择后启用镜头，模型和图像均在本机处理，官网仍为 v0.12.1。
-- VERIFIED [HTTPS 测试入口](https://staging.cmi.community/?lang=zh&v=862df7a) · [分支部署 #52123141188](https://github.com/CMI-Community/Website/actions/runs/52123141188)，Safari 兼容版 `862df7a`。未改动正式站。共享测试环境后续可能随 main 更新。
+- [首页 #63](https://github.com/CMI-Community/Website/issues/63) · [实验 005](./experiments/EXP-2026-005-glass-camera.md) · [ADR 0023](./adr/0023-local-glass-camera.md)。仅在访客主动选择后启用镜头，模型和图像均在本机处理，官网仍为 v0.12.1。
+- VERIFIED [前次 HTTPS 测试入口](https://staging.cmi.community/?lang=zh&v=862df7a) · [分支部署 #52123141188](https://github.com/CMI-Community/Website/actions/runs/52123141188)，Safari 兼容版 `862df7a`。未改动正式站。随后 main 部署了 #110，实验分支已同步该更新。
 - VERIFIED 本地验证导出隔离，测试站 WebKit 模拟已验证手机与平板的前摄跟随、柔化剪影、后摄透景和关闭。部署切换时个别资源暂时返回 404，复查脚本、模型并重试访问均已正常。UNKNOWN iPhone 和 iPad 真机授权与延迟。
 - OBSERVED 用户反馈 Safari 后置正常、前置无法启动。已在 WebKit 模拟复现两种启动失败，保留普通画布和轻量识别两条恢复路径。[复测范围](./experiments/EXP-2026-005-glass-camera.md)
 - VERIFIED 本地拍照版已验证完整画面、透明 LOGO 两种 PNG 和镜头释放。画室与读诗页共用快门，点击拍照才定格，下载与分享均由访客主动发起。
@@ -586,3 +586,7 @@ Last updated: 2026-12-27 21:42 Asia/Bangkok
 - 新会话先读根级 `AGENTS.md`、本工作台、当前 Issue 和被链接的 ADR。
 - 运行时资源名称和 GitHub 状态可能变化；执行发布、迁移或删除前必须现场验证。
 - Issue 是任务状态权威源，工作台不复制 Issue 正文；若链接状态与本页文字冲突，先以 GitHub 状态为准并在当前 PR 修正本页。
+
+## 私有手机采集箱
+
+- [#50](https://github.com/CMI-Community/Website/issues/50) · [ADR 0022](./adr/0022-private-inbox.md) · VERIFIED 合成图片经 Swift 转码、分件提交、按用户隔离，未写入公开图库。预发布与正式私有桶均无公开域名。UNKNOWN 正式站收件，发布后用受权手机核验。

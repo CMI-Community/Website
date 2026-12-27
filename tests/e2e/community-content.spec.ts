@@ -1,4 +1,4 @@
-import { createHmac, randomUUID } from "node:crypto";
+import { createHash, createHmac, randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -630,4 +630,46 @@ test("photo batch limit, independent captions, local previews and failed-only re
   expect(attempts).toBe(3);
   await page.getByLabel("查找照片", { exact: true }).fill(caption);
   await expect(page.locator(".content-grid--photos article")).toHaveCount(2);
+});
+
+// Only runs against the local test server with synthetic administrator fixtures.
+test("private phone inbox receives photos with no anonymous download", async ({ context, page, request, baseURL }) => {
+  test.skip(baseURL !== origin, "local fixtures only");
+  test.setTimeout(75_000);
+  await signIn(context);
+  await page.goto("/admin/inbox");
+  await expect(page.getByRole("heading", {name:"采集箱", exact:true})).toBeVisible();
+  await page.getByRole("button", { name:"连接拾页" }).click();
+  const response = page.waitForResponse(r => r.url().endsWith("/api/v1/admin/api-keys") && r.request().method()==="POST");
+  await page.getByRole("button", { name:"生成 7 天采集密钥" }).click();
+  const issued = await response;
+  expect(issued.status()).toBe(201);
+  const {token,key} = await issued.json();
+  const api = "/api/v1/integrations/link-inbox/inbox/";
+  const auth = {Authorization:"Bearer "+token};
+  const id = randomUUID();
+  try {
+    expect((await request.get(api+"catalog")).status()).toBe(401);
+    expect((await request.get(api+"catalog",{headers:auth})).status()).toBe(200);
+    const bytes = await page.screenshot({type:"jpeg", quality:65, clip:{x:0,y:0,width:96,height:96}});
+    const note = "Test receipt " + id;
+    const digest = createHash("sha256").update(bytes).digest("hex");
+    const manifest = {version:1,id,createdAt:new Date().toISOString(),text:"",note,container:"photo",
+      files:[{name:"local.jpg",mime:"image/jpeg",bytes:bytes.length,sha256:digest}]};
+    const result = await request.put(api+id+"/0",{headers:auth,multipart:{
+      manifest:JSON.stringify(manifest),asset:{name:"asset",mimeType:"application/octet-stream",buffer:bytes},
+    }});
+    expect(result.status()).toBe(200);
+    expect(await result.json()).toEqual({version:1,id,slot:0,stored:true});
+    const download = "/api/v1/admin/inbox/link-inbox/"+id+"/0";
+    expect((await request.get(download)).status()).toBe(401);
+    const file = await context.request.get(download);
+    expect(file.status()).toBe(200);
+    expect(file.headers()["cache-control"]).toContain("no-store");
+    expect(await file.body()).toEqual(bytes);
+    await page.reload();
+    await expect(page.getByRole("heading",{name:note})).toBeVisible();
+  } finally {
+    await context.request.post("/api/v1/admin/api-keys/"+key.id+"/revoke",{headers,data:{}});
+  }
 });

@@ -9,6 +9,7 @@ export default [
   route("admin/login", "routes/admin-login.tsx"),
   route("admin/events", "routes/admin-events.tsx"),
   route("admin/events/:id", "routes/admin-event-edit.tsx"),
+  route("admin/inbox", "routes/admin-inbox.tsx"),
   route("admin/photos", "routes/admin-photos.tsx"),
   route("admin/series", "routes/admin-series.tsx"),
   route("admin/blog", "routes/admin-blog.tsx"),

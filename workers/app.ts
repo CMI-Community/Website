@@ -1,5 +1,6 @@
 import { createRequestHandler, RouterContextProvider } from "react-router";
 import { cloudflareContext } from "../app/shared/cloudflare-context";
+import { handleCapture } from "./capture";
 import { handleActivityApi } from "./activity-api";
 import { handleEventMedia } from "./event-media";
 import { handleCommunityContentApi, handleCommunityMedia } from "./community-content";
@@ -130,6 +131,10 @@ export default {
     const url = new URL(request.url);
     if (url.pathname.startsWith("/api/glass/")) return withApiHeaders(await glassApi(request, env));
     if (url.pathname === "/api/release-visuals") return acceptRelease(request, env);
+    if (url.pathname.startsWith("/api/v1/") && url.pathname.includes("/inbox/")) {
+      const capture = await handleCapture(request,env,ctx);
+      if (capture) return withApiHeaders(capture);
+    }
     const blogMedia = await handleBlogMedia(request, env);
     if (blogMedia) return blogMedia;
     const blogApi = await handleBlogApi(request, env, ctx);
