@@ -49,7 +49,8 @@ export function plan(eventPath) {
     page("/archive/posters", "archive", "海报档案", ".cmi-wall-stage img", primary),
     page("/project/waytoagi/26-lanna-museum", "lanna", "兰纳博物馆", "#top"),
     page(program + "/ai-dojo?lang=zh", "dojo", "AI 道场", "#dojo", primary),
-    page(program + "/3D-AI-workshop?lang=zh", "workshop", "AI + 3D 工坊", "#gifts", primary),
+    // The seasonal market (#gifts) is hidden outside events. The workshop details stay visible.
+    page(program + "/3D-AI-workshop?lang=zh", "workshop", "AI + 3D 工坊", "main #visit h2", primary),
     page(tools + "/", "tools", "工具目录", "main section", primary),
     // The 191-print catalogue can exceed a browser's maximum bitmap height.
     page(tools + "/ukiyo-e/", "ukiyo", "浮世绘图录", "#grid img", primary, "viewport"),

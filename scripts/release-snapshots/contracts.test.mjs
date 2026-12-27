@@ -66,6 +66,10 @@ test("freeze distinct cases at phone and desktop widths with a strict read bound
   assert.equal(new Set(cases.map(c => c.id)).size, cases.length);
   for (const page of pages) assert.ok(allowed(page.url, "GET"));
   for (const c of cases) assert.ok(c.viewports.length >= 2);
+  const workshop = pages.find(p => p.views.some(v => v.id === "workshop"));
+  assert.equal(workshop.views[0].selector, "main #visit h2");
+  assert.equal(workshop.length, "full");
+  assert.deepEqual(workshop.views[0].widths, [390, 1280, 320]);
   for (const id of ["home", "english", "blog", "series", "site-tools"]) {
     assert.deepEqual(cases.find(c => c.id === id).viewports, ["mobile-390", "desktop-1280", "mobile-320", "desktop-1440"]);
   }
