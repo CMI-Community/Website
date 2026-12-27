@@ -263,8 +263,9 @@ body:has(.cm-shell){background:#faf9f5}
 }
 @media(max-width:740px){
   .cm-wrap{width:90%}
-  .cm-hero-inner{flex-direction:column;justify-content:center;min-height:0;gap:11px;padding:14px 0 32px}
-  .cm-glass{order:-1;position:relative;top:auto;left:auto;transform:none;width:min(112vw,46svh,805px);flex:none}
+  .cm-hero-inner{flex-direction:column;justify-content:center;min-height:0;gap:0;padding:0 0 32px}
+  /* Reuse the transparent margins of the 3:2 canvas for the controls. */
+  .cm-glass{order:-2;position:relative;top:auto;left:auto;transform:none;width:min(112vw,46svh,805px);flex:none;margin:-1.25svh 0 max(-2.3svh,-5vw)}
   .cm-intro{text-align:center;display:flex;flex-direction:column;align-items:center;width:100%;padding:0}
   .cm-intro h1{font-size:min(13.7cqw,54px);margin-left:0}
   .cm-values,.cm-shell:lang(zh) .cm-values{justify-content:center;gap:15px;font-size:16px;margin-top:12px}
@@ -349,7 +350,7 @@ body:has(.cm-shell){background:#faf9f5}
 
 @media(min-width:741px) and (max-width:1080px) and (max-aspect-ratio:9/10){
   .cm-hero-inner{flex-direction:column;justify-content:center;gap:6px;min-height:0;padding:18px 0 44px}
-  .cm-glass{position:relative;order:-1;flex:none;left:auto;top:auto;transform:none;width:min(110vw,64svh)}
+  .cm-glass{position:relative;order:-2;flex:none;left:auto;top:auto;transform:none;width:min(110vw,64svh)}
   .cm-intro{display:flex;flex-direction:column;align-items:center;text-align:center;width:100%}
   .cm-intro h1{margin-left:0}
   .cm-intro>p{margin:10px auto 18px}
@@ -382,8 +383,7 @@ body:has(.cm-shell){background:#faf9f5}
   .cm-read:hover svg{transform:rotate(-9deg)}
 }
 @media(max-width:740px),(min-width:741px) and (max-width:1080px) and (max-aspect-ratio:9/10){
-  .cm-glass{order:-2}
-  .cm-ripple-controls{position:relative;order:-1;bottom:auto;width:100%;margin:-11px 0 9px}
+  .cm-ripple-controls{position:relative;order:-1;bottom:auto;width:100%;margin-bottom:12px}
 }
 @media(max-height:520px) and (orientation:landscape) and (max-width:740px){
   .cm-glass{width:min(92vw,calc((100svh - 150px) * 1.5))}
