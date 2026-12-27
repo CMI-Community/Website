@@ -84,6 +84,9 @@ precision highp float;
 ${dither}
 uniform sampler2D shell;
 uniform sampler2D plate;
+uniform sampler2D cameraPlate;
+uniform int cameraMode;
+uniform vec2 cameraCover;
 uniform sampler2D irradiance;
 uniform vec2 cover;
 uniform vec2 pointer;
@@ -224,7 +227,13 @@ void main(){
   vec3 trans=ground;
   // Moving content is evaluated below the glass, before surface highlights.
   // Neither the floor shader nor the projection receives its clock.
-  if(mode==5) trans+=currentAt(target,time)*intensity;
+  if(cameraMode==2){
+    // Trace the RGB rays into one continuous scene under all the pieces.
+    vec2 xy=(target-.5)*size/vec2(900.,-600.)*cameraCover+.5;
+    vec2 d=chroma*size/vec2(900.,-600.)*cameraCover;
+    vec3 view=vec3(texture(cameraPlate,xy+d).r,texture(cameraPlate,xy).g,texture(cameraPlate,xy-d).b);
+    trans=mix(ground,view,.91);
+  } else if(mode==5) trans+=currentAt(target,time)*intensity;
   if(mode==4) trans=vec3(paper(target+chroma).r,paper(target).g,paper(target-chroma).b);
   // A print just below the front surface. Limit travel near the steep
   // bevel so a face cannot sample a neighbouring piece. The unchanged
@@ -235,6 +244,14 @@ void main(){
     vec2 st = printXY/vec2(900.,-600.)+.5;
     vec4 ink = texture(plate,st);
     trans = mix(trans, ink.rgb * (.76 + .24*trans), .93*ink.a);
+  }
+  if(cameraMode==1){
+    // Reflect only blurred coverage, never a front-facing photograph.
+    vec2 xy=(P.xy+6.*n.xy)/vec2(-900.,-600.)*cameraCover+.5;
+    xy.y-=.12*(1.-cameraCover.y);
+    float shadow=texture(cameraPlate,xy).r;
+    float edgeLight=texture(cameraPlate,xy+vec2(.019,.025)).r-shadow;
+    trans=mix(trans,vec3(.19,.225,.26),.235*shadow)+max(0.,edgeLight)*.24;
   }
   vec3 w=P;
   vec3 normal=n;
@@ -256,7 +273,7 @@ void main(){
   // collects the bright line of the refracted source.
   float dusk=.103+.101*shoulder+.19*clamp(5.4*sunSide,-.55,1.);
   float form=clamp(dusk,.045,.45);
-  if(mode==4) form*=.50;
+  if(mode==4 || cameraMode==2) form*=.50;
   float darkLine=.32*bell((bend-.36)*14.)+.24*bell((slope-.56)*15.);
   float kick=smoothstep(.1,.54,-sunSide);
   vec3 liquid=trans*(1.-form-.34*rim-darkLine);

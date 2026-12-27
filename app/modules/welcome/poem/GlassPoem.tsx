@@ -9,7 +9,8 @@ import { restore, persist, currentEdits, type Panel } from "./draft";
 import type { Piece } from "./objects";
 import { usesPicture } from "./share";
 import type { Shelf, StyleId } from "./looks";
-import { Sparkle, Broom, SquaresFour, UploadSimple, PlusCircle } from "@phosphor-icons/react/ssr";
+import { Camera, Sparkle, Broom, SquaresFour, UploadSimple, PlusCircle } from "@phosphor-icons/react/ssr";
+import { GlassCamera } from "../camera/GlassCamera";
 import { Wipe } from "./Wipe";
 const Community = lazy(() => import("./Community"));
 
@@ -19,6 +20,7 @@ const breaks = new Set([2, 5, 9, 12, 14, 18, 21, 24, 27, 35, 39, 44, 46, 51, 53,
 type Props = {
   host: HTMLDivElement;
   open: boolean;
+  cameraAvailable: boolean;
   zh: boolean;
   pane: RefObject<HTMLDivElement | null>;
   controller: RefObject<ReturnType<typeof mount> | null>;
@@ -40,7 +42,7 @@ function glide(dock: HTMLElement, from: DOMRect, duration: number, home?: DOMRec
   });
 }
 
-export default function GlassPoem({ open, host, zh, pane, controller, leave }: Props) {
+export default function GlassPoem({ open, cameraAvailable, host, zh, pane, controller, leave }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const home = useRef<HTMLElement | null>(null);
   const flight = useRef<Animation | null>(null);
@@ -86,7 +88,10 @@ export default function GlassPoem({ open, host, zh, pane, controller, leave }: P
     const id = setTimeout(() => setNotice(""), 3500);
     return () => clearTimeout(id);
   }, [notice]);
+  const [shooting, setShooting] = useState<"read" | "play">();
+  const photo = useRef<HTMLButtonElement>(null);
   const [playing, setPlaying] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const [visited, setVisited] = useState(false);
   const [end, setEnd] = useState(false);
 
@@ -137,7 +142,10 @@ export default function GlassPoem({ open, host, zh, pane, controller, leave }: P
     const modal = dialog.current!;
     if (modal.hasAttribute("data-leaving")) return;
     modal.setAttribute("data-leaving", "");
+    setLeaving(true);
+    setShooting(undefined);
     const done = () => {
+      setLeaving(false);
       setPlaying(false);
       setWiping(false);
       setPanel(null);
@@ -169,6 +177,12 @@ export default function GlassPoem({ open, host, zh, pane, controller, leave }: P
     setPlaying(mode === "play");
   }
 
+  function finishPhoto() {
+    if (shooting === "play") change("play");
+    setShooting(undefined);
+    requestAnimationFrame(() => photo.current?.focus({ preventScroll: true }));
+  }
+
   function step() {
     const r = reader.current!;
     r.scrollTo({
@@ -188,6 +202,7 @@ export default function GlassPoem({ open, host, zh, pane, controller, leave }: P
       aria-label={zh ? "玻璃与诗" : "Glass and poetry"}
       data-mode={playing || wiping ? "play" : "read"}
       data-visited={visited || undefined}
+      data-shooting={shooting}
       onCancel={(e) => e.preventDefault()}
       onKeyDown={(e) => {
         if (e.key === "Escape") {
@@ -214,6 +229,17 @@ export default function GlassPoem({ open, host, zh, pane, controller, leave }: P
       <button type="button" className="gp-close" aria-label={zh ? "关闭" : "Close"} onClick={close}>
         <X size={23} weight="light" aria-hidden="true" />
       </button>
+      {shooting && (
+        <button
+          type="button"
+          className="gp-photo-back"
+          aria-label={zh ? "退出拍照" : "Back"}
+          onClick={finishPhoto}
+        >
+          <ArrowLeft size={19} />
+          {zh ? "退出拍照" : "Back"}
+        </button>
+      )}
       <div className="gp-layout">
         <div className="gp-page" hidden={playing || wiping}>
           <div
@@ -254,12 +280,37 @@ export default function GlassPoem({ open, host, zh, pane, controller, leave }: P
               <ArrowLeft size={18} />
               {title}
             </button>
+          ) : shooting && open && !leaving ? (
+            <div className="gp-photo-dock">
+              <GlassCamera
+                zh={zh}
+                controller={controller}
+                host={host}
+                reader={reader}
+                cameraAvailable={cameraAvailable}
+                done={finishPhoto}
+              />
+            </div>
           ) : (
             <div className="gp-links">
               <button
                 type="button"
+                className="gp-camera-button"
+                ref={photo}
+                aria-label={zh ? "拍照" : "Camera"}
+                onClick={() => {
+                  setShooting(playing ? "play" : "read");
+                  if (playing) change("read");
+                }}
+              >
+                <Camera size={20} weight="fill" />
+                <span>{zh ? "拍照" : "Camera"}</span>
+              </button>
+              <button
+                type="button"
                 ref={toggle}
                 className="gp-toggle"
+                aria-label={playing ? title : tip}
                 onClick={() => change(playing ? "read" : "play")}
               >
                 {playing ? <ArrowLeft size={18} /> : <PaintBrush size={19} weight="duotone" />}

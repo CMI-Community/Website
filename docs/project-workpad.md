@@ -1,10 +1,19 @@
 # CMI 官网 Project Workpad
 
-Last updated: 2026-12-27 19:09 Asia/Bangkok
+Last updated: 2026-12-27 21:49 Asia/Bangkok
 
 这是本项目唯一动态工作台。它只保存可操作的当前状态和链接，不复制 Issue、PR、日志或聊天全文。
 
-## Now — 玻璃位置和入口
+## Now — 玻璃相机 HTTPS 测试
+
+- [首页 #63](https://github.com/CMI-Community/Website/issues/63) · [实验 005](./experiments/EXP-2026-005-glass-camera.md) · [ADR 0023](./adr/0023-local-glass-camera.md)。仅在访客主动选择后启用镜头，模型和图像均在本机处理，官网仍为 v0.12.1。
+- VERIFIED [HTTPS 拍照版](https://staging.cmi.community/?lang=zh&v=8eaf99d) · [分支部署 #52125145420](https://github.com/CMI-Community/Website/actions/runs/52125145420)，提交 `8eaf99d`，含已合入 main 的 #110。未发布至正式站。后续 main 部署可能替换共享测试环境。
+- VERIFIED 进入 cosplay 后点击玻璃下方或画室顶栏的相机。在测试站用 WebKit 模拟前置、轻量和后置镜头，核对两份 PNG 的内容、透明遮罩和镜头关闭。UNKNOWN iPhone 和 iPad 真机授权、延迟、保存相册和系统分享体验。
+- OBSERVED 用户反馈 Safari 后置正常、前置无法启动。已在 WebKit 模拟复现两种启动失败，保留普通画布和轻量识别两条恢复路径。[复测范围](./experiments/EXP-2026-005-glass-camera.md)
+- VERIFIED 本地验证常规作品导出仍排除镜头输入。快门定格当前取景，下载与分享由访客主动发起。
+- 已排队，未实现。[一键换装 #108](https://github.com/CMI-Community/Website/issues/108) · [全屏展示 #109](https://github.com/CMI-Community/Website/issues/109)。
+
+## Snapshot — 玻璃位置和入口
 
 - VERIFIED [v0.12.1 正式发布](./releases/v0.12.1.md) · [官网版本记录](https://cmi.community/versions#release-d8880613591) · [浏览器回归用例](../tests/e2e/welcome-tests.ts)。中英文首页统一从 cosplay 进入读诗和画室，移动端入口在玻璃下方。
 - VERIFIED 电脑、手机与 iPad 横竖四种模拟尺寸重复进入时，画布回到相同落点并保留创作。UNKNOWN 真机倾斜手感与 Apple Pencil 延迟。
