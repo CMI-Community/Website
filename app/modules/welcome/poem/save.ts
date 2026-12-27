@@ -20,13 +20,21 @@ export async function frameGlass(host: HTMLElement, gpu: ReturnType<typeof mount
   const props = Array.from(host.querySelectorAll<HTMLImageElement>(".gp-prop"));
   await Promise.all([glass, ...props].map((img) => img.decode()));
   ctx.drawImage(glass, 0, 0, 1800, 1200);
-  if (!src) {
-    ctx.globalCompositeOperation = plate.dataset.glaze === "true" ? "source-over" : "multiply";
-    ctx.globalAlpha = 0.84;
-    ctx.drawImage(plate, 0, 0, 1800, 1200);
-    ctx.globalAlpha = 1;
-    ctx.globalCompositeOperation = "source-over";
-  }
+  if (!src) drawInk(ctx, plate);
+  drawProps(ctx, props);
+  return output;
+}
+
+export function drawInk(ctx: CanvasRenderingContext2D, plate: HTMLCanvasElement) {
+  ctx.save();
+  ctx.globalCompositeOperation = plate.dataset.glaze === "true" ? "source-over" : "multiply";
+  ctx.globalAlpha = 0.84;
+  ctx.drawImage(plate, 0, 0, 1800, 1200);
+  ctx.restore();
+}
+
+export function drawProps(ctx: CanvasRenderingContext2D, props: HTMLImageElement[]) {
+  ctx.save();
   ctx.shadowColor = "rgba(51,33,18,.25)";
   ctx.shadowOffsetX = 4;
   ctx.shadowOffsetY = 9;
@@ -37,7 +45,7 @@ export async function frameGlass(host: HTMLElement, gpu: ReturnType<typeof mount
     const width = parseFloat(img.style.width) * 18;
     ctx.drawImage(cropped(img), x - width / 2, y - width * 0.4, width, width * 0.8);
   }
-  return output;
+  ctx.restore();
 }
 
 export async function saveGlass(host: HTMLElement, gpu: ReturnType<typeof mount> | null) {

@@ -1,3 +1,4 @@
+import { columns, rows, type LiveView } from "../camera/viewer";
 import { vertex, tableVertex, surface, table, glass, glint, glintVertex } from "./optics";
 
 export type Medium = HTMLImageElement | HTMLVideoElement | HTMLCanvasElement;
@@ -155,6 +156,17 @@ export function renderer(canvas: HTMLCanvasElement, bytes: ArrayBuffer, light: H
   gl.drawElements(gl.TRIANGLES, indices.length / 2, gl.UNSIGNED_SHORT, 0);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.deleteFramebuffer(fbo);
+  texture(3, gl.LINEAR);
+  let lastView: LiveView | undefined;
+  let cameraTime = -1;
+  function clearCamera() {
+    gl!.activeTexture(gl!.TEXTURE3);
+    gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.RGBA, 1, 1, 0, gl!.RGBA, gl!.UNSIGNED_BYTE, null);
+    gl!.activeTexture(gl!.TEXTURE2);
+    lastView = undefined;
+    cameraTime = -1;
+  }
+  clearCamera();
   texture(2, gl.LINEAR);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
   gl.useProgram(floor.p);
@@ -163,12 +175,14 @@ export function renderer(canvas: HTMLCanvasElement, bytes: ArrayBuffer, light: H
   gl.uniform1i(object.u.irradiance, 0);
   gl.uniform1i(object.u.shell, 1);
   gl.uniform1i(object.u.plate, 2);
+  gl.uniform1i(object.u.cameraPlate, 3);
   let uploaded: Medium | undefined;
   let videoTime = -1;
   let lastInk: Scene["ink"];
   const max = gl.getParameter(gl.MAX_TEXTURE_SIZE);
   return {
-    draw(scene: Scene, x: number, y: number, t: number) {
+    clearCamera,
+    draw(scene: Scene, x: number, y: number, t: number, live?: LiveView) {
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       if (scene.shadow > 0) {
@@ -218,6 +232,25 @@ export function renderer(canvas: HTMLCanvasElement, bytes: ArrayBuffer, light: H
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
       }
       lastInk = scene.ink;
+      // An independent sampler means the preview can never overwrite a
+      // drawing texture, or enter the export pass when live is omitted.
+      const rear = live?.kind === "rear" ? live.video : undefined;
+      const front = live?.kind === "front" ? live : undefined;
+      const ready = rear && rear.readyState >= 2 && rear.videoWidth && rear.videoHeight;
+      gl.uniform1i(u.cameraMode, front ? 1 : ready ? 2 : 0);
+      if (live && (front || ready) && (live !== lastView || (rear && rear.currentTime !== cameraTime))) {
+        gl.activeTexture(gl.TEXTURE3);
+        if (front) {
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, columns, rows, 0, gl.RED, gl.UNSIGNED_BYTE, front.mask);
+        } else if (rear) {
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, rear);
+          cameraTime = rear.currentTime;
+        }
+        const scale = 1.5 / (front ? front.aspect : rear!.videoWidth / rear!.videoHeight);
+        gl.uniform2f(u.cameraCover, Math.min(1, scale), Math.min(1, 1 / scale));
+        lastView = live;
+        gl.activeTexture(gl.TEXTURE2);
+      }
       gl.uniform2f(u.pointer, x, y);
       gl.uniform1f(u.time, t);
       gl.uniform1i(u.mode, scene.mode);

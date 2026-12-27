@@ -196,6 +196,7 @@ export function GlassLogo({ scene, zh = false }: { scene?: Partial<Scene>; zh?: 
         <Suspense fallback={null}>
           <Poem
             open={reading}
+            cameraAvailable={ready && animated}
             host={host}
             zh={zh}
             pane={pane}

@@ -1,3 +1,4 @@
+import type { LiveView } from "../camera/viewer";
 import { followTilt, type TiltState } from "./tilt";
 import { base, renderer, type Scene } from "./render";
 
@@ -25,8 +26,10 @@ export function mount(canvas: HTMLCanvasElement, options: Options = {}) {
     started = false,
     ready = false,
     lost = false,
-    paused = false;
+    paused = false,
+    reviewing = false;
   let gpu: ReturnType<typeof renderer> | undefined;
+  let live: LiveView | undefined;
   let targetX = 0,
     targetY = 0,
     x = 0,
@@ -39,7 +42,7 @@ export function mount(canvas: HTMLCanvasElement, options: Options = {}) {
   let releaseTimer = 0;
   let maxWidth = options.studio ? 2160 : 1800,
     slow = 0;
-  const running = () => alive && !lost && visible && !document.hidden;
+  const running = () => alive && !lost && visible && !document.hidden && !reviewing;
   const motion = () => !paused && (options.studio || !reduced.matches);
   function size() {
     const dpr = Math.min(3, Math.max(1.6, devicePixelRatio));
@@ -59,7 +62,9 @@ export function mount(canvas: HTMLCanvasElement, options: Options = {}) {
     frame = 0;
     if (!running() || !gpu) return;
     try {
-      const interactive = x !== targetX || y !== targetY;
+      const tx = live?.kind === "front" ? live.x : targetX;
+      const ty = live?.kind === "front" ? live.y : targetY;
+      const interactive = x !== tx || y !== ty;
       const drifting = scene.mode === 5 && motion();
       // A very slow underlay can use 30 fps. Follow input at display rate,
       // and avoid mistaking intentional frame spacing for a slow device.
@@ -83,12 +88,12 @@ export function mount(canvas: HTMLCanvasElement, options: Options = {}) {
         size();
       }
       const k = 1 - Math.exp(-delta / 78);
-      x += (targetX - x) * k;
-      y += (targetY - y) * k;
-      const moving = Math.abs(x - targetX) + Math.abs(y - targetY) > 0.0015;
+      x += (tx - x) * k;
+      y += (ty - y) * k;
+      const moving = Math.abs(x - tx) + Math.abs(y - ty) > 0.0015;
       if (!moving) {
-        x = targetX;
-        y = targetY;
+        x = tx;
+        y = ty;
       }
       const flow =
         motion() &&
@@ -97,7 +102,7 @@ export function mount(canvas: HTMLCanvasElement, options: Options = {}) {
           (scene.mode === 4 && scene.medium instanceof HTMLVideoElement && !scene.medium.paused));
       if (flow) elapsed += delta * 0.001;
       if (scene.mode === 5 && elapsed >= 32) elapsed %= 32;
-      gpu.draw(scene, x, y, elapsed);
+      gpu.draw(scene, x, y, elapsed, live);
       if (!ready) {
         ready = true;
         canvas.dataset.ready = "true";
@@ -280,27 +285,56 @@ export function mount(canvas: HTMLCanvasElement, options: Options = {}) {
     gpu = undefined;
     canvas.removeAttribute("data-ready");
   }
+  // WebGL discards the back buffer after each paint. Copy synchronously
+  // before restoring the live size, without changing CSS or capturing video.
+  function readFrame<T>(localPhoto: boolean, copy: () => T) {
+    if (!gpu || !running() || !ready) return;
+    const w = canvas.width,
+      h = canvas.height;
+    try {
+      canvas.width = 1800;
+      canvas.height = 1200;
+      const neutral = !localPhoto && live;
+      gpu.draw(scene, neutral ? 0 : x, neutral ? 0 : y, elapsed, localPhoto ? live : undefined);
+      return copy();
+    } finally {
+      canvas.width = w;
+      canvas.height = h;
+      gpu.draw(scene, x, y, elapsed, live);
+    }
+  }
   return {
     destroy,
     redraw: wake,
     toggleTilt: tilt?.toggle,
     reset,
-    capture() {
-      if (!gpu || !running()) return;
-      // Export at the same scale as the downloadable mask. A synchronous
-      // read keeps the browser's original user gesture for repeated downloads.
-      const w = canvas.width,
-        h = canvas.height;
-      try {
-        canvas.width = 1800;
-        canvas.height = 1200;
-        gpu.draw(scene, x, y, elapsed);
-        return canvas.toDataURL("image/png");
-      } finally {
-        canvas.width = w;
-        canvas.height = h;
-        gpu.draw(scene, x, y, elapsed);
+    holdPhoto(value: boolean) {
+      reviewing = value;
+      if (value) {
+        cancelAnimationFrame(frame);
+        frame = previous = nextDrift = 0;
+      } else if (alive) sync();
+    },
+    setLiveView(view?: LiveView) {
+      if (!view && live) {
+        x = targetX;
+        y = targetY;
+        gpu?.clearCamera();
       }
+      live = view;
+      wake();
+    },
+    // Existing studio downloads and the public wall stay camera-free.
+    capture() {
+      return readFrame(false, () => canvas.toDataURL("image/png"));
+    },
+    // Only the local shutter can copy the composited glass with its light,
+    // silhouette or refracted landscape. Never expose the source video.
+    copyPhoto(target: CanvasRenderingContext2D) {
+      return readFrame(true, () => {
+        target.drawImage(canvas, 0, 0);
+        return true;
+      });
     },
     aim(px: number, py: number) {
       pointing = true;

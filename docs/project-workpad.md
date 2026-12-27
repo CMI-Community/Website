@@ -1,12 +1,12 @@
 # CMI 官网 Project Workpad
 
-Last updated: 2026-12-27 22:39 Asia/Bangkok
+Last updated: 2026-12-27 23:12 Asia/Bangkok
 
 这是本项目唯一动态工作台。它只保存可操作的当前状态和链接，不复制 Issue、PR、日志或聊天全文。
 
 ## Now — 私有素材归类与编辑中心
 
-- [任务 #50](https://github.com/CMI-Community/Website/issues/50) · [ADR 0023](./adr/0023-studio-library.md)。手机采集箱实测收件和预览通过。编辑中心与多重归类在独立分支验证，部署以正式发布记录为准。
+- [任务 #50](https://github.com/CMI-Community/Website/issues/50) · [ADR 0024](./adr/0024-studio-library.md)。手机采集箱实测收件和预览通过。编辑中心与多重归类在独立分支验证，部署以正式发布记录为准。
 
 - VERIFIED 官网候选版已支持从采集箱、活动、照片、栏目和博客选择素材，公众号原文与官网页面分开引用。本地合成账号已验证私有图文插入、保存、重新打开与匿名访问限制。UNKNOWN 真实管理员线上验收。未部署此变更。
 
@@ -14,7 +14,14 @@ Last updated: 2026-12-27 22:39 Asia/Bangkok
 
 - VERIFIED [v0.13.0](./releases/v0.13.0.md) 已部署。后台按所有者展示完整剪藏。手机首次配对和验收状态见发布记录。
 
-## 玻璃位置和入口
+## Snapshot — 玻璃拍照已上线
+
+- VERIFIED [v0.14.0 发布记录](./releases/v0.14.0.md) · [首页 #63](https://github.com/CMI-Community/Website/issues/63) · [合入 #111](https://github.com/CMI-Community/Website/pull/111) · [正式部署](https://github.com/CMI-Community/Website/actions/runs/52132215074)。运行提交 `4f22a84` 包含上一版 #110 的采集箱更新。
+- [官网](https://cmi.community/?lang=zh) 点 cosplay，从读诗页或画室进入拍照。无需启用镜头即可定格。前置只显示光影与轮廓，后置景色限定在玻璃内。普通作品导出和作品墙不含摄像头输入。[实验 005](./experiments/EXP-2026-005-glass-camera.md) · [ADR 0023](./adr/0023-local-glass-camera.md)。
+- VERIFIED 正式站 WebKit 模拟前置、轻量跟随和后置取景，核对完整画面、透明标志和相机停止。UNKNOWN 真机授权、弱光跟随与系统相册保存体验。
+- 已排队，未实现。[一键换装 #108](https://github.com/CMI-Community/Website/issues/108) · [全屏展示 #109](https://github.com/CMI-Community/Website/issues/109)。
+
+## Snapshot — 玻璃位置和入口
 
 - VERIFIED [v0.12.1 正式发布](./releases/v0.12.1.md) · [官网版本记录](https://cmi.community/versions#release-d8880613591) · [浏览器回归用例](../tests/e2e/welcome-tests.ts)。中英文首页统一从 cosplay 进入读诗和画室，移动端入口在玻璃下方。
 - VERIFIED 电脑、手机与 iPad 横竖四种模拟尺寸重复进入时，画布回到相同落点并保留创作。UNKNOWN 真机倾斜手感与 Apple Pencil 延迟。
