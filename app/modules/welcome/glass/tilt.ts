@@ -30,7 +30,15 @@ export function followTilt(report: (state: TiltState) => void, aim: (x: number, 
         requestPermission?: () => Promise<string>;
       })
     | undefined;
-  if (!orientation || !window.isSecureContext || !navigator.maxTouchPoints) return;
+  if (!orientation || !window.isSecureContext) return;
+  // Some WebKit touch surfaces report zero touch points even with a
+  // coarse pointer. Use the same signals as the drawing tools.
+  if (
+    !navigator.maxTouchPoints &&
+    !("ontouchstart" in window) &&
+    !window.matchMedia("(any-pointer: coarse)").matches
+  )
+    return;
   let state: TiltState = "off";
   let alive = true,
     visible = false,

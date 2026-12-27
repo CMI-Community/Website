@@ -6,7 +6,7 @@ Last updated: 2026-12-27 17:09 Asia/Bangkok
 
 ## Now — 首页本地预览
 
-- [#63](https://github.com/CMI-Community/Website/issues/63) · [ADR 0021](./adr/0021-glass-community.md) · 新增移动端倾斜感光。云端无独立模型密钥时按图库匹配，保留手绘上传。VERIFIED 本地素材库含 160 种表情与角色、250 件装饰与道具、四种画风。已验证图库搭配、局部擦拭保留、白色提亮、小橡皮和触控笔压力模拟。UNKNOWN 实体 iPad 与 Apple Pencil 的手感，未部署。
+- [#63](https://github.com/CMI-Community/Website/issues/63) · [ADR 0021](./adr/0021-glass-community.md) · 预发布发现首屏脚本就绪前的点击可能丢失，部分 WebKit 触屏报告 0 个触点。入口在交互就绪后启用，倾斜感光同时检测触摸事件和粗指针。云端无独立模型密钥时按图库匹配，保留手绘上传。VERIFIED 本地素材库含 160 种表情与角色、250 件装饰与道具、四种画风。已验证图库搭配、局部擦拭保留、白色提亮、小橡皮和触控笔压力模拟。UNKNOWN 实体 iPad 与 Apple Pencil 的手感，未部署。
 - [#63](https://github.com/CMI-Community/Website/issues/63) · [ADR 0021](./adr/0021-glass-community.md) · VERIFIED 本机 Worker 和隔离 D1、R2 已验证匿名与署名发布、作品墙、同出口去重投票、擦净与首页保留、手绘和图片共享、本机模型搭配。UNKNOWN 云端模型、线上边缘限流与内容治理，未迁移线上数据，未部署。
 - [#63](https://github.com/CMI-Community/Website/issues/63) · [EXP-2026-004 玻璃里的诗](./experiments/EXP-2026-004-glass-poem.md) · VERIFIED 本地已验证阅读、表情折射、染色、手绘、装扮和保存。未发布，正式站保留 v0.11.1。
 

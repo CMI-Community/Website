@@ -24,6 +24,7 @@ describe("Glass poem", () => {
     const device = Object.assign(new EventTarget(), {
       DeviceOrientationEvent: { requestPermission: permission },
       isSecureContext: true,
+      ontouchstart: null,
       clearTimeout,
       setTimeout,
     });
@@ -33,7 +34,7 @@ describe("Glass poem", () => {
     const move = (gamma: number) =>
       device.dispatchEvent(Object.assign(new Event("deviceorientation"), { beta: 0, gamma }));
     vi.stubGlobal("window", device);
-    vi.stubGlobal("navigator", { maxTouchPoints: 5 });
+    vi.stubGlobal("navigator", { maxTouchPoints: 0 });
     vi.stubGlobal("screen", { orientation });
     const tilt = followTilt(notify, aim)!;
     try {
