@@ -136,6 +136,7 @@ export function GlassLogo({ scene, zh = false }: { scene?: Partial<Scene>; zh?: 
         <button
           type="button"
           className="cm-read"
+          disabled={!host}
           aria-haspopup="dialog"
           aria-expanded={reading}
           onClick={() => {

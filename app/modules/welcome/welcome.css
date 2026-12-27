@@ -371,6 +371,7 @@ body:has(.cm-shell){background:#faf9f5}
   position:absolute;z-index:2;right:99px;bottom:17px;display:flex;align-items:center;gap:7px;
   height:42px;min-width:48px;color:#565c51;font-size:14px;letter-spacing:.07em
 }
+.cm-hero-inner .cm-read:disabled{visibility:hidden}
 .cm-hero-inner .cm-read:hover{color:#8d4b35}
 .cm-read svg{transition:transform .35s}
 .cm-read:hover svg{transform:rotate(-12deg) translateY(-2px)}
