@@ -1,16 +1,14 @@
 # CMI 官网 Project Workpad
 
-Last updated: 2026-12-27 21:49 Asia/Bangkok
+Last updated: 2026-12-27 22:58 Asia/Bangkok
 
 这是本项目唯一动态工作台。它只保存可操作的当前状态和链接，不复制 Issue、PR、日志或聊天全文。
 
-## Now — 玻璃相机 HTTPS 测试
+## Now — 玻璃拍照已上线
 
-- [首页 #63](https://github.com/CMI-Community/Website/issues/63) · [实验 005](./experiments/EXP-2026-005-glass-camera.md) · [ADR 0023](./adr/0023-local-glass-camera.md)。仅在访客主动选择后启用镜头，模型和图像均在本机处理，官网仍为 v0.12.1。
-- VERIFIED [HTTPS 拍照版](https://staging.cmi.community/?lang=zh&v=8eaf99d) · [分支部署 #52125145420](https://github.com/CMI-Community/Website/actions/runs/52125145420)，提交 `8eaf99d`，含已合入 main 的 #110。未发布至正式站。后续 main 部署可能替换共享测试环境。
-- VERIFIED 进入 cosplay 后点击玻璃下方或画室顶栏的相机。在测试站用 WebKit 模拟前置、轻量和后置镜头，核对两份 PNG 的内容、透明遮罩和镜头关闭。UNKNOWN iPhone 和 iPad 真机授权、延迟、保存相册和系统分享体验。
-- OBSERVED 用户反馈 Safari 后置正常、前置无法启动。已在 WebKit 模拟复现两种启动失败，保留普通画布和轻量识别两条恢复路径。[复测范围](./experiments/EXP-2026-005-glass-camera.md)
-- VERIFIED 本地验证常规作品导出仍排除镜头输入。快门定格当前取景，下载与分享由访客主动发起。
+- VERIFIED [v0.14.0 发布记录](./releases/v0.14.0.md) · [首页 #63](https://github.com/CMI-Community/Website/issues/63) · [合入 #111](https://github.com/CMI-Community/Website/pull/111) · [正式部署](https://github.com/CMI-Community/Website/actions/runs/52132215074)。运行提交 `4f22a84` 包含上一版 #110 的采集箱更新。
+- [官网](https://cmi.community/?lang=zh) 点 cosplay，从读诗页或画室进入拍照。无需启用镜头即可定格。前置只显示光影与轮廓，后置景色限定在玻璃内。普通作品导出和作品墙不含摄像头输入。[实验 005](./experiments/EXP-2026-005-glass-camera.md) · [ADR 0023](./adr/0023-local-glass-camera.md)。
+- VERIFIED 正式站 WebKit 模拟前置、轻量跟随和后置取景，核对完整画面、透明标志和相机停止。UNKNOWN 真机授权、弱光跟随与系统相册保存体验。
 - 已排队，未实现。[一键换装 #108](https://github.com/CMI-Community/Website/issues/108) · [全屏展示 #109](https://github.com/CMI-Community/Website/issues/109)。
 
 ## Snapshot — 玻璃位置和入口
