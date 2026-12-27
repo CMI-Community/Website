@@ -1,13 +1,14 @@
 # CMI 官网 Project Workpad
 
-Last updated: 2026-12-27 19:43 Asia/Bangkok
+Last updated: 2026-12-27 21:18 Asia/Bangkok
 
 这是本项目唯一动态工作台。它只保存可操作的当前状态和链接，不复制 Issue、PR、日志或聊天全文。
 
-## Now — 玻璃相机本地实验
+## Now — 玻璃相机 HTTPS 测试
 
 - [首页 #63](https://github.com/CMI-Community/Website/issues/63) · [实验 005](./experiments/EXP-2026-005-glass-camera.md) · [ADR 0022](./adr/0022-local-glass-camera.md)。仅在访客主动选择后启用镜头，模型和图像均在本机处理，官网仍为 v0.12.1。
-- VERIFIED 本地模拟已验证方向、剪影、后摄透景、退出和导出隔离。UNKNOWN 真实设备的相机权限与延迟，尚未上线。
+- VERIFIED [HTTPS 测试入口](https://staging.cmi.community/?lang=zh&v=0744700) · [分支部署 #52121072444](https://github.com/CMI-Community/Website/actions/runs/52121072444)，提交 `0744700`。进入 cosplay 后选择「相机光影」。未改动正式站。共享测试环境后续可能随 main 更新。
+- VERIFIED 本地验证导出隔离，测试站 WebKit 模拟已验证手机与平板的前摄跟随、柔化剪影、后摄透景和关闭。部署切换时个别资源暂时返回 404，复查脚本、模型并重试访问均已正常。UNKNOWN iPhone 和 iPad 真机授权与延迟。
 - 已排队，未实现。[一键换装 #108](https://github.com/CMI-Community/Website/issues/108) · [全屏展示 #109](https://github.com/CMI-Community/Website/issues/109)。
 
 ## Snapshot — 玻璃位置和入口
