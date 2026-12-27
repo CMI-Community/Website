@@ -32,8 +32,6 @@ export function GlassLogo({ scene, zh = false }: { scene?: Partial<Scene>; zh?: 
   const controller = useRef<ReturnType<typeof mount> | null>(null);
   const [ready, setReady] = useState(false);
   const [tilt, setTilt] = useState<TiltState>("hidden");
-  const [paused, setPaused] = useState(false);
-  const [shown, setShown] = useState(true);
   const animated = !scene || scene.mode === 5;
   useEffect(() => {
     const canvas = layer.current;
@@ -85,12 +83,6 @@ export function GlassLogo({ scene, zh = false }: { scene?: Partial<Scene>; zh?: 
     };
   }, [scene]);
 
-  useEffect(() => {
-    if (!ready || !animated) return;
-    controller.current?.set({ mode: shown ? 5 : 0 });
-    controller.current?.pause(paused && shown);
-  }, [ready, animated, shown, paused]);
-
   const tracking = tilt === "on";
   const tiltLabel = zh
     ? tracking
@@ -99,9 +91,6 @@ export function GlassLogo({ scene, zh = false }: { scene?: Partial<Scene>; zh?: 
     : tracking
       ? "Turn off tilt lighting"
       : "Turn on tilt lighting";
-  const play = !shown || paused;
-  const playback = zh ? (play ? "播放光纹" : "暂停光纹") : play ? "Play ripples" : "Pause ripples";
-  const compare = zh ? (shown ? "隐藏光纹" : "显示光纹") : shown ? "Hide ripples" : "Show ripples";
   return (
     <>
       <div className="cm-glass" aria-hidden="true">
@@ -133,48 +122,35 @@ export function GlassLogo({ scene, zh = false }: { scene?: Partial<Scene>; zh?: 
         </div>
       </div>
       {animated && (
-        <button
-          type="button"
-          className="cm-read"
-          disabled={!host}
-          aria-haspopup="dialog"
-          aria-expanded={reading}
-          onClick={() => {
-            setLoaded(true);
-            setReading(true);
-          }}
-        >
-          <svg
-            viewBox="0 0 24 24"
-            width="18"
-            height="18"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
+        <div className="cm-ripple-controls" role="group" aria-label={zh ? "玻璃互动" : "Glass controls"}>
+          <button
+            type="button"
+            className="cm-read"
+            disabled={!host}
+            aria-haspopup="dialog"
+            aria-expanded={reading}
+            onClick={() => {
+              setLoaded(true);
+              setReading(true);
+            }}
           >
-            <path d="M3 21 16 8m-11 11 1-8 7-7a5 5 0 1 1 7 7l-3 3-4 1 1.4 1.5-2.5 2.1L5 19Z" />
-          </svg>
-          {zh ? "读诗" : "Read poem"}
-        </button>
-      )}
-      {loaded && host && (
-        <Suspense fallback={null}>
-          <Poem
-            open={reading}
-            host={host}
-            zh={zh}
-            pane={pane}
-            controller={controller}
-            leave={() => setReading(false)}
-          />
-        </Suspense>
-      )}
-      {animated && ready && (
-        <div className="cm-ripple-controls" role="group" aria-label={zh ? "玻璃光纹" : "Glass ripples"}>
-          {tilt !== "hidden" && (
+            <svg
+              viewBox="0 0 24 24"
+              width="20"
+              height="20"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M2.2 6.2c3.6-.5 6.8-.1 9.8 1.8 3-1.9 6.2-2.3 9.8-1.8-.2 6.6-2.5 11.1-6.4 11.1-1.9 0-2.2-2.1-3.4-2.1s-1.5 2.1-3.4 2.1C4.7 17.3 2.4 12.8 2.2 6.2Z" />
+              <path d="M5.9 10.7c1.5-.4 2.6.1 3.6 1.4m8.6-1.4c-1.5-.4-2.6.1-3.6 1.4" />
+            </svg>
+            cosplay
+          </button>
+          {ready && tilt !== "hidden" && (
             <>
               <button
                 className="cm-tilt"
@@ -214,43 +190,19 @@ export function GlassLogo({ scene, zh = false }: { scene?: Partial<Scene>; zh?: 
               )}
             </>
           )}
-          <button
-            type="button"
-            title={playback}
-            aria-label={playback}
-            onClick={() => {
-              setShown(true);
-              setPaused(!play);
-            }}
-          >
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              {play ? (
-                <path d="M6 4.5a1 1 0 0 1 1.53-.85L20 11.15a1 1 0 0 1 0 1.7L7.53 20.35A1 1 0 0 1 6 19.5Z" />
-              ) : (
-                <>
-                  <rect x="6" y="4" width="4" height="16" rx="1" />
-                  <rect x="14" y="4" width="4" height="16" rx="1" />
-                </>
-              )}
-            </svg>
-          </button>
-          <button type="button" title={compare} aria-label={compare} onClick={() => setShown(!shown)}>
-            <svg
-              width="19"
-              height="19"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.65"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="m2.6 8.4 9.4-5 9.4 5-9.4 5zM3 13l9 4.6 9-4.6M3 17l9 4.6 9-4.6" />
-              {!shown && <path d="M3 2.5 21 21.5" />}
-            </svg>
-          </button>
         </div>
+      )}
+      {loaded && host && (
+        <Suspense fallback={null}>
+          <Poem
+            open={reading}
+            host={host}
+            zh={zh}
+            pane={pane}
+            controller={controller}
+            leave={() => setReading(false)}
+          />
+        </Suspense>
       )}
     </>
   );

@@ -5,6 +5,69 @@ const workshop = "https://program.cmi.community/3D-AI-workshop?lang=en#gifts";
 const prints = "https://tool.cmi.community/ukiyo-e/?lang=en";
 
 export function defineWelcomeTests(waytoagiUrl: string) {
+  test("glass poem reuses one canvas and settles in the same slot after animated re-entry", async ({ page, isMobile }) => {
+    test.setTimeout(90_000);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto(isMobile ? "/?lang=zh" : "/?lang=en", { waitUntil: "domcontentloaded" });
+    const trigger = page.getByRole("button", { name: "cosplay", exact: true });
+    const dialog = page.locator("dialog.gp");
+    const surface = page.locator(".cm-pane > canvas");
+    await expect(trigger).toBeEnabled();
+    await expect(page.locator(".cm-ripple-controls button:not(.cm-read,.cm-tilt)")).toHaveCount(0);
+    if (!isMobile) await expect(page.locator(".cm-tilt")).toHaveCount(0);
+    await page.evaluate(() => document.fonts.ready.then(() => true));
+    const original = await surface.elementHandle();
+    const home = await surface.boundingBox();
+    if (isMobile) {
+      const button = await trigger.boundingBox();
+      expect(button!.y).toBeGreaterThan(home!.y + home!.height * 0.85);
+    }
+    const settled = async () => {
+      await page.waitForFunction(() => {
+        const slot = document.querySelector(".gp-art");
+        const dock = document.querySelector(".gp-dock");
+        return slot && dock?.querySelector(".cm-pane > canvas") &&
+          getComputedStyle(slot).transform === "none" && getComputedStyle(dock).transform === "none";
+      }, null, { timeout: 10_000 });
+      const box = await surface.evaluate((node, start) => {
+        const side = node.closest(".gp-side")!.getBoundingClientRect();
+        const { x, y, width, height } = node.getBoundingClientRect();
+        return { same: node === start, x, y, width, height, offset: x + width / 2 - side.x - side.width / 2 };
+      }, original);
+      expect(box.same).toBe(true);
+      expect(Math.abs(box.offset)).toBeLessThan(1);
+      return box;
+    };
+    const close = async () => {
+      await dialog.locator(".gp-close").click();
+      await expect(dialog).toBeHidden();
+      await expect(page.locator(".cm-glass .cm-pane > canvas")).toHaveCount(1);
+      expect(await surface.boundingBox()).toEqual(home);
+    };
+    await trigger.click();
+    const reading = await settled();
+    const toggle = dialog.locator(".gp-toggle");
+    await toggle.click();
+    await expect(dialog.locator(".gp-tools")).toBeVisible();
+    const playing = await settled();
+    await close();
+    await trigger.click();
+    expect(await settled()).toEqual(reading);
+    await dialog.locator(".gp-wipe").click();
+    await expect(dialog.locator(".gp-clean")).toBeVisible();
+    // Reverse before the last animation has settled.
+    await toggle.click();
+    await dialog.locator(".gp-links .gp-toggle").click();
+    await expect(dialog.locator(".gp-tools")).toBeVisible();
+    expect(await settled()).toEqual(playing);
+    await close();
+    await trigger.click();
+    await close();
+    await trigger.click();
+    expect(await settled()).toEqual(reading);
+    await close();
+  });
+
   test("glass poem preserves reading, fits faces and exits only with its close control", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/?lang=zh", { waitUntil: "domcontentloaded" });

@@ -1,5 +1,5 @@
 import { useEffect, lazy, Suspense, useLayoutEffect, useRef, useState, type RefObject } from "react";
-import { createPortal } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import { ArrowDown, ArrowUp, ArrowLeft, PaintBrush, X } from "@phosphor-icons/react/ssr";
 import type { mount } from "../glass/mount";
 import source from "./poem.txt?raw";
@@ -26,28 +26,25 @@ type Props = {
 };
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-function glide(element: HTMLElement, from: DOMRect, to: DOMRect, duration: number, returning = false) {
-  const offset = {
-    transform:
-      "translate(" +
-      (from.left - to.left) +
-      "px," +
-      (from.top - to.top) +
-      "px) scale(" +
-      from.width / to.width +
-      ")",
-  };
-  const normal = { transform: "none" };
-  return element.animate(returning ? [normal, offset] : [offset, normal], {
+// Only the inner dock travels. Its parent is an untransformed CSS slot, so
+// an interrupted flight can supply a starting point but never a destination.
+function glide(dock: HTMLElement, from: DOMRect, duration: number, home?: DOMRect) {
+  const slot = dock.parentElement!.getBoundingClientRect();
+  if (calm() || !slot.width || !from.width || home?.width === 0) return null;
+  const pose = (box: DOMRect) => ({
+    transform: `translate(${box.left - slot.left}px, ${box.top - slot.top}px) scale(${box.width / slot.width})`,
+  });
+  return dock.animate([pose(from), home ? pose(home) : { transform: "none" }], {
     duration,
     easing: "cubic-bezier(.22,.68,.19,1)",
-    fill: returning ? "forwards" : "none",
   });
 }
 
 export default function GlassPoem({ open, host, zh, pane, controller, leave }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const stage = useRef<HTMLDivElement>(null);
+  const home = useRef<HTMLElement | null>(null);
+  const flight = useRef<Animation | null>(null);
+  const previous = useRef<DOMRect | null>(null);
   const dock = useRef<HTMLDivElement>(null);
   const reader = useRef<HTMLDivElement>(null);
   const progress = useRef<HTMLSpanElement>(null);
@@ -98,55 +95,78 @@ export default function GlassPoem({ open, host, zh, pane, controller, leave }: P
     const modal = dialog.current!;
     modal.removeAttribute("data-leaving");
     const surface = pane.current!;
-    const home = surface.parentElement!;
-    const art = stage.current!;
-    const before = home.getBoundingClientRect();
-    const focus = home.parentElement?.querySelector<HTMLButtonElement>(".cm-read");
-    // Keep a single canvas, poster, WebGL context and motion clock. The
-    // empty home wrapper preserves its aspect ratio and original scroll.
+    const origin = surface.parentElement!;
+    home.current = origin;
+    const before = origin.getBoundingClientRect();
+    const focus = origin.parentElement?.querySelector<HTMLButtonElement>(".cm-read");
+    // The poster, WebGL canvas and all drawing layers stay in the same pane.
     modal.showModal();
     dock.current!.appendChild(surface);
-    const move = calm() ? null : glide(art, before, art.getBoundingClientRect(), 920);
-    const light = controller;
+    flight.current = glide(dock.current!, before, 920);
     reader.current!.focus({ preventScroll: true });
-    return () => {
-      move?.cancel();
 
+    // On rotation the old viewport coordinates no longer apply. Finishing
+    // also completes a pending close instead of leaving the dialog locked.
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const finish = () => flight.current?.finish();
+    window.addEventListener("resize", finish);
+    motion.addEventListener("change", finish);
+    const light = controller;
+    return () => {
+      window.removeEventListener("resize", finish);
+      motion.removeEventListener("change", finish);
+      flight.current?.cancel();
+      flight.current = null;
+      previous.current = null;
+      home.current = null;
       light.current?.reset();
-      home.appendChild(surface);
+      origin.appendChild(surface);
       modal.close();
       focus?.focus({ preventScroll: true });
     };
   }, [pane, controller, open]);
 
+  useLayoutEffect(() => {
+    if (!open || !previous.current) return;
+    flight.current = glide(dock.current!, previous.current, 650);
+    previous.current = null;
+    (playing || wiping ? toggle : reader).current?.focus({ preventScroll: true });
+  }, [open, playing, wiping]);
+
   function close() {
     const modal = dialog.current!;
     if (modal.hasAttribute("data-leaving")) return;
+    modal.setAttribute("data-leaving", "");
     const done = () => {
       setPlaying(false);
       setWiping(false);
       setPanel(null);
       leave();
     };
-    if (calm()) return done();
-    modal.setAttribute("data-leaving", "");
-    const home = document.querySelector(".cm-glass")!;
-    const art = stage.current!;
-    const move = glide(art, home.getBoundingClientRect(), art.getBoundingClientRect(), 560, true);
-    void move.finished.then(done, done);
+    const target = home.current!.getBoundingClientRect();
+    const from = dock.current!.getBoundingClientRect();
+    flight.current?.cancel();
+    previous.current = null;
+    const back = glide(dock.current!, from, 560, target);
+    flight.current = back;
+    if (!back) return done();
+    // Reattach before painting the first frame without the closing transform.
+    void back.finished.then(
+      () => {
+        if (flight.current === back) flushSync(done);
+      },
+      () => {}, // cancelled on unmount
+    );
   }
 
-  function change() {
-    const before = stage.current!.getBoundingClientRect();
-    setWiping(false);
-    setVisited(true);
-    setPlaying(!playing);
-    requestAnimationFrame(() => {
-      const art = stage.current;
-      if (!art) return;
-      if (!calm()) glide(art, before, art.getBoundingClientRect(), 650);
-      (playing ? reader : toggle).current?.focus({ preventScroll: true });
-    });
+  function change(mode: "read" | "play" | "wipe") {
+    if (dialog.current!.hasAttribute("data-leaving")) return;
+    previous.current = dock.current!.getBoundingClientRect();
+    flight.current?.cancel();
+    flight.current = null;
+    if (mode === "play") setVisited(true);
+    setWiping(mode === "wipe");
+    setPlaying(mode === "play");
   }
 
   function step() {
@@ -182,7 +202,7 @@ export default function GlassPoem({ open, host, zh, pane, controller, leave }: P
       }}
       onPointerMove={(e) => {
         if (calm() || e.pointerType !== "mouse" || e.buttons === 1) return;
-        const box = stage.current!.getBoundingClientRect();
+        const box = dock.current!.getBoundingClientRect();
         const clip = (x: number) => Math.max(-1, Math.min(1, x * 2.4 - 1.2));
         controller.current?.aim(
           clip((e.clientX - box.left) / box.width),
@@ -226,23 +246,28 @@ export default function GlassPoem({ open, host, zh, pane, controller, leave }: P
           </button>
         </div>
         <div className="gp-side">
-          <div className="gp-art" ref={stage}>
+          <div className="gp-art">
             <div className="gp-dock" ref={dock} />
           </div>
           {wiping ? (
-            <button type="button" className="gp-toggle" onClick={() => setWiping(false)}>
+            <button type="button" ref={toggle} className="gp-toggle" onClick={() => change("read")}>
               <ArrowLeft size={18} />
               {title}
             </button>
           ) : (
             <div className="gp-links">
-              <button type="button" ref={toggle} className="gp-toggle" onClick={change}>
+              <button
+                type="button"
+                ref={toggle}
+                className="gp-toggle"
+                onClick={() => change(playing ? "read" : "play")}
+              >
                 {playing ? <ArrowLeft size={18} /> : <PaintBrush size={19} weight="duotone" />}
                 {playing ? title : tip}
               </button>
               {!playing && (
                 <>
-                  <button type="button" className="gp-wipe" onClick={() => setWiping(true)}>
+                  <button type="button" className="gp-wipe" onClick={() => change("wipe")}>
                     <Broom size={18} />
                     {zh ? "擦玻璃" : "Clean"}
                   </button>
@@ -263,7 +288,7 @@ export default function GlassPoem({ open, host, zh, pane, controller, leave }: P
             commit={(stroke) => setHistory((items) => [...items, stroke])}
             finish={() => {
               setHistory([]);
-              setWiping(false);
+              change("read");
               setNotice(zh ? "玻璃已擦净，已发布的作品会保留。" : "Clean. Published pieces are unchanged.");
             }}
           />

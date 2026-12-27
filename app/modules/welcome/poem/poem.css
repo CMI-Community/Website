@@ -19,6 +19,7 @@ dialog.gp {
   padding: 0;
   border: 0;
   overflow: hidden;
+  overflow: clip;
   overscroll-behavior: none;
   background: transparent;
   color: var(--ink);
@@ -165,10 +166,12 @@ html dialog.gp[open]::backdrop {
   width: min(134%, 113dvh);
   aspect-ratio: 3/2;
   flex: none;
-  transform-origin: 0 0;
   user-select: none;
   -webkit-user-select: none;
   touch-action: pan-y;
+}
+.gp-dock {
+  transform-origin: 0 0;
 }
 .gp-dock,
 .gp-dock .cm-pane {
@@ -332,7 +335,10 @@ html dialog.gp[open][data-leaving]::backdrop {
 .gp[data-visited] .gp-toggle {
   animation: gp-fade 0.45s both;
 }
-.gp[data-leaving] :is(.gp-page, .gp-close, .gp-toggle, .gp-tools, .gp-edit) {
+.gp[data-leaving] .gp-layout {
+  pointer-events: none;
+}
+.gp[data-leaving] :is(.gp-page, .gp-close, .gp-links, .gp-toggle, .gp-tools, .gp-edit, .gp-community-bar, .gp-clean) {
   animation: gp-exit 0.34s both;
   pointer-events: none;
 }

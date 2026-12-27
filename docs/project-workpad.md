@@ -1,10 +1,15 @@
 # CMI 官网 Project Workpad
 
-Last updated: 2026-12-27 18:25 Asia/Bangkok
+Last updated: 2026-12-27 18:31 Asia/Bangkok
 
 这是本项目唯一动态工作台。它只保存可操作的当前状态和链接，不复制 Issue、PR、日志或聊天全文。
 
-## Now — 玻璃里的诗与画
+## Now — 玻璃位置和入口
+
+- OBSERVED v0.12.0 关闭读诗界面后仍保留最后一帧变换。手机宽度 390 时，再次打开的画布从 440 缩至 388 像素，顶部下移 67 像素。减弱动态效果时未触发。
+- VERIFIED 本地用不参与动画的定位框和同一个画布完成往返及中断测试。中英文首页入口统一为 cosplay，触屏设备可切换倾斜感光。详见[浏览器测试](../tests/e2e/welcome-tests.ts)。待预发布及正式部署复核。
+
+## Snapshot — 玻璃里的诗与画
 
 - VERIFIED [v0.12.0 正式发布](./releases/v0.12.0.md) · [官网版本记录](https://cmi.community/versions#release-d8879828209) · [首页 #63](https://github.com/CMI-Community/Website/issues/63) · [ADR 0021](./adr/0021-glass-community.md) · [阅读与创作实验](./experiments/EXP-2026-004-glass-poem.md)。首页支持读诗、染色、绘画、触控笔、白色提亮、局部橡皮、擦拭进度和移动端倾斜感光。访客可以选取 410 种图案的四种画风，发布作品或道具，浏览作品墙和投票。
 - VERIFIED 中英文官网使用同一版资源。线上一句话搭配使用图库和近期共享素材。未配置独立模型密钥，未启用云端新品生成。UNKNOWN 真机倾斜灵敏度、不同设备的 Apple Pencil 手感与长期滥用情况。回滚时保留 0010 的表和用户创作。
