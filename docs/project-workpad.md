@@ -1,6 +1,6 @@
 # CMI 官网 Project Workpad
 
-Last updated: 2026-12-27 23:14 Asia/Bangkok
+Last updated: 2026-12-28 00:03 Asia/Bangkok
 
 这是本项目唯一动态工作台。它只保存可操作的当前状态和链接，不复制 Issue、PR、日志或聊天全文。
 
@@ -9,7 +9,17 @@ Last updated: 2026-12-27 23:14 Asia/Bangkok
 - [首页 #63](https://github.com/CMI-Community/Website/issues/63) · [中英文倒计时](../app/modules/welcome/NewYearCountdown.tsx)按访客设备时区计算，读不到时区按清迈时间计算。当地 2027 年元旦零点自动收起。访客无需提供地理坐标。
 - OBSERVED 首次排版让部分短屏的玻璃按钮落到首屏下方。已调整留白，复查[桌面和手机浏览器测试](../tests/e2e/welcome-tests.ts)、时区缺失和跨年边界。验收通过后从主分支发布，并核对版本记录。
 
-## Now — 玻璃拍照已上线
+## Now — 私有素材归类与编辑中心
+
+- [任务 #50](https://github.com/CMI-Community/Website/issues/50) · [ADR 0024](./adr/0024-studio-library.md)。手机采集箱实测收件和预览通过。编辑中心与多重归类在独立分支验证，部署以正式发布记录为准。
+
+- VERIFIED 官网候选版已支持从采集箱、活动、照片、栏目和博客选择素材，公众号原文与官网页面分开引用。本地合成账号已验证私有图文插入、保存、重新打开与匿名访问限制。UNKNOWN 真实管理员线上验收。未部署此变更。
+
+## 拾页与私有采集箱
+
+- VERIFIED [v0.13.0](./releases/v0.13.0.md) 已部署。后台按所有者展示完整剪藏。手机首次配对和验收状态见发布记录。
+
+## Snapshot — 玻璃拍照已上线
 
 - VERIFIED [v0.14.0 发布记录](./releases/v0.14.0.md) · [首页 #63](https://github.com/CMI-Community/Website/issues/63) · [合入 #111](https://github.com/CMI-Community/Website/pull/111) · [正式部署](https://github.com/CMI-Community/Website/actions/runs/52132215074)。运行提交 `4f22a84` 包含上一版 #110 的采集箱更新。
 - [官网](https://cmi.community/?lang=zh) 点 cosplay，从读诗页或画室进入拍照。无需启用镜头即可定格。前置只显示光影与轮廓，后置景色限定在玻璃内。普通作品导出和作品墙不含摄像头输入。[实验 005](./experiments/EXP-2026-005-glass-camera.md) · [ADR 0023](./adr/0023-local-glass-camera.md)。
@@ -592,4 +602,4 @@ Last updated: 2026-12-27 23:14 Asia/Bangkok
 
 ## 私有手机采集箱
 
-- [#50](https://github.com/CMI-Community/Website/issues/50) · [ADR 0022](./adr/0022-private-inbox.md) · VERIFIED 合成图片经 Swift 转码、分件提交、按用户隔离，未写入公开图库。预发布与正式私有桶均无公开域名。UNKNOWN 正式站收件，发布后用受权手机核验。
+- [#50](https://github.com/CMI-Community/Website/issues/50) · [ADR 0022](./adr/0022-private-inbox.md) · VERIFIED 合成图片经 Swift 转码、分件提交、按用户隔离，未写入公开图库。预发布与正式私有桶均无公开域名。

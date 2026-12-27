@@ -654,7 +654,7 @@ test("private phone inbox receives photos with no anonymous download", async ({ 
     const bytes = await page.screenshot({type:"jpeg", quality:65, clip:{x:0,y:0,width:96,height:96}});
     const note = "Test receipt " + id;
     const digest = createHash("sha256").update(bytes).digest("hex");
-    const manifest = {version:1,id,createdAt:new Date().toISOString(),text:"",note,container:"photo",
+    const manifest = {version:1,id,createdAt:new Date().toISOString(),text:"剪藏原文 https://mp.weixin.qq.com/s/synthetic_test",note,container:"photo",
       files:[{name:"local.jpg",mime:"image/jpeg",bytes:bytes.length,sha256:digest}]};
     const result = await request.put(api+id+"/0",{headers:auth,multipart:{
       manifest:JSON.stringify(manifest),asset:{name:"asset",mimeType:"application/octet-stream",buffer:bytes},
@@ -669,7 +669,50 @@ test("private phone inbox receives photos with no anonymous download", async ({ 
     expect(await file.body()).toEqual(bytes);
     await page.reload();
     await expect(page.getByRole("heading",{name:note})).toBeVisible();
+    const doc=await context.request.post("/api/v1/admin/studio/spaces/personal/docs",{headers,data:{title:"引用测试",html:"<p>合成文字</p>"}});
+    expect(doc.ok()).toBeTruthy();
+    const article=await doc.json();
+    await page.locator("article").filter({has:page.getByRole("heading",{name:note})}).getByRole("link",{name:"引用到文稿"}).click();
+    await expect(page.getByText(/指定剪藏/)).toBeVisible();
+    await page.getByLabel("搜索官网和剪藏").fill(note);
+    const card=page.locator(".site-list article").filter({has:page.getByRole("button",{name:"插入文字"})}).first();
+    await card.getByRole("button",{name:"引用公众号原文"}).click();
+    await expect(card.getByText("已关联")).toBeVisible();
+    await page.getByLabel("搜索官网和剪藏").fill("local.jpg");
+    await page.locator(".site-list article").first().getByRole("button",{name:"插入图片"}).click();
+    await expect(page.locator(".site-list article").first().getByText("已关联")).toBeVisible();
+    await page.getByRole("button",{name:"完成",exact:true}).click();
+    await expect.poll(async()=>{const r=await context.request.get("/api/v1/admin/studio/spaces/personal/docs/"+article.id);return (await r.json()).html}).toContain(download);
+    await page.reload();
+    await expect(page.locator('.ProseMirror a[href="https://mp.weixin.qq.com/s/synthetic_test"]').first()).toBeVisible();
+    await expect(page.locator(".ProseMirror img").first()).toBeVisible();
   } finally {
     await context.request.post("/api/v1/admin/api-keys/"+key.id+"/revoke",{headers,data:{}});
   }
+});
+
+test("private Studio loads the real editor, saves references, and checks revisions",async({page,context,request,baseURL})=>{
+ test.skip(baseURL!==origin,"local fixtures only");
+ test.setTimeout(75000);
+ const path="/api/v1/admin/studio", docs=path+"/spaces/personal/docs";
+ expect((await request.get(path+"/library")).status()).toBe(401);
+ await signIn(context);
+ const api=context.request;
+ const data=await api.get(path+"/library");
+ expect(data.status()).toBe(200);
+ const {options}=await data.json();
+ expect(options).toEqual(expect.arrayContaining([expect.objectContaining({key:"series:program:ai-3d"}),expect.objectContaining({key:"place:1"})]));
+ const title="Studio "+randomUUID();
+ const initial=await api.post(docs,{headers,data:{title,html:"<p>合成文字</p>"}});
+ expect(initial.status()).toBe(200);
+ const d=await initial.json(),url=docs+"/"+d.id;
+ const v=await api.post(url+"/versions",{headers,data:{label:"保存测试",revision:1}});
+ expect(v.status()).toBe(200);
+ expect((await api.put(url,{headers,data:{...d,title:"更新",sources:["place:1"]}})).status()).toBe(200);
+ expect((await api.put(url,{headers,data:d})).status()).toBe(409);
+ expect((await api.post(url+"/restore",{headers,data:{versionId:(await v.json()).id,revision:2}})).status()).toBe(200);
+ expect((await request.get(url)).status()).toBe(401);
+ await page.goto("/admin/studio");
+ expect(options.some((o:{kind:string;href?:string;text?:string})=>o.kind==="活动"&&o.href?.startsWith("https://")&&o.text)).toBeTruthy();
+ await expect(page.getByRole("textbox",{name:"正文",exact:true}).or(page.locator('[contenteditable=true][aria-label="正文"]')).first()).toBeVisible({timeout:20000});
 });
