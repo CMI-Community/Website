@@ -58,6 +58,8 @@ try {
     "event_migration_records",
     "event_write_assertions",
     "integration_api_keys",
+    "capture_inbox",
+    "capture_parts",
     "event_admin_otp_sessions",
     "event_otp_send_limits",
     "community_series",
