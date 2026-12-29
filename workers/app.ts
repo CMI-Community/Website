@@ -1,3 +1,4 @@
+import { countPublicAction } from "./public-counts";
 import { handleStudio } from "./studio";
 import { createRequestHandler, RouterContextProvider } from "react-router";
 import { cloudflareContext } from "../app/shared/cloudflare-context";
@@ -130,6 +131,7 @@ export default {
     if (redirect) return redirect;
 
     const url = new URL(request.url);
+    if (url.pathname === "/api/v1/public-counts") return withApiHeaders(await countPublicAction(request, env));
     if (url.pathname==="/admin/studio" || url.pathname.startsWith("/api/v1/admin/studio/")) return withApiHeaders(await handleStudio(request,env,ctx));
     if (url.pathname.startsWith("/api/glass/")) return withApiHeaders(await glassApi(request, env));
     if (url.pathname === "/api/release-visuals") return acceptRelease(request, env);

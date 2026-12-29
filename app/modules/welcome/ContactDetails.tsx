@@ -44,6 +44,7 @@ function CopyField({ kind, lang }: { kind: "wechat" | "whatsapp"; lang: Language
     try {
       await navigator.clipboard.writeText(value);
       setStatus("copied");
+      document.dispatchEvent(new CustomEvent("cmi:copied", { detail: kind }));
     } catch {
       // In-app browsers can deny clipboard writes. Keep the exact value selectable.
       field.current?.focus();

@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ImgHTMLAttributes } from "react";
 
 type Target = HTMLImageElement | HTMLCanvasElement;
-type Job = { node: Target; url: string; release?: () => void };
+type Job = { node: Target; url: string; eviction?: number; release?: () => void };
 
 const pending = new Set<Job>();
 const jobs = new WeakMap<Element, Job>();
@@ -85,11 +85,17 @@ function observe(node: Target, url: string) {
     for (const entry of entries) {
       const current = jobs.get(entry.target);
       if (!current) continue;
+      window.clearTimeout(current.eviction);
       if (entry.isIntersecting) {
         if (!current.release) pending.add(current);
       } else {
         pending.delete(current);
-        current.release?.();
+        // A quick reversal should reuse the same image/decode. Bound retention
+        // of in-flight requests more tightly, so new visible tiles get priority.
+        if (current.release) {
+          const delay = current.node.dataset.loaded === "true" ? 450 : 180;
+          current.eviction = window.setTimeout(() => current.release?.(), delay);
+        }
       }
     }
     pump();
@@ -103,6 +109,7 @@ function observe(node: Target, url: string) {
     observer!.unobserve(node);
     jobs.delete(node);
     pending.delete(job);
+    window.clearTimeout(job.eviction);
     job.release?.();
   };
 }

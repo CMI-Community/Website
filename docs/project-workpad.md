@@ -1,8 +1,14 @@
 # CMI 官网 Project Workpad
 
-Last updated: 2026-12-28 01:00 Asia/Bangkok
+Last updated: 2026-12-29 21:05 Asia/Bangkok
 
 这是本项目唯一动态工作台。它只保存可操作的当前状态和链接，不复制 Issue、PR、日志或聊天全文。
+
+## Now — 公开入口第一批优化
+
+- VERIFIED（本地）[首页 #63](https://github.com/CMI-Community/Website/issues/63) · [ADR 0025](./adr/0025-public-counts.md)。联系意向去重、短距离回滑与测试海报隔离均通过本地验证。发布范围保留现有道场和工坊网址，不新增聚合页。
+- 本地完整检查通过。单元 176 通过，2 项缺 Swift 样本跳过。端到端 90 通过，4 项按设备跳过。受并发负载影响的照片用例在单进程下按原超时通过。
+- [汇总表迁移](../migrations/0013_public_counts.sql) · [只读统计](../scripts/public-counts-report.sql) · [浏览器回归](../tests/e2e/welcome-tests.ts)。后续在预发布确认活动站服务绑定和计数，再核对真机和微信内置浏览器。
 
 ## Snapshot — 首页跨年倒计时
 

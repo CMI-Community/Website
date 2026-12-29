@@ -160,10 +160,20 @@ export function defineWelcomeTests(waytoagiUrl: string) {
       Object.defineProperty(navigator, "mediaDevices", { value: undefined });
     });
     const sends: string[] = [];
+    const initialViews: string[] = [];
+    let opening = true;
     page.on("request", (r) => {
+      // The only write before opening the camera is an empty public page view.
+      if (opening && r.method() === "POST" && r.url() === new URL("/api/v1/public-counts", page.url()).href &&
+          !r.postDataBuffer()?.length && !r.headers()["cookie"]) {
+        initialViews.push(r.headers()["x-cmi-count"]);
+        return;
+      }
       if (r.method() !== "GET" || r.url().includes("/welcome/vision/")) sends.push(r.url());
     });
     await page.goto("/?lang=zh", { waitUntil: "domcontentloaded" });
+    await expect.poll(() => initialViews).toEqual(["home|unknown|view|1|0"]);
+    opening = false;
     await page.locator(".cm-read").click();
     await page.locator(".gp-toggle").click();
     await page.locator(".gp-piece").nth(1).click();
@@ -644,6 +654,37 @@ export function defineWelcomeTests(waytoagiUrl: string) {
       await expect(dialog).toHaveCount(0);
       await expect(hero.locator(".cm-wechat")).toHaveAttribute("href", "/welcome/official.png");
     }
+  });
+
+  test("public contact counts deduplicate successful actions and ignore failed copies", async ({ page }) => {
+    const counts: string[] = [];
+    const statuses: number[] = [];
+    page.on("request", r => {
+      if (new URL(r.url()).pathname === "/api/v1/public-counts") counts.push(r.headers()["x-cmi-count"]);
+    });
+    page.on("response", r => {
+      if (new URL(r.url()).pathname === "/api/v1/public-counts") statuses.push(r.status());
+    });
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "clipboard", { value: {
+        async writeText() { if (!document.body.hasAttribute("data-can-copy")) throw Error("Blocked"); },
+      } });
+      document.addEventListener("click", event => {
+        if (event.target instanceof Element && event.target.closest(".cm-start-chat")) event.preventDefault();
+      });
+    });
+    await page.goto("/contact?lang=zh", { waitUntil: "domcontentloaded" });
+    const copy = page.locator('[data-kind="wechat"] button');
+    await copy.click();
+    await expect(page.locator(".cm-manual")).toBeVisible();
+    await expect.poll(() => statuses).toEqual([204]);
+    await page.locator("body").evaluate(el => el.setAttribute("data-can-copy", ""));
+    await copy.click();
+    await copy.click();
+    await page.locator(".cm-start-chat").click();
+    await page.locator(".cm-start-chat").click();
+    await expect.poll(() => statuses).toEqual([204, 204, 204]);
+    expect(counts).toEqual(["contact|unknown|view|1|0", "contact|unknown|wechat_copy|1|1", "contact|unknown|whatsapp|1|0"]);
   });
 
   test("contact links work without JavaScript and preserve the inquiry language", async ({ browser, baseURL }) => {
