@@ -1,3 +1,5 @@
+import { useEffect, useRef } from "react";
+import { observePublicPage } from "./modules/welcome/public-counts";
 import {
   isRouteErrorResponse,
   Links,
@@ -47,6 +49,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
+  const { pathname, search } = useLocation();
+  const previous = useRef<string | null>(null);
+  useEffect(() => {
+    const internal = previous.current !== null;
+    previous.current = pathname;
+    return observePublicPage(false, internal);
+  }, [pathname, search]);
   return <Outlet />;
 }
 

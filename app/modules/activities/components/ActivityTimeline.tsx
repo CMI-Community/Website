@@ -196,7 +196,7 @@ export function ActivityTimeline({ upcoming, ongoing, completed, zh = true }: Ac
           <a href={activity.detailUrl + (!zh && activity.detailUrl.startsWith("/events/") ? "?lang=en" : "")} {...linkWindow(activity.detailUrl)}>
             {zh ? "查看活动详情" : "Event details"} <span aria-hidden="true">{outsideSite(activity.detailUrl) ? "↗" : "→"}</span>
           </a>
-          {activity.registrationUrl && <a href={activity.registrationUrl} {...linkWindow(activity.registrationUrl)}>{zh ? "报名活动 ↗" : "Register ↗"}</a>}
+          {activity.registrationUrl && <a data-cmi-register="" href={activity.registrationUrl} {...linkWindow(activity.registrationUrl)}>{zh ? "报名活动 ↗" : "Register ↗"}</a>}
         </div>
       </article>
     );
@@ -322,7 +322,7 @@ export function ActivityTimeline({ upcoming, ongoing, completed, zh = true }: Ac
                 <h2 id={dialogTitleId}>{selected.activity.title}</h2>
                 {selected.activity.location && <p>{selected.activity.location}</p>}
                 <p>{selected.activity.summary}</p>
-                {selected.activity.registrationUrl && <a href={selected.activity.registrationUrl} {...linkWindow(selected.activity.registrationUrl)}>{zh ? "报名活动 ↗" : "Register ↗"}</a>}
+                {selected.activity.registrationUrl && <a data-cmi-register="" href={selected.activity.registrationUrl} {...linkWindow(selected.activity.registrationUrl)}>{zh ? "报名活动 ↗" : "Register ↗"}</a>}
                 <a href={selected.activity.detailUrl + (!zh && selected.activity.detailUrl.startsWith("/events/") ? "?lang=en" : "")} {...linkWindow(selected.activity.detailUrl)}>
                   {zh ? "打开活动详情" : "Open event details"} <span aria-hidden="true">{outsideSite(selected.activity.detailUrl) ? "↗" : "→"}</span>
                 </a>

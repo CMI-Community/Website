@@ -62,7 +62,7 @@ export default function EventDetail({ loaderData }: Route.ComponentProps) {
           {event.registrationUrl && (
             <a
               className="event-admin__primary"
-              href={event.registrationUrl} {...linkWindow(event.registrationUrl)}
+              data-cmi-register="" href={event.registrationUrl} {...linkWindow(event.registrationUrl)}
             >
               报名活动 ↗
             </a>
