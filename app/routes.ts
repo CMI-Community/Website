@@ -2,6 +2,7 @@ import { index, layout, route, type RouteConfig } from "@react-router/dev/routes
 
 export default [
   index("routes/home.tsx"),
+  route("new-year/2026", "routes/new-year.tsx"),
   route("map", "routes/map.tsx"),
   route("map/:id", "routes/place.tsx"),
   route("search", "routes/search.tsx"),
