@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import {
   ChatCircleDots,
+  MoonStars,
   Archive,
   Star,
   Play,
@@ -36,7 +37,9 @@ import { History } from "./Messages";
 import { fireMaxMs, films, rounds, topics, voiceUrl, two, type FireItem } from "./live-model";
 import { FilmPlayer } from "./Screening";
 import { getName, setName, useName, useLog, isMessage, rooms } from "./participation-log";
-import { tint } from "./sugar";
+import { thread } from "./sugar";
+import { useImmersion } from "./Immersion";
+import { Plate, SugarTray } from "./SugarTray";
 import { Keepsake } from "./Keepsake";
 import { Controls } from "./Participation";
 
@@ -246,18 +249,21 @@ export function PixelCamp({ zh, live, host = false, inline = false, wrap = (room
   const area = useRef<HTMLTextAreaElement>(null),
     ambient = useRef<ReturnType<typeof makeFireSound> | undefined>(undefined);
   const root = useRef<HTMLDivElement>(null);
+  const immersion = useImmersion(root);
   const reload = live.refresh,
     board = live.board,
     fire = board?.fire,
     onAir = board?.topic;
   const { ms, heat, sticks } = useHeat(fire);
-  const contributed = useLog().filter((v) => v.kind === "roast").length;
+  const own = useLog()
+    .filter((v) => v.kind === "roast")
+    .sort((a, b) => (b.recipe?.start ?? 0) - (a.recipe?.start ?? 0));
   const queue = (board?.entries ?? [])
     .filter((r) => r.visible && isMessage(r) && !used.includes(r.id))
     .slice()
     .reverse()
     .slice(0, 3);
-  const colors = [0, 1, 2].map((i) => (!auto && queue[i] ? tint(Math.abs(queue[i].id)) : "#fff3da"));
+  const colors = thread(own.length, auto ? [] : queue.map((v) => Math.abs(v.id)));
   const word = id.startsWith("word-")
     ? allWords(board?.entries).find((w) => w.id === id.slice(5))
     : undefined;
@@ -484,7 +490,7 @@ export function PixelCamp({ zh, live, host = false, inline = false, wrap = (room
     words: zh ? "年度关键词" : "Yearbook",
     film: zh ? "放段视频" : "Watch a clip",
     name: zh ? "发言设置" : "Posting",
-    sugar: zh ? "棉花糖" : "Marshmallows",
+    sugar: zh ? "围炉糖盘" : "Fireside plate",
   };
   const links = [
     ["topic", ChatCircleDots, zh ? "话题" : "Topics"],
@@ -499,10 +505,18 @@ export function PixelCamp({ zh, live, host = false, inline = false, wrap = (room
         <div
           className="px-room"
           ref={root}
+          tabIndex={immersion.active ? -1 : undefined}
+          onClick={
+            immersion.active
+              ? (e) => {
+                  if (!(e.target as HTMLElement).closest("button")) immersion.controls();
+                }
+              : undefined
+          }
           data-panel={panel ?? ""}
           data-full={hiding}
           data-topic={room}
-          data-roast={roasting}
+          data-roast={roasting || immersion.active}
         >
           <div className="px-prompt">
             <small className="px-theme" title={zh ? "过去 · 当下 · 未来" : "Past · Present · Future"}>
@@ -553,14 +567,18 @@ export function PixelCamp({ zh, live, host = false, inline = false, wrap = (room
             sticks={sticks}
             sound={ambient}
             colors={colors}
-            roasting={roasting}
+            idle={immersion.active}
+            roasting={roasting || immersion.active}
             threaded={!auto}
-            done={() => {
-              save(!!board?.open);
-              if (!auto) consume((old) => [...old, ...queue.map((v) => v.id)]);
+            done={(recipe) => {
+              save(board?.open ?? true, recipe, getName());
+              if (recipe.chat && recipe.result !== "back")
+                consume((old) => [...old, ...queue.map((v) => v.id)]);
             }}
           />
-          {panel !== "log" && <Sky live={live} zh={zh} />}
+          {immersion.bar(zh)}
+          {panel !== "log" && (!immersion.active || immersion.comments) && <Sky live={live} zh={zh} />}
+          <Plate zh={zh} board={board} own={own} active={panel === "sugar"} open={() => toggle("sugar")} />
           {!roasting && (
             <div className="px-heat">
               <Support zh={zh} live={live} compact />
@@ -582,6 +600,20 @@ export function PixelCamp({ zh, live, host = false, inline = false, wrap = (room
                 {label}
               </button>
             ))}
+            <button
+              type="button"
+              className="px-immerse"
+              disabled={recording}
+              title={zh ? "完全沉浸模式" : "Immersive mode"}
+              onClick={() => {
+                toPanel(null);
+                ask(null);
+                immersion.enter();
+              }}
+            >
+              <MoonStars />
+              {zh ? "沉浸" : "Focus"}
+            </button>
             <button
               type="button"
               title={zh ? "篝火声" : "Campfire sound"}
@@ -694,7 +726,16 @@ export function PixelCamp({ zh, live, host = false, inline = false, wrap = (room
               )}
               {panel === "sugar" && (
                 <>
-                  <div className="px-options">
+                  <SugarTray
+                    board={board}
+                    own={own}
+                    zh={zh}
+                    log={() => {
+                      chatOnly(false);
+                      toPanel("log");
+                    }}
+                  />
+                  <div className="px-options px-pair">
                     <button
                       aria-pressed={auto}
                       onClick={() => {
@@ -714,9 +755,6 @@ export function PixelCamp({ zh, live, host = false, inline = false, wrap = (room
                       {zh ? "弹幕串糖" : "Chat candy"}
                     </button>
                   </div>
-                  <p>
-                    {zh ? "我烤的" : "Mine"} {contributed} · {zh ? "今晚共" : "Total"} {board?.roasts ?? 0}
-                  </p>
                 </>
               )}
               {panel === "name" && (

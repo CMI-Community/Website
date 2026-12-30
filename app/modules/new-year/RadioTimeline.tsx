@@ -94,6 +94,7 @@ function ExportNight({ live }: { live: LiveBoard }) {
           at: r.at,
           localTime: absolute(r.at),
           takenAt: r.taken_at || undefined,
+          roast: r.recipe,
           author: r.author,
           body: r.body,
           detail: r.detail,

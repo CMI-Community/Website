@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { author, fireTopic, message, room, text } from "./new-year-chat";
 import { chatFloor, type Change } from "../app/modules/new-year/room";
-import { fuel, firePage, fireState } from "./new-year-fire";
+import { steps } from "../app/modules/new-year/sugar";
+import { fuel, firePage, fireState, trayState } from "./new-year-fire";
 import { validVoice, maxVoiceBytes } from "../app/modules/new-year/audio";
 import { loadPublicPosterCatalog } from "../app/modules/activities/event-public";
 import { finish, night, service } from "../app/modules/new-year/live-model";
@@ -62,6 +63,48 @@ const captureDate = z
       !value.startsWith("0000-"),
   )
   .optional();
+const roastSubmission = z.union([
+  z.strictObject({ receipt: z.string().uuid() }),
+  z.strictObject({
+    receipt: z.string().uuid(),
+    author,
+    recipe: z
+      .strictObject({
+        start: z
+          .number()
+          .int()
+          .min(night - 86400000)
+          .max(finish + 86400000),
+        chat: z.boolean(),
+        colors: z.array(z.string().regex(/^#[a-f0-9]{6}$/i)).length(3),
+        result: z.enum(["gold", "burnt", "back"]),
+        steps: z
+          .array(z.tuple([z.enum(steps), z.number().int().min(0).max(172800000)]))
+          .min(2)
+          .max(192),
+      })
+      .refine((r) => {
+        if (r.steps[0][0] !== "take" || r.steps[0][1] !== 0 || r.steps.at(-1)?.[0] !== r.result) return false;
+        let hot = false,
+          ready: number | undefined;
+        for (let i = 1; i < r.steps.length - 1; i++) {
+          const [key, t] = r.steps[i];
+          if (t < r.steps[i - 1][1]) return false;
+          if (key === "ready") {
+            if (!hot || ready !== undefined || t < 6200) return false;
+            ready = t;
+          } else if (key === "in") hot = true;
+          else if (key === "out") hot = false;
+          else if (key !== "turn") return false;
+        }
+        const end = r.steps.at(-1)![1];
+        if (end < r.steps.at(-2)![1]) return false;
+        return r.result === "back"
+          ? ready === undefined
+          : ready !== undefined && (r.result === "gold" || end - ready >= 1400);
+      }),
+  }),
+]);
 const publicLetter = z.strictObject({
   receipt: z.string().uuid(),
   publish: z.literal(true),
@@ -317,6 +360,7 @@ async function handle(req: Request, env: CloudflareEnv, ctx: ExecutionContext) {
       SELECT owner,author FROM nye_wall WHERE visible=1 AND kind<>'chat'
       UNION SELECT owner,author FROM nye_pictures WHERE state='public'
       UNION SELECT owner,author FROM nye_fire WHERE owner IS NOT NULL AND visible=1
+      UNION SELECT r.participant,f.author FROM nye_roasts r JOIN nye_fire f ON f.receipt='roast:'||r.receipt WHERE r.participant IS NOT NULL AND f.visible=1 AND r.result<>'back'
     `,
         )
         .all<{ owner: string; author: string }>(),
@@ -493,10 +537,9 @@ async function handle(req: Request, env: CloudflareEnv, ctx: ExecutionContext) {
       .bind(owner, owner, +admin)
       .all();
     const air = await db
-      .prepare(
-        "SELECT (SELECT topic FROM nye_air ORDER BY id DESC LIMIT 1) AS topic, COUNT(*) AS roasts FROM nye_roasts",
-      )
-      .first<{ topic: string | null; roasts: number }>();
+      .prepare("SELECT topic FROM nye_air ORDER BY id DESC LIMIT 1")
+      .first<{ topic: string | null }>();
+    const tray = await trayState(db);
     const keyword = air?.topic?.match(/^word-(\d+)/);
     const retired =
       keyword && !rows.results.some((r) => r.kind === "keyword" && r.visible && r.id === Number(keyword[1]));
@@ -507,20 +550,54 @@ async function handle(req: Request, env: CloudflareEnv, ctx: ExecutionContext) {
       onsite: onsite || admin,
       fire: await fireState(db, now),
       topic: retired ? undefined : (air?.topic ?? undefined),
-      roasts: air?.roasts ?? 0,
+      roasts: tray.roasts,
+      tray,
     });
   }
   if (!write) fail(404, "没有此入口。");
   if (path === "/roast") {
     if (!open) fail(409, "本次现场互动未开放。");
-    const { receipt } = z.strictObject({ receipt: z.string().uuid() }).parse(await data(req));
+    const input = roastSubmission.parse(await data(req, 8192));
+    const { receipt } = input;
+    const recipe = "recipe" in input ? input.recipe : null;
     await budget(db, "fire/net/" + ip, 960);
     await budget(db, "fire/" + owner, 12);
-    await db.batch([
-      db.prepare("INSERT OR IGNORE INTO nye_roasts(receipt) VALUES(?)").bind(receipt),
-      fuel(db, now, "roast", "roast:" + receipt),
+    const [insert] = await db.batch([
+      db
+        .prepare(
+          "INSERT OR IGNORE INTO nye_roasts(receipt,result,recipe,participant) VALUES(?,?,?,?) RETURNING result",
+        )
+        .bind(
+          receipt,
+          recipe?.result ?? "plain",
+          recipe ? JSON.stringify(recipe) : null,
+          recipe ? owner : null,
+        ),
+      fuel(
+        db,
+        now,
+        "roast",
+        "roast:" + receipt,
+        { author: "author" in input ? input.author : "" },
+        recipe?.result === "back",
+      ),
     ]);
-    return reply(await db.prepare("SELECT COUNT(*) AS roasts FROM nye_roasts").first());
+    if (!recipe)
+      return reply(
+        await db.prepare("SELECT COUNT(*) AS roasts FROM nye_roasts WHERE result<>'back'").first(),
+      );
+    const tray = await trayState(db);
+    const { now: at, until, sticks, kindling, total } = await fireState(db, now);
+    const update = { tray, fire: { now: at, until, sticks, kindling, total } };
+    if (insert.results.length)
+      ctx.waitUntil(
+        channel()
+          .serveTray(update)
+          .catch(() => undefined),
+      );
+    const response = reply(update);
+    response.headers.set("X-Room-Ack", "1");
+    return response;
   }
   // Text chat is socket-only. Validate the old POST path before touching D1.
   const fields =
@@ -545,7 +622,7 @@ async function handle(req: Request, env: CloudflareEnv, ctx: ExecutionContext) {
     const { id } = z.strictObject({ id: z.number().int().positive().safe() }).parse(await data(req));
     const row = await db
       .prepare(
-        "UPDATE nye_fire SET visible=0,author='' WHERE id=? AND owner IS NOT NULL AND (owner=? OR ?=1) RETURNING id",
+        "UPDATE nye_fire SET visible=0,author='' WHERE id=? AND (owner IS NOT NULL OR kind='roast') AND (coalesce(owner,(SELECT participant FROM nye_roasts WHERE receipt=substr(nye_fire.receipt,7)))=? OR ?=1) RETURNING id",
       )
       .bind(id, owner, +admin)
       .first();

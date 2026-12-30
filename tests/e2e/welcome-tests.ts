@@ -53,6 +53,15 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     await expect(room.locator(".px-sky")).toHaveCount(0);
     await room.locator(".px-rail button").nth(1).click();
     await expect(room.locator(".px-sky")).toHaveCount(1);
+    await room.locator(".px-immerse").click();
+    await expect(room.locator(".px-prompt")).toBeHidden();
+    await expect(room.locator(".px-composer")).toBeHidden();
+    await expect(room.locator(".px-plate")).toBeHidden();
+    await expect(room.locator(".px-skewer")).toBeVisible();
+    await room.locator(".px-peek button").first().click();
+    await expect(room.locator(".px-sky")).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(room.locator(".px-plate")).toBeVisible();
     await room.locator(".px-sweet").click();
     await expect(room.locator(".px-skewer")).toBeVisible();
     await expect(page.locator("dialog")).toHaveCount(0);

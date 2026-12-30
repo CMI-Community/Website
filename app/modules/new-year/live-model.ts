@@ -53,7 +53,10 @@ export type Entry = {
   visible: number;
   mine: number;
 };
+export type Tray = { roasts: number; gold: number; burnt: number; recent: FireItem[] };
+export type TrayUpdate = { tray: Tray; fire: Omit<FireState, "recent"> };
 export type FireItem = {
+  recipe?: import("./sugar").Recipe;
   taken_at?: string | null;
   id: number;
   kind: Entry["kind"] | "memory" | "logo" | "letter" | "footprint" | "roast";
@@ -78,6 +81,7 @@ export type Board = {
   onsite?: boolean;
   open: boolean;
   roasts?: number;
+  tray?: Tray;
   topic?: string;
   fire?: FireState;
 };

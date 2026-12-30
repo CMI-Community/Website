@@ -1,16 +1,31 @@
 import { call } from "./board";
 import { track } from "./participation-log";
-const pending = new Set<string>();
+import type { TrayUpdate } from "./live-model";
+import type { Recipe } from "./sugar";
+
+type Pending = { receipt: string; author: string; recipe: Recipe };
+const pending = new Map<string, Pending | undefined>();
 const receiptKey = "nye26-roast-";
 function receipts() {
-  const list = new Set(pending);
+  const list = new Map(pending);
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k?.startsWith(receiptKey)) list.add(k.slice(receiptKey.length));
+      if (!k?.startsWith(receiptKey)) continue;
+      const id = k.slice(receiptKey.length);
+      const raw = localStorage.getItem(k);
+      if (!raw || list.has(id)) continue;
+      if (raw === "1") list.set(id, undefined);
+      else
+        try {
+          const data = JSON.parse(raw) as Pending;
+          if (data?.receipt === id && data.recipe) list.set(id, data);
+        } catch {
+          /* damaged storage */
+        }
     }
   } catch {
-    /* storage unavailable */
+    /* session only */
   }
   return list;
 }
@@ -19,32 +34,45 @@ export async function sync() {
   if (sending || !navigator.onLine) return;
   sending = true;
   try {
-    for (const receipt of receipts()) {
+    for (const [receipt, item] of receipts()) {
       if (!/^[a-f0-9-]{36}$/.test(receipt)) continue;
-      const { roasts } = await call<{ roasts: number }>("/roast", false, { receipt });
+      try {
+        const update = await call<TrayUpdate>("/roast", false, item ?? { receipt });
+        if (item) track("roast:" + receipt, { kind: "roast", name: item.author, recipe: item.recipe });
+        if (update.tray) window.dispatchEvent(new CustomEvent("nye:tray", { detail: update }));
+        else window.dispatchEvent(new Event("nye:roasted"));
+      } catch (e) {
+        // An invalid local record cannot block later skewers. Keep the local history.
+        if ((e as { status?: number }).status !== 422) return;
+        if (item)
+          track("roast:" + receipt, {
+            kind: "roast",
+            name: item.author,
+            recipe: item.recipe,
+            localOnly: true,
+          });
+      }
       pending.delete(receipt);
       try {
         localStorage.removeItem(receiptKey + receipt);
       } catch {
         /* session only */
       }
-      window.dispatchEvent(new CustomEvent<number>("nye:roasted", { detail: roasts }));
     }
-  } catch {
-    /* Retry over the next connection with the same receipts. */
   } finally {
     sending = false;
   }
 }
-export function save(open: boolean) {
+export function save(open: boolean, recipe: Recipe, author: string) {
   const receipt = crypto.randomUUID();
-  track("roast:" + receipt, { kind: "roast" });
+  track("roast:" + receipt, { kind: "roast", name: author, recipe, pending: open, localOnly: !open });
   if (!open) return;
-  pending.add(receipt);
+  const item = { receipt, recipe, author };
+  pending.set(receipt, item);
   try {
-    localStorage.setItem(receiptKey + receipt, "1");
+    localStorage.setItem(receiptKey + receipt, JSON.stringify(item));
   } catch {
-    /* session only */
+    /* in memory */
   }
   void sync();
 }

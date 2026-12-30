@@ -3,7 +3,7 @@ import sharp from "sharp";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { packVoice, validVoice, rate } from "../app/modules/new-year/audio";
-import { centre, fresh, toast, thread, tint, fireAt } from "../app/modules/new-year/sugar";
+import { centre, fresh, toast, thread, tint, fireAt, roastStep } from "../app/modules/new-year/sugar";
 import { playerUrl, filmEnded } from "../app/modules/new-year/film-events";
 import { linesOf } from "../app/modules/new-year/letterpress";
 import { ChatStore } from "../workers/new-year-chat";
@@ -11,7 +11,7 @@ import { chatHistory, liveWindow, withChat } from "../app/modules/new-year/room"
 import { words } from "../app/modules/new-year/words";
 import { cueSheet, radioStart, stamp } from "../app/modules/new-year/timeline";
 import { stats, promptLabel } from "../app/modules/new-year/participation-log";
-import type { Entry } from "../app/modules/new-year/live-model";
+import type { Entry,TrayUpdate, FireItem } from "../app/modules/new-year/live-model";
 import { cleanPhoto, newYearApi } from "../workers/new-year";
 import {
   bells,
@@ -52,6 +52,7 @@ function testWall() {
   db.exec(readFileSync("migrations/0018_new_year_collections.sql", "utf8"));
   db.exec(readFileSync("migrations/0019_new_year_fire.sql", "utf8"));
   db.exec(readFileSync("migrations/0020_new_year_keepsakes.sql", "utf8"));
+  db.exec(readFileSync("migrations/0021_new_year_skewers.sql", "utf8"));
   const images = new Map<string, ArrayBuffer>();
   class Statement {
     constructor(
@@ -86,7 +87,9 @@ function testWall() {
           : undefined,
       delete: (key: string) => images.delete(key),
     },
-    NYE_ROOM: { getByName: () => ({ changed: async () => {}, credits: async () => [] }) },
+    NYE_ROOM: {
+      getByName: () => ({ serveTray: async () => {}, changed: async () => {}, credits: async () => [] }),
+    },
     PLACE_TRAFFIC: { limit: () => ({ success: true }) },
     DB: {
       prepare: (s: string) => new Statement(s),
@@ -192,6 +195,110 @@ describe("the live New Year edition", () => {
     expect(thread(0, [9, 2, 7])).toEqual([tint(9), tint(2), tint(7)]);
     expect(thread(1, [9])).toHaveLength(3);
     expect(new Set(thread(1, [])).size).toBe(3);
+  });
+  it("waits for all three sweets, then distinguishes lifting, cooling and overcooking", () => {
+    const b = [fresh(), fresh(), fresh()];
+    for (let i = 0; i < 70; i++) expect(roastStep(b, 0.358, 0.566, 0.05)).toBe("raw");
+    for (let i = 0; i < 30; i++) expect(roastStep(b, 0.84, 0.29, 0.05)).toBe("raw");
+    let n = 0;
+    while (n++ < 200 && roastStep(b, 0.358, 0.566, 0.05) === "raw") expect(b.every((v) => v.lit)).toBe(false);
+    expect(b.every((v) => v.lit)).toBe(true);
+    expect(n).toBeGreaterThan(55);
+    expect(
+      roastStep(
+        b.map((v) => ({ ...v })),
+        0.84,
+        0.29,
+        0.05,
+      ),
+    ).toBe("gold");
+    let m = 0;
+    while (m++ < 60 && roastStep(b, 0.358, 0.566, 0.05) !== "burnt") continue;
+    expect(m).toBeGreaterThan(29);
+    expect(m).toBeLessThan(45);
+  });
+  it("shares skewer results and timed actions once, separates returns, and keeps the device key private", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(night + 50000);
+    const { db, call } = testWall();
+    const owner = "cmi_nye26=" + crypto.randomUUID();
+    const one = {
+      receipt: crypto.randomUUID(),
+      author: "小木",
+      recipe: {
+        start: night + 1100,
+        colors: thread(0, [1, 2, 3]),
+        chat: true,
+        result: "gold",
+        steps: [
+          ["take", 0],
+          ["in", 80],
+          ["out", 4012],
+          ["in", 4235],
+          ["ready", 8265],
+          ["out", 8902],
+          ["gold", 8902],
+        ],
+      },
+    };
+    const give = (result: string, steps: unknown[]) =>
+      call(owner, "/roast", {
+        ...one,
+        receipt: crypto.randomUUID(),
+        recipe: { ...one.recipe, result, steps },
+      });
+    expect(
+      (
+        await give("gold", [
+          ["take", 0],
+          ["gold", 100],
+        ])
+      ).status,
+    ).toBe(422);
+    for (let i = 0; i < 2; i++) {
+      const saved = await call(owner, "/roast", one);
+      expect(saved.status).toBe(200);
+      const report = await saved.json() as TrayUpdate;
+      expect(report.tray).toMatchObject({ gold: 1, burnt: 0, roasts: 1 });
+      expect(JSON.stringify(report)).not.toContain(one.receipt);
+    }
+    const first = await (await call(owner)).json() as TrayUpdate;
+    expect(
+      (
+        await give("back", [
+          ["take", 0],
+          ["in", 80],
+          ["back", 850],
+        ])
+      ).status,
+    ).toBe(200);
+    const after = await (await call(owner)).json() as TrayUpdate&{roasts:number};
+    expect(after.fire.until).toBe(first.fire.until);
+    expect(after.roasts).toBe(1);
+    expect(
+      (
+        await give("burnt", [
+          ["take", 0],
+          ["in", 70],
+          ["ready", 8042],
+          ["burnt", 9920],
+        ])
+      ).status,
+    ).toBe(200);
+    const board = await (await call("")).json() as TrayUpdate & {fire:{recent:FireItem[]}};
+    expect(board.tray).toMatchObject({ roasts: 2, gold: 1, burnt: 1 });
+    expect(board.tray.recent).toHaveLength(3);
+    expect(board.fire.recent).toHaveLength(0);
+    expect(await (await call("", "/roster")).json()).toMatchObject({names:["小木"]});
+    const list = await (await call("", "/stream")).json() as {entries:FireItem[]};
+    expect(list.entries).toHaveLength(3);
+    const row = list.entries[2];
+    expect(row).toMatchObject({ recipe: one.recipe, author: "小木", mine: 0 });
+    expect(JSON.stringify(list)).not.toMatch(/receipt|participant|owner/);
+    expect((await call("", "/signal/hide", { id: row.id })).status).toBe(403);
+    expect((await call(owner, "/signal/hide", { id: row.id })).status).toBe(200);
+    expect(await (await call("", "/stream")).json()).toMatchObject({entries:[{kind:"roast"},{kind:"roast"}]});
+    db.close();
   });
   it("deduplicates game receipts across retries without posting names or candies to the public wall", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });

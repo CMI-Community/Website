@@ -36,6 +36,9 @@ export class NewYearRoom extends DurableObject<CloudflareEnv> {
       }
     }
   }
+  serveTray(update: import("../app/modules/new-year/live-model").TrayUpdate) {
+    this.broadcast({ type: "tray", update });
+  }
   changed(area: Change) {
     this.broadcast({ type: "changed", area });
   }

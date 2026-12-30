@@ -1,16 +1,17 @@
 import { useEffect, useRef, type MutableRefObject } from "react";
 import { drawFlame, type makeFireSound } from "./pixel-fire";
-import { fresh, toast, type Batch } from "./sugar";
+import { fresh, roastStep, overFire, type Batch, type Step, type Recipe } from "./sugar";
 
 type Sound = ReturnType<typeof makeFireSound>;
 type Props = {
   heat: number;
   paused?: boolean;
   sticks: number;
+  idle?: boolean;
   roasting: boolean;
   threaded: boolean;
   sound: MutableRefObject<Sound | undefined>;
-  done: () => void;
+  done: (recipe: Recipe) => void;
   colors: string[];
   zh: boolean;
 };
@@ -56,8 +57,13 @@ export function Hearth(props: Props) {
     const bounds = () => fire.current!.getBoundingClientRect();
     let batches = [fresh(), fresh(), fresh()],
       colors = state.current.colors;
-    let x = 0.585,
-      y = 0.435,
+    let x = state.current.idle ? 0.84 : 0.358,
+      y = state.current.idle ? 0.29 : 0.566,
+      started = 0,
+      moved = false,
+      hot = false,
+      lit = false,
+      steps: Recipe["steps"] = [],
       drag: number | undefined,
       dx = 0,
       dy = 0,
@@ -65,6 +71,12 @@ export function Hearth(props: Props) {
       clock = 0,
       frame = 0,
       last = -1;
+    // A journal per skewer, never a network write per pointer sample.
+    function mark(step: Step) {
+      const t = Math.max(steps.at(-1)?.[1] ?? 0, Date.now() - started);
+      if (steps.length < 188 || step === "ready" || step === "gold" || step === "burnt" || step === "back")
+        steps.push([step, t]);
+    }
     function move(a: number, b: number) {
       const r = bounds();
       // Keep a grabbable section of the stick in view on narrow phones.
@@ -75,6 +87,7 @@ export function Hearth(props: Props) {
       if (!e.isPrimary || e.button !== 0 || stopAt !== -1) return;
       const r = bounds();
       drag = e.pointerId;
+      moved = false;
       dx = e.clientX / r.width - x;
       dy = e.clientY / r.height - y;
       node.setPointerCapture(drag);
@@ -82,26 +95,53 @@ export function Hearth(props: Props) {
     function slide(e: PointerEvent) {
       if (e.pointerId !== drag) return;
       const r = bounds();
-      move(e.clientX / r.width - dx, e.clientY / r.height - dy);
+      const a = e.clientX / r.width - dx,
+        b = e.clientY / r.height - dy;
+      if (Math.hypot(a - x, b - y) * r.width > 3) moved = true;
+      if (moved) move(a, b);
     }
-    function finish() {
-      if (stopAt !== -1) return;
+    function finish(result: Recipe["result"]) {
+      if (stopAt !== -1 || !started) return;
       stopAt = clock;
-      state.current.done();
-    }
-    function lift() {
       drag = undefined;
-      if (batches.some((b) => b.lit)) finish();
-      else move(0.835, 0.33);
+      mark(result);
+      node.dataset.phase = result;
+      if (result !== "back" && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        const plate = node.closest(".px-room")?.querySelector(".px-plate");
+        if (plate && plate.getBoundingClientRect().width) {
+          const tray = plate.getBoundingClientRect(),
+            fireRect = bounds();
+          const dx = tray.x + tray.width / 2 - (fireRect.left + (x + 0.14) * fireRect.width);
+          const dy = tray.y + tray.height * 0.38 - (fireRect.top + (y + 0.08) * fireRect.height);
+          node.animate(
+            [
+              { translate: "0 0", scale: 1 },
+              {
+                translate: dx * 0.5 + "px " + (dy * 0.45 - fireRect.height * 0.21) + "px",
+                scale: 0.79,
+                offset: 0.52,
+              },
+              { translate: dx + "px " + dy + "px", scale: 0.21, opacity: 0 },
+            ],
+            { duration: 670, easing: "ease-in-out" },
+          );
+        }
+      }
+      state.current.done({ start: started, chat: props.threaded, colors, steps, result });
     }
     function release(e: PointerEvent) {
       if (e.pointerId !== drag) return;
       drag = undefined;
-      if (batches.some((b) => b.lit) && stopAt < 0 && (x > 0.76 || x < 0.18 || y < 0.28)) finish();
+      if (!moved && e.type === "pointerup") toggle();
+      else if (started && stopAt < 0 && moved) mark("turn");
     }
     function toggle() {
-      if (x > 0.76) move(0.53, 0.45);
-      else lift();
+      if (stopAt !== -1) return;
+      if (overFire(x, y).some((p) => p > 0.08)) move(0.84, 0.29);
+      else move(0.358, 0.566);
+    }
+    function putAway() {
+      if (started && stopAt === -1) finish(lit ? "gold" : "back");
     }
     function key(e: KeyboardEvent) {
       if (e.key.startsWith("Arrow")) {
@@ -122,15 +162,16 @@ export function Hearth(props: Props) {
       const dt = Math.min(0.09, (time - last) / 1000);
       last = time;
       clock += dt;
-      if (stopAt >= 0 && clock - stopAt > 3.5 && drag === undefined) {
+      if (stopAt >= 0) {
+        if (clock - stopAt < 1.35) return;
         batches = [fresh(), fresh(), fresh()];
         colors = state.current.colors;
         stopAt = -1;
-        move(0.84, 0.31);
-      }
-      if (stopAt >= 0) {
-        const speed = 1 - Math.exp(-dt * 6);
-        move(x + (0.82 - x) * speed, y + (0.295 - y) * speed);
+        started = 0;
+        lit = hot = false;
+        steps = [];
+        node.dataset.phase = "idle";
+        move(0.84, 0.29);
       }
       node.style.left = x * 100 + "%";
       node.style.top = y * 100 + "%";
@@ -141,23 +182,27 @@ export function Hearth(props: Props) {
       c.fillRect(0, 15, 155, 3);
       c.fillStyle = "#f2ae60";
       c.fillRect(0, 15, 155, 1);
-      for (let i = 0; i < 3; i++) {
-        const b = batches[i],
-          dist = i * 0.163;
-        const cx = x + dist * 0.87,
-          cy = y + dist * 0.5;
-        if (stopAt < 0) {
-          const phase = toast(
-            b,
-            { x: 320 + (cx - 0.5) * 600, y: 334 + (cy - 0.65) * 540 },
-            dt * Math.min(1, state.current.heat * 1.6),
-          );
-          if (phase === "burnt") finish();
-        }
-        candy(c, 14 + i * 23, b, colors[i], i);
+      const near = overFire(x, y).reduce((s, v) => s + v, 0) > 0.09;
+      if (near && !started) {
+        started = Date.now();
+        steps = [["take", 0]];
+        colors = state.current.colors;
+        node.dataset.phase = "raw";
       }
-      if (stopAt < 0 && batches.some((b) => b.lit) && (x > 0.84 || x < 0.04 || y < 0.2)) finish();
+      if (started && near !== hot) {
+        hot = near;
+        mark(hot ? "in" : "out");
+      }
+      const phase = roastStep(batches, x, y, dt * Math.min(1, state.current.heat * 1.6));
+      for (let i = 0; i < 3; i++) candy(c, 14 + i * 23, batches[i], colors[i], i);
+      if (!lit && phase !== "raw") {
+        lit = true;
+        mark("ready");
+        node.dataset.phase = "ready";
+      }
+      if (phase === "gold" || phase === "burnt") finish(phase);
     }
+    window.addEventListener("pagehide", putAway);
     node.addEventListener("pointerdown", start);
     node.addEventListener("pointermove", slide);
     node.addEventListener("pointerup", release);
@@ -167,6 +212,8 @@ export function Hearth(props: Props) {
     frame = requestAnimationFrame(animate);
     return () => {
       cancelAnimationFrame(frame);
+      window.removeEventListener("pagehide", putAway);
+      putAway();
       node.removeEventListener("pointerdown", start);
       node.removeEventListener("pointermove", slide);
       node.removeEventListener("pointerup", release);

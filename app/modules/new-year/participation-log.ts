@@ -12,6 +12,9 @@ export type LogItem = {
   room?: string;
   voices?: number;
   event?: EventMark;
+  recipe?: import("./sugar").Recipe;
+  pending?: boolean;
+  localOnly?: boolean;
 };
 export function track(key: string, item?: LogItem) {
   const name = prefix + key;
@@ -136,7 +139,7 @@ export function stats(rows: LogItem[]) {
     keywords: count("keyword"),
     past: count("past"),
     future: count("future"),
-    roasts: count("roast"),
+    roasts: rows.filter((r) => r.kind === "roast" && r.recipe?.result !== "back").length,
     total: rows.filter((r) => r.kind !== "sign" && r.kind !== "event" && r.kind !== "roast").length,
   };
 }

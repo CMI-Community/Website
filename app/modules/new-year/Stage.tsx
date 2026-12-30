@@ -268,6 +268,7 @@ export function Stage({ zh, host, initial, initialNow, origin }: ScreenProps) {
   }, [total, frozen, head, scene]);
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
+      if (document.documentElement.hasAttribute("data-camp-quiet")) return;
       if (e.target instanceof HTMLElement && e.target.closest("input,textarea,select,[contenteditable]"))
         return;
       if (e.altKey || e.metaKey || e.ctrlKey || e.shiftKey || document.querySelector("dialog[open]")) return;

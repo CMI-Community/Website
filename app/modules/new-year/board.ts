@@ -2,13 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRoom } from "./room-client";
 import { withChat, chatFloor } from "./room";
 import { track } from "./participation-log";
-import { service, type Board, type NewEntry } from "./live-model";
+import { service, type Board, type NewEntry, type TrayUpdate } from "./live-model";
 
 export async function call<T>(subpath: string, admin: boolean, value?: unknown, media?: Blob): Promise<T> {
   const res = await fetch(
     service + subpath + (admin ? (subpath.includes("?") ? "&" : "?") + "manage=1" : ""),
     {
       cache: "no-store",
+      keepalive: subpath === "/roast",
       method: value || media ? "POST" : "GET",
       signal: AbortSignal.timeout(24000),
       ...(value || media
@@ -54,6 +55,17 @@ export function useBoard(admin: boolean, screen: boolean) {
       if (n === version.current) setSync("error");
     }
   }, [admin]);
+  useEffect(() => {
+    function trayChanged(e: Event) {
+      const { tray, fire } = (e as CustomEvent<TrayUpdate>).detail;
+      setBoard((prev) => {
+        if (!prev?.fire || tray.roasts < (prev.roasts ?? 0) || fire.now < prev.fire.now) return prev;
+        return { ...prev, roasts: tray.roasts, tray, fire: { ...fire, recent: prev.fire.recent } };
+      });
+    }
+    window.addEventListener("nye:tray", trayChanged);
+    return () => window.removeEventListener("nye:tray", trayChanged);
+  }, []);
   const room = useRoom(!!snapshot, refresh);
   const board = useMemo(
     () => snapshot && withChat(snapshot, room.entries, room.total),

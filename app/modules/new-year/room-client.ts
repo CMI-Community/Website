@@ -58,6 +58,10 @@ export function useRoom(enabled: boolean, refresh: () => Promise<void>) {
           reject(event.message);
           return;
         }
+        if (event.type === "tray") {
+          window.dispatchEvent(new CustomEvent("nye:tray", { detail: event.update }));
+          return;
+        }
         if (event.type === "changed") {
           notice(event.area);
           return;

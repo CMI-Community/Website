@@ -9,13 +9,16 @@ export function fuel(
   now: number,
   kind: FireItem["kind"],
   key: string,
-  marker?: { author: string; owner: string; body?: string; year?: string },
+  marker?: { author: string; owner?: string; body?: string; year?: string },
+  returned = false,
 ) {
-  const score = ["photo", "memory", "logo"].includes(kind)
-    ? 3
-    : ["grocery", "wish", "voice", "keyword", "letter"].includes(kind)
-      ? 2
-      : 1;
+  const score = returned
+    ? 0
+    : ["photo", "memory", "logo"].includes(kind)
+      ? 3
+      : ["grocery", "wish", "voice", "keyword", "letter"].includes(kind)
+        ? 2
+        : 1;
   const source =
     marker || kind === "roast" ? "signal" : kind === "memory" || kind === "logo" ? "gallery" : "wall";
   const from =
@@ -42,8 +45,8 @@ export function fuel(
       marker?.year ?? null,
       score,
       now + fireMaxMs,
-      now + 5 * 60000,
-      Math.max(now, opening(now)),
+      returned ? 0 : now + 5 * 60000,
+      returned ? 0 : Math.max(now, opening(now)),
       score * 120000,
       ...(from ? [key] : []),
     );
@@ -52,20 +55,20 @@ export function fuel(
 export async function firePage(db: D1Database, owner: string, before = Number.MAX_SAFE_INTEGER, limit = 60) {
   const { results } = await db
     .prepare(
-      `SELECT v.*,coalesce(f.owner=?,0) AS mine FROM nye_public_fire v JOIN nye_fire f ON f.id=v.id WHERE v.id<? ORDER BY v.id DESC LIMIT ?`,
+      `SELECT v.*,coalesce(f.owner=?,r.participant=?,0) AS mine FROM nye_public_fire v JOIN nye_fire f ON f.id=v.id LEFT JOIN nye_roasts r ON f.kind='roast' AND r.receipt=substr(f.receipt,7) WHERE v.id<? ORDER BY v.id DESC LIMIT ?`,
     )
-    .bind(owner, before, limit + 1)
+    .bind(owner, owner, before, limit + 1)
     .all<FireItem>();
-  return { entries: results.slice(0, limit), more: results.length > limit };
+  return { entries: results.slice(0, limit).map(decodeRecipe), more: results.length > limit };
 }
 
 export async function fireState(db: D1Database, now: number): Promise<FireState> {
   const [state, latest] = await db.batch([
     db.prepare(
-      "SELECT (SELECT COUNT(*) FROM nye_public_fire) AS total, (SELECT until_ms FROM nye_fire ORDER BY id DESC LIMIT 1) AS end, (SELECT points FROM nye_fire ORDER BY id DESC LIMIT 1) AS points",
+      "SELECT (SELECT COUNT(*) FROM nye_public_fire WHERE kind<>'roast') + (SELECT COUNT(*) FROM nye_roasts WHERE result<>'back') AS total, (SELECT until_ms FROM nye_fire ORDER BY id DESC LIMIT 1) AS end, (SELECT points FROM nye_fire ORDER BY id DESC LIMIT 1) AS points",
     ),
     db.prepare(
-      "SELECT id,kind,at,ref,author,substr(body,1,180) AS body,detail,taken_at FROM nye_public_fire ORDER BY id DESC LIMIT 24",
+      "SELECT id,kind,at,ref,author,substr(body,1,180) AS body,detail,taken_at FROM nye_public_fire WHERE kind<>'roast' ORDER BY id DESC LIMIT 24",
     ),
   ]);
   const { total, end, points } = state.results[0] as {
@@ -80,5 +83,25 @@ export async function fireState(db: D1Database, now: number): Promise<FireState>
     kindling: (points || 0) % 5,
     total,
     recent: latest.results as FireItem[],
+  };
+}
+
+function decodeRecipe(row: FireItem) {
+  if (typeof row.recipe === "string") row.recipe = JSON.parse(row.recipe);
+  else delete row.recipe;
+  return row;
+}
+export async function trayState(db: D1Database) {
+  const [counts, page] = await db.batch([
+    db.prepare(
+      "SELECT COUNT(*) AS roasts, COUNT(CASE WHEN result='gold' THEN 1 END) AS gold, COUNT(CASE WHEN result='burnt' THEN 1 END) AS burnt FROM nye_roasts WHERE result<>'back'",
+    ),
+    db.prepare(
+      "SELECT * FROM nye_public_fire WHERE kind='roast' AND recipe IS NOT NULL ORDER BY id DESC LIMIT 8",
+    ),
+  ]);
+  return {
+    ...(counts.results[0] as { roasts: number; gold: number; burnt: number }),
+    recent: page.results.map((r) => decodeRecipe(r as FireItem)),
   };
 }

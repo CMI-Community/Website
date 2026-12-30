@@ -1628,3 +1628,115 @@
   .ny-stage[data-scene=fire] .px-room .px-heat{top:68%}
   .ny-stage[data-scene=fire] .px-room .px-composer{bottom:calc(var(--footer) + 2%)}
 }
+
+/* The enamel plate sits in the clearing, just beyond the left-hand stones. */
+.px-room .px-plate {
+  position:absolute;
+  z-index:2;
+  top:calc(var(--pit) - .25em);
+  right:calc(50% + var(--flame) * .53);
+  transform:translateY(-50%);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  min-width:44px;
+  min-height:44px;
+  padding:0;
+  filter:drop-shadow(0 .18em .2em #150e1ce0);
+}
+.px-plate b{font-size:.89em;line-height:1;color:#ffeac6;font-variant-numeric:tabular-nums}
+.px-enamel{display:block;position:relative;width:clamp(57px,6.8vw,169px);transition:transform .28s ease}
+.px-enamel>svg{display:block;width:100%;height:auto}
+.px-room .px-plate:is(:hover,[aria-expanded=true]) .px-enamel{transform:translateY(-.2em) rotate(-4deg)}
+.px-plated,.px-honey{position:absolute;inset:-8% 12% auto 12%;display:grid;place-items:center;line-height:1;color:#ffe997;transform:rotate(-12deg)}
+.px-plated{animation:px-serve .75s ease-out both}
+.px-plated svg{width:100%}
+.px-honey{font-size:1.2em;text-shadow:0 0 8px #ffa724}
+@keyframes px-serve{0%,52%{opacity:0;translate:0 -1em}85%{opacity:1;translate:0 .1em}100%{translate:0 0}}
+.px-skewer[data-phase=ready] canvas{animation:px-just-right .61s ease-out both}
+.px-skewer[data-phase=gold],.px-skewer[data-phase=burnt]{pointer-events:none;animation:px-clear .71s ease both}
+@keyframes px-just-right {0%,100%{filter:drop-shadow(1px 4px 3px #3714185e)}29%{filter:brightness(1.6) drop-shadow(0 0 8px #ffda74)}}
+@keyframes px-clear {0%,82%{opacity:1}100%{opacity:0}}
+.px-room .px-sugar{padding-bottom:1em;background:#0d1d38f5}
+.px-drawer .px-tray-tabs{display:grid;grid-template-columns:1fr 1fr;gap:.55em;padding:.65em 0 .4em}
+.px-tray-tabs button{border-radius:2em;justify-content:center;padding:.48em .52em;background:#aebdeb11;color:#c9d4e8}
+.px-room .px-tray-tabs button[aria-pressed=true]{background:#ffd683;color:#352113;font-weight:750}
+.px-tray-counts{display:flex;justify-content:space-around;font-size:.86em;color:#d5d9e5}
+.px-tray-counts b{color:#ffcc81;font-size:1.15em}
+.px-tray-rows{margin:.55em auto}
+.px-tray-rows article{border-top:1px solid #ffffff26;padding:.5em 0}
+.px-tray-rows article>span{display:flex;gap:1em;justify-content:space-between;font-weight:600;font-size:.92em;overflow-wrap:anywhere}
+.px-tray-rows article>span small{font-variant-numeric:tabular-nums;color:#bac9df;flex:none;font-weight:450}
+.px-drawer .px-steps{margin:.28em 0 0;font-size:.88em}
+.px-steps summary{display:flex;align-items:center;gap:.62em;list-style:none;color:#ffdfad}
+.px-steps summary::-webkit-details-marker{display:none}
+.px-steps summary::after{content:"＋";margin-left:auto}
+.px-steps[open] summary::after{content:"−"}
+.px-steps .px-candy{width:3.6em;flex:none;transform:rotate(-8deg);margin:.19em}
+.px-steps ol{padding:0;list-style:none;margin:.45em 0;background:#050b232f;border-radius:.7em}
+.px-steps ol li{padding:.22em .5em;display:flex;gap:1em;align-items:center;justify-content:space-between}
+.px-steps li time{font-variant-numeric:tabular-nums;color:#bfcfe6}
+@media(max-width:760px),(max-aspect-ratio:1/1){
+ .px-room .px-plate{right:calc(50% + var(--flame)*.55);top:calc(var(--pit) - 4%)}
+ .px-enamel{width:clamp(46px,16vw,85px)}
+ .px-room[data-panel]:not([data-panel=""]) .px-plate{visibility:hidden}
+}
+@media(max-height:510px) and (orientation:landscape){.px-enamel{width:47px}.px-room .px-plate{right:calc(50% + var(--flame)*.65)}}
+@media(prefers-reduced-motion:reduce){.px-skewer[data-phase=ready] canvas{animation:none;filter:brightness(1.24)}.px-plated{animation:none}}
+
+
+/* A second, quiet view of the same canvas. Only the skewer and the sky
+   are left in the tab order after the two temporary controls fade. */
+html[data-camp-quiet],html[data-camp-quiet] body{overflow:hidden!important;overscroll-behavior:none;overflow-anchor:none}
+[data-px-quiet]{visibility:hidden!important;pointer-events:none!important}
+html[data-camp-quiet] .ny-stage[data-scene=fire][data-immersive=true]{
+ position:fixed;inset:0;z-index:2147483000;width:100%;height:100dvh;min-height:0;margin:0;
+ --bar:0px;--footer:0px;overscroll-behavior:none;touch-action:none;
+}
+.ny-stage[data-immersive=true] .px-room{
+ --flame:min(31vw,52dvh);--pit:77%;outline:none;isolation:isolate;
+}
+.ny-stage[data-immersive=true] .px-room>:not(.px-hearth,.px-sky,.px-peek){display:none!important}
+.ny-stage[data-immersive=true] .px-note{font-size:clamp(12px,min(1.08vw,1.95dvh),24px);max-width:28%;opacity:.92}
+.ny-stage[data-immersive=true] .px-note button{background:#08173294;border-color:#ffffff32;box-shadow:none;min-height:2.6em;padding:.43em 1.12em;letter-spacing:.02em}
+.ny-stage[data-immersive=true] .px-n0{left:13%;top:27%}
+.ny-stage[data-immersive=true] .px-n1{right:13%;top:21%}
+.ny-stage[data-immersive=true] .px-n2{left:19%;top:43%}
+.ny-stage[data-immersive=true] .px-skewer{z-index:5}
+.ny-stage[data-immersive=true] .px-skewer[data-phase=gold],
+.ny-stage[data-immersive=true] .px-skewer[data-phase=burnt]{animation:px-lift-out .84s ease both}
+@keyframes px-lift-out{to{translate:22% -28%;opacity:0}}
+.px-peek{
+ position:absolute;top:max(3.2%,env(safe-area-inset-top));right:max(3.2%,env(safe-area-inset-right));z-index:6;
+ display:flex;gap:.35rem;font-size:clamp(12px,1vw,19px);padding:0 .6em;
+ background:#071631ab;border-radius:3em;border:1px solid #fff0cd38;
+ transition:opacity .35s ease,visibility .35s;
+}
+.px-peek[data-open=false]{opacity:0;visibility:hidden;pointer-events:none}
+.px-room .px-peek button{min-height:max(44px,3em);font-weight:550;display:flex;align-items:center;padding:0 .8em;gap:.5em;color:#fff0cd}
+.px-peek button svg{font-size:1.3em}
+.px-rail button.px-immerse svg{color:#ffe39d}
+@media (max-width:760px),(max-aspect-ratio:1/1){
+ .ny-stage[data-immersive=true] .px-room{--flame:min(62vw,32dvh);--pit:71%}
+ .ny-stage[data-immersive=true] .px-note{font-size:clamp(12px,3.22vw,16px);max-width:76%}
+ .ny-stage[data-immersive=true] .px-n0{left:7%;top:25%}
+ .ny-stage[data-immersive=true] .px-n1{right:7%;top:33%}
+ .ny-stage[data-immersive=true] .px-n2{display:none}
+ .px-rail button{min-width:0;width:17%}
+}
+@media (max-height:510px) and (orientation:landscape){
+ .ny-stage[data-immersive=true] .px-room{--flame:min(31vw,52dvh);--pit:78%}
+ .ny-stage[data-immersive=true] .px-note{font-size:11px;max-width:34%}
+ .ny-stage[data-immersive=true] .px-n1{top:26%}
+ .px-room .px-rail{gap:.16em}
+ .px-room .px-rail button{font-size:.9em;min-height:3.1em}
+}
+@media(prefers-reduced-motion:reduce){.px-peek{transition:none}}
+
+
+.ny-stage[data-scene=fire] .px-room .px-skewer:focus-visible{outline:none;filter:drop-shadow(0 0 8px #ffcb7077)}
+
+
+.ny-stage[data-immersive=true]>:not(.ny-stage-center),
+.ny-stage[data-immersive=true]>.ny-stage-center>:not(.px-room){display:none!important}
+html[data-camp-quiet] :is(.ny-dock,.px-floating,.ny-quick,.ny-reconnecting){display:none!important}

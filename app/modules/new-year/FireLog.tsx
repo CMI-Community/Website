@@ -8,6 +8,7 @@ import { absolute, promptLabel } from "./participation-log";
 import { Lantern } from "./Participation";
 import { Captured } from "./PhotoDate";
 import { Toy } from "./Toys";
+import { RoastDetails } from "./SugarTray";
 
 const verbs: Record<FireItem["kind"], [string, string]> = {
   chat: ["说", "said"],
@@ -25,6 +26,7 @@ const verbs: Record<FireItem["kind"], [string, string]> = {
 };
 export function actionText(row: FireItem, zh: boolean) {
   const name = row.author || (zh ? "有人" : "Someone");
+  if (row.recipe?.result === "back") return name + (zh ? "放回了一串棉花糖" : " put back a skewer");
   const verb = verbs[row.kind][zh ? 0 : 1];
   return name + (zh ? "" : " ") + verb;
 }
@@ -198,7 +200,7 @@ export function FireLog({ zh, live, display = false }: { zh: boolean; live: Live
         confirm(undefined);
         return;
       }
-      if (row.kind === "letter" || row.kind === "footprint")
+      if (row.kind === "letter" || row.kind === "footprint" || row.kind === "roast")
         await call("/signal/hide", live.admin, { id: row.id });
       else if (row.kind === "logo" || row.kind === "memory")
         await call("/gallery/edit", true, { action: "hide", id: row.ref });
@@ -210,7 +212,9 @@ export function FireLog({ zh, live, display = false }: { zh: boolean; live: Live
       fail(true);
     }
   }
-  const rows = [...(data?.entries ?? []), ...live.room.entries.map(asFireItem)].sort(
+  const loaded = data?.entries ?? [];
+  const added = live.snapshot?.tray?.recent.filter((v) => v.id > (loaded.at(-1)?.id ?? 0)) ?? [];
+  const rows = [...loaded, ...added, ...live.room.entries.map(asFireItem)].sort(
     (a, b) => a.at - b.at || a.id - b.id,
   );
   return (
@@ -263,6 +267,7 @@ export function FireLog({ zh, live, display = false }: { zh: boolean; live: Live
                 {absolute(r.at).slice(5, 19)}
               </time>
               {r.body && <p>{r.body}</p>}
+              {r.recipe && <RoastDetails recipe={r.recipe} zh={zh} />}
               <Captured zh={zh} value={r.taken_at} />
               {!!r.detail && (
                 <small>
@@ -282,7 +287,7 @@ export function FireLog({ zh, live, display = false }: { zh: boolean; live: Live
                   }}
                 />
               )}
-              {!display && r.kind !== "roast" && (live.admin || !!r.mine) && (
+              {(!display || r.kind === "roast") && (live.admin || !!r.mine) && (
                 <button className="ny-remove" onClick={() => (ask === r.id ? void hide(r) : confirm(r.id))}>
                   <Trash />
                   {ask === r.id ? (zh ? "确认撤下" : "Confirm") : zh ? "撤下" : "Remove"}

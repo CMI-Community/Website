@@ -6,6 +6,7 @@ export const chatFloor = 1_000_000_000_000_000;
 export type Chat = Entry & { kind: "chat" };
 export type Change = "board" | "letters" | "gallery" | "air" | "voice";
 export type RoomEvent =
+  | { type: "tray"; update: import("./live-model").TrayUpdate }
   | { type: "seed"; entries: Chat[]; more: boolean; total: number; hearts: number }
   | { type: "hearts"; hearts: number; receipt?: string }
   | { type: "post"; row: Chat; receipt?: string; total: number }
