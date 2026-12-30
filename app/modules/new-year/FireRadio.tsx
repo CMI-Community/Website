@@ -72,10 +72,21 @@ export function FireRadio({ zh, radio }: { zh: boolean; radio: boolean }) {
   }
   useEffect(() => {
     if (!radio) return;
-    let disposed = false,
-      timer = 0;
     const element = audio.current;
+    let disposed = false,
+      timer = 0,
+      checking = false,
+      visible = !("IntersectionObserver" in window);
+    // The radio runs independently. Check once on arrival, then only while
+    // the player is near the viewport or an audio session needs monitoring.
+    const interested = () => !!session.current || (visible && !document.hidden);
+    function reconsider() {
+      clearTimeout(timer);
+      if (interested()) void poll();
+    }
     async function poll() {
+      if (checking || disposed) return;
+      checking = true;
       let channel: Show | undefined;
       try {
         const res = await fetch("/radio/now", { cache: "no-store", signal: AbortSignal.timeout(6000) });
@@ -83,6 +94,7 @@ export function FireRadio({ zh, radio }: { zh: boolean; radio: boolean }) {
       } catch {
         /* A brief status lookup failure shouldn't interrupt audio. */
       }
+      checking = false;
       if (disposed) return;
       if (channel && channel.state !== "error") {
         if (session.current && channel.id !== session.current.id) stop();
@@ -90,11 +102,29 @@ export function FireRadio({ zh, radio }: { zh: boolean; radio: boolean }) {
         if (channel.state === "live" && !element?.canPlayType("application/vnd.apple.mpegurl"))
           void loadPlayer().catch(() => {});
       } else if (!session.current) setShow({ key: "talk", state: "error" });
-      timer = window.setTimeout(poll, channel?.state === "offline" ? 9000 : 3500);
+      if (!interested()) return;
+      const interval = channel?.state === "offline" ? 20000 : channel?.state === "live" ? 12000 : 6000;
+      timer = window.setTimeout(reconsider, interval + Math.random() * 1500);
     }
+    const observer = visible
+      ? undefined
+      : new IntersectionObserver(
+          ([entry]) => {
+            if (entry.isIntersecting === visible) return;
+            visible = entry.isIntersecting;
+            reconsider();
+          },
+          { rootMargin: "100px" },
+        );
+    if (element?.parentElement) observer?.observe(element.parentElement);
+    document.addEventListener("visibilitychange", reconsider);
+    window.addEventListener("online", reconsider);
     void poll();
     return () => {
       disposed = true;
+      observer?.disconnect();
+      document.removeEventListener("visibilitychange", reconsider);
+      window.removeEventListener("online", reconsider);
       clearTimeout(timer);
       teardown(session, element);
     };

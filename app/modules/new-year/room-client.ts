@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { service, type NewEntry } from "./live-model";
-import { chatHistory, type Chat, type Change, type RoomEvent } from "./room";
+import { chatHistory, liveWindow, type Chat, type Change, type RoomEvent } from "./room";
 type Page = { entries: Chat[]; total: number; more: boolean };
 type Pending = { receipt: string; resolve: (row: Chat) => void; reject: (err: Error) => void; timer: number };
 const blank: Page = { entries: [], total: 0, more: false };
 
 export function useRoom(enabled: boolean, refresh: () => Promise<void>) {
-  const [page, set] = useState<Page>(blank);
+  const [page, set] = useState({ ...blank, limit: liveWindow });
   const [connected, online] = useState(false);
   const [epoch, reconnect] = useState(0);
   const ws = useRef<WebSocket | null>(null),
@@ -79,8 +79,9 @@ export function useRoom(enabled: boolean, refresh: () => Promise<void>) {
         if (event.type === "withdraw")
           window.dispatchEvent(new CustomEvent("nye:withdraw", { detail: event.id }));
         set((prev) => {
-          const entries = chatHistory(prev.entries, event);
-          return { entries, total: event.total, more: entries.length < event.total };
+          const limit = event.type === "seed" ? liveWindow : prev.limit;
+          const entries = chatHistory(prev.entries, event, limit);
+          return { entries, total: event.total, more: entries.length < event.total, limit };
         });
       };
       socket.onclose = () => {
@@ -153,14 +154,18 @@ export function useRoom(enabled: boolean, refresh: () => Promise<void>) {
   async function earlier() {
     if (!page.more) return;
     const before = page.entries.at(-1)?.id;
+    // Keep the cursor stable if the live window fills up during a history request.
+    set((prev) => ({ ...prev, limit: Math.max(prev.limit, prev.entries.length + liveWindow) }));
     const response = await fetch(service + "/chat" + (before ? "?before=" + before : ""), {
       cache: "no-store",
     });
     if (!response.ok) throw Error("没有取到历史记录。");
     const older: Page = await response.json();
     set((prev) => {
+      // Ignore stale pages after reconnects or withdrawals.
       if (prev.entries.at(-1)?.id !== before) return prev;
-      return { ...prev, entries: [...prev.entries, ...older.entries], more: older.more };
+      const entries = [...prev.entries, ...older.entries];
+      return { ...prev, entries, more: older.more, limit: entries.length + liveWindow };
     });
   }
   return { ...page, connected, say, earlier, epoch };

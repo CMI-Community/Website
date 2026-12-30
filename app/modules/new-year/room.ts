@@ -22,11 +22,13 @@ export const asFireItem = (row: Chat): FireItem => ({
   detail: row.detail,
   mine: row.mine,
 });
-export function chatHistory(previous: Chat[], event: RoomEvent) {
+// Keep an unattended TV bounded. Explicit history requests expand this window.
+export const liveWindow = 120;
+export function chatHistory(previous: Chat[], event: RoomEvent, limit = liveWindow) {
   if (event.type === "withdraw") return previous.filter((r) => r.id !== event.id);
   if (event.type === "post") {
     if (previous.some((r) => r.id === event.row.id)) return previous;
-    return [event.row, ...previous];
+    return [event.row, ...previous.slice(0, limit - 1)];
   }
   return event.type === "seed" ? event.entries : previous;
 }
@@ -53,7 +55,7 @@ export function withChat(base: Board, chat: Chat[], total = chat.length): Board 
       ...fire,
       now: Math.max(fire.now, chat[0].created_ms),
       until,
-      sticks: fire.sticks + Math.floor(total / 5),
+      sticks: fire.sticks + Math.floor((total + (fire.kindling ?? 0)) / 5),
       total: fire.total + total,
       recent,
     },

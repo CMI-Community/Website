@@ -6,7 +6,7 @@ import { packVoice, validVoice, rate } from "../app/modules/new-year/audio";
 import { centre, fresh, toast, thread, tint, fireAt } from "../app/modules/new-year/sugar";
 import { playerUrl, filmEnded } from "../app/modules/new-year/film-events";
 import { ChatStore } from "../workers/new-year-chat";
-import { withChat } from "../app/modules/new-year/room";
+import { chatHistory, liveWindow, withChat } from "../app/modules/new-year/room";
 import { words } from "../app/modules/new-year/words";
 import { cueSheet, radioStart, stamp } from "../app/modules/new-year/timeline";
 import { stats, promptLabel } from "../app/modules/new-year/participation-log";
@@ -415,6 +415,23 @@ describe("the live New Year edition", () => {
     const first = reopen().page("abc");
     expect(first).toMatchObject({ more: true, total: 123 });
     expect(first.entries).toHaveLength(60);
+    let sky: typeof first.entries = [];
+    for (const row of first.entries.slice().reverse()) {
+      sky = chatHistory(sky, { type: "post", row, total: first.total }, 12);
+    }
+    expect(sky).toEqual(first.entries.slice(0, 12));
+    expect(liveWindow).toBeLessThan(first.total);
+    expect(
+      withChat(
+        {
+          entries: [],
+          open: true,
+          direct: true,
+          fire: { now: t, total: 1, sticks: 0, kindling: 3, until: null, recent: [] },
+        },
+        sky.slice(0, 2),
+      ).fire?.sticks,
+    ).toBe(1);
     const rest = reopen().page("abc", first.entries.at(-1)!.id, 100);
     expect(rest.entries).toHaveLength(63);
     expect(rest.entries[0].mine).toBe(1);

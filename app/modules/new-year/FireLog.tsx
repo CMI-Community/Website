@@ -40,14 +40,18 @@ export function Badge({ row }: { row: FireItem }) {
 
 export function useHeat(fire?: FireState) {
   const [tick, update] = useState(0);
+  const serverTime = fire?.until ? fire.now : undefined;
   useEffect(() => {
-    if (!fire?.until) return;
+    if (serverTime === undefined) return;
     const synced = Date.now();
-    const refresh = () => update(fire.now + (Date.now() - synced));
+    const refresh = () => {
+      const current = serverTime + (Date.now() - synced);
+      update((last) => Math.max(last, current));
+    };
     refresh();
     const id = window.setInterval(refresh, 1000);
     return () => clearInterval(id);
-  }, [fire]);
+  }, [serverTime]);
   const ms = fire?.until ? Math.max(0, fire.until - Math.max(tick, fire.now)) : null;
   return {
     ms,

@@ -73,6 +73,7 @@ export async function fireState(db: D1Database, now: number): Promise<FireState>
     now,
     until: Math.max(end || 0, opening(now)) || null,
     sticks: Math.floor((points || 0) / 5),
+    kindling: (points || 0) % 5,
     total,
     recent: latest.results as FireItem[],
   };

@@ -64,6 +64,7 @@ export type FireState = {
   now: number;
   until: number | null;
   sticks: number;
+  kindling?: number;
   total: number;
   recent: FireItem[];
 };
