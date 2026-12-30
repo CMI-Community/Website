@@ -20,7 +20,7 @@
 .ny-address{font-size:clamp(13px,1vw,16px);font-weight:560;line-height:1.6;color:#704932}
 .ny-address a{font-weight:770;text-decoration:underline;text-underline-offset:.25em}
 .ny-address svg{vertical-align:-.14em}
-.ny-dock{position:sticky;top:var(--cm-header-height,62px);background:#101f42f9;box-shadow:0 6px 19px #22113410;z-index:29}
+.ny-dock{position:sticky;top:var(--cm-header-height,62px);background:#101f42;box-shadow:0 6px 19px #22113410;z-index:29}
 .ny-dock>div{display:grid;grid-template-columns:repeat(6,1fr);padding-block:11px}
 .ny-dock :is(a,button){font-size:clamp(14px,1.22vw,18px);font-weight:720;display:flex;align-items:center;justify-content:center;gap:.66em;min-height:42px;color:#fff7de;border-left:1px solid #ffffff26;transition:color .18s}
 .ny-dock a:first-child{border:0}
@@ -293,7 +293,7 @@
  .ny-hall .nye-entry{margin:13px 0 9px;gap:24px}
  .ny-hall .nye-entry a{min-height:40px;font-size:14px}
  .ny-hall .nye-shelf{width:min(94%,385px)}
- .ny-hall .nye-shelf h2{position:absolute;clip-path:inset(50%)}
+ .ny-hall .nye-shelf h2{display:flex;line-height:1.45;margin-bottom:6px;letter-spacing:.08em}
  .ny-hall .nye-books{padding:5% 5% 0;gap:6%}
  .ny-hall .nye-book-cta{font-size:14px;gap:.35em;margin-top:11%}
  .ny-address{font-size:12px}

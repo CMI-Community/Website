@@ -23,6 +23,7 @@
 .ny-scrapbook figure{position:absolute;inset:1% auto auto 2%;width:54%;padding:1.5%;box-shadow:0 7px 25px #68361438;background:#fffdf5;transform:rotate(-10deg);transition:transform .4s ease;color:#49321d}
 .ny-scrapbook img{display:block;width:100%;aspect-ratio:1.53;object-fit:cover}
 .ny-scrapbook figcaption{font-size:clamp(11px,1vw,16px);font-weight:680;padding:.75em 2% .2em}
+.ny-scrapbook figure:not(:nth-child(3)) figcaption{visibility:hidden}
 .ny-scrapbook figure:nth-child(2){inset:3% 0 auto auto;transform:rotate(10deg);width:46%}
 .ny-scrapbook figure:nth-child(3){inset:auto 13% 0 auto;transform:rotate(2deg);width:60%}
 @media(hover:hover){.ny-scrapbook figure:hover{z-index:3;transform:rotate(0) scale(1.09)}}
@@ -82,7 +83,8 @@
 .ny-invites .ny-scrapbook{right:-2%;width:43%}
 .ny-invites .ny-scrapbook figcaption{display:none}
 .ny-invites .ny-scrapbook figure{padding-bottom:4%}
-.ny-invites h2{font-size:22px}
+.ny-invites h2{font-size:clamp(19px,5.4vw,22px)}
+.ny-invites h2 span{display:block}
 .ny-invites p{font-size:13px}
 .ny-stage[data-scene=memory] .ny-slide,.ny-stage[data-scene=logo] .ny-slide{width:94%;margin-right:0}
 .ny-stage .ny-slide.ny-keepsake img{max-height:35vh}

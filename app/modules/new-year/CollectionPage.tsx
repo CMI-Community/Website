@@ -44,7 +44,15 @@ export function Invitations({ zh }: { zh: boolean }) {
       <a href={collectionUrl("memory", zh)}>
         <div>
           <div className="ny-eyebrow">CMI　/　2026</div>
-          <h2>{zh ? "这一年，幸福有迹可循。" : "Little moments of joy."}</h2>
+          <h2>
+            {zh ? (
+              <>
+                这一年，<span>幸福有迹可循。</span>
+              </>
+            ) : (
+              "Little moments of joy."
+            )}
+          </h2>
           <p>
             {zh
               ? "选几张你和 CMI 的幸福瞬间，拼成我们共同的 2026。"
