@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 480" fill="none">
+  <defs>
+    <path id="star" d="M0-15Q2-2 12 0Q2 1 0 15Q-1 2-12 0Q-2-2 0-15Z" fill="#ffb327"/>
+    <path id="pop" stroke-linecap="round" stroke-width="3" d="M0-17v-15M12-12l11-11M17 0h15M12 12l11 11M0 17v15M-12 12l-11 11M-17 0h-15M-12-12l-11-11"/>
+  </defs>
+  <g transform="rotate(-19 196 78)">
+    <path fill="#ef5536" stroke="#9e4829" stroke-width="1.4" d="M148 94L192 6 228 94Q190 106 148 94Z"/>
+    <path fill="#ffda58" d="M166 57L202 32 209 49 154 81ZM156 94L214 60 222 78 188 100Z"/>
+    <path fill="#fff3d6" stroke="#b07449" d="M146 87Q184 97 227 87Q235 88 231 98Q189 111 145 98Q139 91 146 87Z"/>
+    <circle cx="192" cy="11" r="10" fill="#ffc337"/><circle cx="189" cy="8" r="3" fill="#fffae9"/>
+  </g>
+  <g transform="rotate(15 514 83)">
+    <path fill="#2b9081" stroke="#21564b" stroke-width="1.5" d="M476 91L512 19 551 92Q510 105 476 91Z"/>
+    <g fill="#ffe581"><circle cx="497" cy="68" r="5"/><circle cx="514" cy="47" r="5"/><circle cx="524" cy="73" r="6"/></g>
+    <path fill="#fff3d6" stroke="#977b44" d="M475 87Q506 94 550 87Q556 88 552 97Q507 106 473 96Q468 89 475 87Z"/>
+    <circle cx="512" cy="20" r="9" fill="#ff794e"/>
+  </g>
+  <use href="#pop" transform="translate(106 150) scale(.79)" stroke="#f99936"/>
+  <use href="#pop" transform="translate(596 112) scale(.61)" stroke="#e36e62"/>
+  <use href="#star" transform="translate(275 59)"/><use href="#star" transform="translate(426 77) scale(.7)"/>
+  <use href="#star" transform="translate(126 358)"/><use href="#star" transform="translate(601 373) scale(1.2)"/>
+  <path stroke="#f67049" stroke-width="5" d="m259 31 12 4m-142 61-9-6m470 71 9 7m-156-133 3 12"/>
+  <path stroke="#398b98" stroke-width="5" d="m302 32 1 11m95 8 12-14M97 337l6-14m499 37 12-12"/>
+</svg>

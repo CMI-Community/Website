@@ -5,6 +5,60 @@ const workshop = "https://program.cmi.community/3D-AI-workshop?lang=en#gifts";
 const prints = "https://tool.cmi.community/ukiyo-e/?lang=en";
 
 export function defineWelcomeTests(waytoagiUrl: string) {
+  test("New Year invitation links to the complete illustrated article and both books", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.clock.setFixedTime(new Date("2026-12-30T10:00:00+07:00"));
+    const pages: string[] = [];
+    page.on("request", req => { if (/books\/\d-\d+\.webp/.test(req.url())) pages.push(req.url()); });
+    await page.goto("/?lang=zh", { waitUntil: "domcontentloaded" });
+    const action = page.getByRole("link", { name: "进入跨年活动" });
+    await expect(action).toBeInViewport({ ratio: 1 });
+    await action.click();
+    await expect(page.locator(".nye-article img")).toHaveCount(14);
+    await expect(page.locator(".nye-books a")).toHaveCount(2);
+    expect(pages).toEqual([]);
+    await page.locator('.nye-index a[href="#schedule"]').click();
+    await page.locator('#schedule a[href="#fire"]').click();
+    await expect(page.locator("#fire h3")).toBeInViewport();
+    await page.locator('.nye-index a[href="#comics"]').click();
+    await page.locator(".nye-books a").first().click();
+    const image = page.locator(".nye-frame img");
+    await expect(image).toHaveAttribute("src", /1-0\.webp$/);
+    await expect(page.locator(".nye-reader header button")).toBeEnabled();
+    await page.getByRole("link", { name: "下一页" }).click();
+    await expect(image).toHaveAttribute("src", /1-1\.webp$/);
+    await page.keyboard.press("ArrowLeft");
+    await expect(image).toHaveAttribute("src", /1-0\.webp$/);
+    await page.locator(".nye-reader select").selectOption("20");
+    await page.getByRole("link", { name: "读下篇" }).click();
+    await expect(image).toHaveAttribute("src", /2-0\.webp$/);
+    await page.locator(".nye-reader header button").click();
+    await expect(page.locator(".nye-frame")).toHaveAttribute("data-zoom", "true");
+    await page.locator(".nye-reader select").selectOption("19");
+    await expect(image).toHaveAttribute("src", /2-18\.webp$/);
+    await page.getByRole("link", { name: "回专页" }).click();
+    await expect(page.locator(".nye-shelf h2")).toBeInViewport();
+  });
+
+  test("the limited edition greets the new year and retires at Chiang Mai midnight", async ({ page }) => {
+    await page.clock.install({ time: new Date("2026-12-31T16:59:00Z") });
+    await page.clock.pauseAt(new Date("2026-12-31T16:59:30Z"));
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".nye-button")).toHaveText("Event guide");
+    await expect(page.locator('link[rel="icon"]')).toHaveAttribute("href", "/new-year/2026/favicon.svg");
+    await expect(page.locator(".cm-language a").first()).toHaveAttribute("href", /^https?:/);
+    await page.clock.fastForward(30_000);
+    await expect(page.locator(".nye-button")).toHaveText("Night recap");
+    await page.clock.fastForward(86_400_000);
+    await expect(page.locator(".nye-banner")).toHaveCount(0);
+    await expect(page.locator("#home")).not.toHaveAttribute("data-festive");
+    await expect(page.locator('link[rel="icon"]')).toHaveAttribute("href", "/favicon.svg");
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#efefe9");
+    await page.goto("/new-year/2026");
+    await expect(page.locator("#join h2")).toContainText("活动已结束");
+    await expect(page.locator(".nye-books a")).toHaveCount(2);
+  });
+
   test.describe("New Year countdown", () => {
     test.use({ timezoneId: "Asia/Shanghai" });
 
@@ -233,6 +287,7 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     if (!isMobile) await expect(page.locator(".cm-tilt")).toHaveCount(0);
     await page.evaluate(() => document.fonts.ready.then(() => true));
     const original = await surface.elementHandle();
+    await trigger.scrollIntoViewIfNeeded();
     const home = await surface.boundingBox();
     if (isMobile) {
       const button = await trigger.boundingBox();
@@ -454,6 +509,11 @@ export function defineWelcomeTests(waytoagiUrl: string) {
         await page.goto(zh ? "/?lang=zh" : "/", { waitUntil: "domcontentloaded" });
         const link = page.getByRole("link", { name: zh ? /清迈吃喝玩乐地图.*查看地点/ : /Our Chiang Mai map.*Browse places/ });
         const path = zh ? "/map" : "/map?lang=en";
+        // During the limited edition the event leads, with the original map immediately below it.
+        if (await page.locator(".nye-banner").count()) {
+          await expect(page.locator(".nye-banner .nye-button")).toBeInViewport();
+          await link.scrollIntoViewIfNeeded();
+        }
         await expect(link).toBeInViewport({ ratio: 0.99 });
         await expect(link).toHaveAttribute("href", path);
         await expect(link).not.toHaveAttribute("target", "_blank");
@@ -615,6 +675,7 @@ export function defineWelcomeTests(waytoagiUrl: string) {
       const group = hero.getByRole("link", { name: zh ? "微信加群" : "Join WeChat group", exact: true });
       const contact = hero.getByRole("link", { name: zh ? "联系我们" : "Contact us", exact: true });
       const dialog = page.getByRole("dialog");
+      if (await page.locator(".nye-banner").count()) await group.scrollIntoViewIfNeeded();
       await expect(group).toBeInViewport();
       await expect(group).toHaveAttribute("href", zh ? "/contact?lang=zh&topic=group" : "/contact?topic=group");
       await group.click();
@@ -715,9 +776,12 @@ export function defineWelcomeTests(waytoagiUrl: string) {
 
   test("English landing page exposes all programs, partnerships and contact links", async ({ page, request }) => {
     test.setTimeout(60_000);
+    // Check the ordinary first viewport independently of the current date.
+    await page.clock.setFixedTime(new Date("2027-01-03T00:00:00Z"));
     expect((await request.get("/", { maxRedirects: 0 })).status()).toBe(200);
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expect(page.locator(".nye-banner")).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "CMI Community", exact: true })).toBeVisible();
     await expect(page.locator(".cm-card")).toHaveCount(7);
     await expect(page.locator(".cm-card").first()).toHaveAttribute("href", workshop);

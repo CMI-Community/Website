@@ -7,6 +7,8 @@ import { CommunityChannels, Contact, Join } from "./Contact";
 import { RadioEntry } from "./RadioEntry";
 import { GlassLogo } from "./GlassLogo";
 import { NewYearCountdown } from "./NewYearCountdown";
+import { Festival } from "../new-year/Festival";
+import { useSeason } from "../new-year/season";
 import { Gallery } from "./Gallery";
 import "./welcome.css";
 import { Brand, Navigation } from "./Navigation";
@@ -61,10 +63,13 @@ function ThailandMap({ lang }: Props) {
 
 export function Welcome({ lang, initialNow, radioEnabled, children }: PropsWithChildren<Props & { initialNow: number; radioEnabled?: boolean }>) {
   const zh = lang === "zh";
-  return <div id="home" lang={zh ? "zh-CN" : "en"}>
+  const phase = useSeason(initialNow);
+  const festive = phase === "invitation" || phase === "celebration";
+  return <div id="home" lang={zh ? "zh-CN" : "en"} data-festive={festive || undefined}>
     <Navigation lang={lang} />
     <main>
       <div className="cm-shell">
+        {festive && <Festival zh={zh} midnight={phase === "celebration"} />}
         <section className="cm-hero" aria-labelledby="cm-title">
           <div className="cm-wrap cm-hero-inner">
             <div className="cm-intro">
