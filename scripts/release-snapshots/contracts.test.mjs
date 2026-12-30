@@ -76,7 +76,7 @@ test("freeze distinct cases at phone and desktop widths with a strict read bound
   for (const id of ["home", "english", "blog", "series", "site-tools"]) {
     assert.deepEqual(cases.find(c => c.id === id).viewports, ["mobile-390", "desktop-1280", "mobile-320", "desktop-1440"]);
   }
-  for (const path of ["/admin", "/admin/photos", "/api/admin/keys", "/api/auth"]) {
+  for (const path of ["/admin", "/admin/photos", "/api/admin/keys", "/api/auth", "/api/v1/nye", "/api/v1/nye/history", "/api/v1/nye/roster"]) {
     assert.equal(allowed(origin + path, "GET"), false);
   }
   assert.equal(allowed(origin + "/", "POST"), false);

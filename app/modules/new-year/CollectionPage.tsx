@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ArrowUpRight, ArrowLeft, Heart, Camera, DownloadSimple, StarFour } from "@phosphor-icons/react/ssr";
 import { GlassLogo } from "../welcome/GlassLogo";
+import { track } from "./participation-log";
 import { call, useBoard } from "./board";
 import { eventPath } from "./season";
 import { Modal } from "./Participation";
@@ -178,6 +179,8 @@ function Gallery({
     say("");
     try {
       await call("/gallery/" + path, admin, data);
+      const op = data as { id: number; action?: string };
+      if (op.action === "remove") track("picture:" + op.id);
       refresh();
     } catch (e) {
       say(e instanceof Error ? e.message : "请重试");

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { track } from "./participation-log";
 import { call } from "./board";
 import { service } from "./live-model";
 import { eventPath } from "./season";
@@ -82,11 +83,19 @@ export function useCollection(
   };
 }
 
-export function contribute(kind: Collection, submission: string, photo: Blob, author: string, body: string) {
-  return call<{ id: number; state: State }>(
+export async function contribute(
+  kind: Collection,
+  submission: string,
+  photo: Blob,
+  author: string,
+  body: string,
+) {
+  const result = await call<{ id: number; state: State }>(
     "/gallery",
     false,
     { kind, author, submission, body: body.replace(/[\r\n\t]+/g, " ") },
     photo,
   );
+  track("picture:" + result.id, { kind, name: author });
+  return result;
 }

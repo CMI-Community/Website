@@ -33,19 +33,22 @@ export function remaining(now: number) {
 
 export type Entry = {
   id: number;
-  kind: "wish" | "photo" | "grocery";
+  kind: "wish" | "photo" | "grocery" | "voice" | "chat" | "sign" | "keyword";
   author: string;
   body: string;
   detail: string;
   price: number | null;
   created: number;
+  created_ms: number;
+  published_ms: number | null;
   bought: number;
   visible: number;
   mine: number;
 };
-export type Board = { entries: Entry[]; direct: boolean; open: boolean };
+export type Board = { entries: Entry[]; direct: boolean; open: boolean; topic?: string };
 export type NewEntry = Pick<Entry, "kind" | "body" | "author"> &
   Partial<Pick<Entry, "detail" | "price" | "bought">>;
+export const voiceUrl = (id: number, admin = false) => service + "/voice/" + id + (admin ? "?manage=1" : "");
 export const pictureUrl = (id: number, admin = false) =>
   service + "/photo/" + id + (admin ? "?manage=1" : "");
 export const screens = [

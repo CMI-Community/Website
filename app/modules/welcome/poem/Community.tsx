@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { ArrowLeft, ArrowUp, Check, PaintBrush, Sparkle, UploadSimple, X } from "@phosphor-icons/react/ssr";
 import { contribute, collectionUrl } from "../../new-year/collections";
+import { getName } from "../../new-year/participation-log";
 import { call } from "../../new-year/board";
 import type { mount } from "../glass/mount";
 import { api, offsite, upload, errorText } from "./community-api";
@@ -289,15 +290,15 @@ function Publish({
       </label>
       <label>
         {zh ? "署名 · 选填" : "Signature · optional"}
-        <input maxLength={22} name="name" placeholder={zh ? "留空即匿名" : "Leave blank to stay anonymous"} />
+        <input defaultValue={festival?getName():""} maxLength={festival?24:22} name="name" placeholder={zh ? "留空即匿名" : "Leave blank to stay anonymous"} />
       </label>
       {festival ? (
         <label className="gc-consent">
           <input type="checkbox" required />
           <span>
             {zh
-              ? "同意将上方作品和配文保存到跨年专题，展示在官网和大屏。现场扫码后直接展示，普通投稿先审核。"
-              : "Save this image and text to the New Year wall for public display. On-site entries appear immediately. Other submissions are reviewed."}
+              ? "同意将上方作品和配文保存到跨年专题，展示在官网和大屏。署名会列入共同参与名单。现场扫码后直接展示，普通投稿先审核。"
+              : "Save this image and text to the New Year wall for public display with name credit. On-site entries appear immediately. Other submissions are reviewed."}
           </span>
         </label>
       ) : (

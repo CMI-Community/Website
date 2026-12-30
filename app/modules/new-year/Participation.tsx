@@ -1,3 +1,5 @@
+import { Clip, Recorder } from "./Recorder";
+import { letters, saveCopy, type LetterFile } from "./letters";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   ArrowDown,
@@ -13,11 +15,12 @@ import {
   Trash,
   X,
 } from "@phosphor-icons/react/ssr";
+import { getName, track } from "./participation-log";
 import { money, pictureUrl, localClock, type Entry, type NewEntry } from "./live-model";
 import { type LiveBoard, resizePhoto } from "./board";
 
 type Props = { zh: boolean; live: LiveBoard };
-type Kind = Entry["kind"];
+type Kind = Extract<Entry["kind"], "wish" | "grocery" | "photo">;
 export function Modal({
   title,
   close,
@@ -61,73 +64,195 @@ export function Modal({
   );
 }
 export function Letter({ zh, close }: { zh: boolean; close: () => void }) {
-  const key = "cmi-nye-letter-2027";
-  const [letter, set] = useState(() => {
-    try {
-      return localStorage.getItem(key) || "";
-    } catch {
-      return "";
-    }
+  const empty = (year: LetterFile["year"]): LetterFile => ({
+    year,
+    id: crypto.randomUUID(),
+    text: "",
+    clips: [],
+    at: 0,
+    author: getName(),
   });
-  const [info, say] = useState("");
-  const [confirm, ask] = useState<"discard" | "delete">();
-  const [dirty, mark] = useState(false);
-  function save() {
-    try {
-      localStorage.setItem(key, letter);
-      say(zh ? "已存在这台设备的浏览器。" : "Saved in this browser.");
-      mark(false);
-    } catch {
-      say(zh ? "浏览器没有保存成功，请下载。" : "Storage unavailable. Download instead.");
-    }
+  const [doc, show] = useState(() => empty("future")),
+    [list, setList] = useState<LetterFile[]>([]);
+  const [ready, enable] = useState(false),
+    [busy, wait] = useState(false),
+    [dirty, mark] = useState(false),
+    [recording, record] = useState(false);
+  const [info, say] = useState(""),
+    [confirm, ask] = useState<"discard" | "delete">();
+  const title =
+    doc.year === "past"
+      ? zh
+        ? "写给 2026 年的我"
+        : "Dear 2026 me"
+      : zh
+        ? "写给 2027 年的我"
+        : "Dear 2027 me";
+  const valid = !!(doc.text.trim() || doc.clips.length) && ready && !busy && !recording;
+  const error = zh ? "浏览器没有保存成功，请下载副本。" : "Storage unavailable. Download a copy.";
+  useEffect(() => {
+    let active = true;
+    void letters("read")
+      .then((rows) => {
+        if (active) {
+          setList(rows);
+          if (rows[0]) show(rows[0]);
+        }
+      })
+      .catch(() => {
+        if (active) say(error);
+      })
+      .finally(() => {
+        if (active) enable(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [error]);
+  function update(part: Partial<LetterFile>) {
+    show({ ...doc, ...part });
+    mark(true);
+    ask(undefined);
+    say("");
   }
-  function download() {
-    const url = URL.createObjectURL(
-      new Blob(
-        ["\uFEFF", zh ? "致一年后的我" : "Dear future me", "\nCMI · Chiang Mai · 2026.12.31\n\n", letter],
-        { type: "text/plain;charset=utf-8" },
-      ),
-    );
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "CMI-2027-12-31.txt";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 15000);
-    say(zh ? "已请求下载，请确认文件保存成功。" : "Check Downloads for your letter.");
+  async function save(remove = false) {
+    wait(true);
+    ask(undefined);
+    try {
+      const file = { ...doc, at: Date.now() };
+      const rows = await letters(remove ? "remove" : "write", file);
+      track("letter:" + file.id, remove ? undefined : { kind: file.year, voices: file.clips.length });
+      show(remove ? rows[0] || empty(doc.year) : file);
+      setList(rows);
+      mark(false);
+      say(
+        remove
+          ? zh
+            ? "已从本机删除。"
+            : "Deleted."
+          : zh
+            ? "已存到本机，可以再写一封。"
+            : "Saved in this browser.",
+      );
+    } catch {
+      say(error);
+    } finally {
+      wait(false);
+    }
   }
   return (
     <Modal
-      title={zh ? "致一年后的我" : "Dear future me"}
-      close={() => (dirty ? ask("discard") : close())}
+      title={title}
+      close={() => {
+        if (!busy) {
+          if (dirty || recording) ask("discard");
+          else close();
+        }
+      }}
       style="ny-stationery"
     >
-      <p className="ny-eyebrow">CHIANG MAI　 /　 31 DEC 2026</p>
       <p>
         {zh
-          ? "信不会上传，也不会上墙。共用设备请下载后清空。"
-          : "Private to this browser. Download and clear on shared devices."}
+          ? "信、录音和落款只留在本机。分享图里只显示数量。"
+          : "Private on this device. Only counts appear on your card."}
       </p>
+      <div className="ny-tools ny-letter-tabs">
+        {(["past", "future"] as const).map((year, i) => (
+          <button
+            key={year}
+            disabled={!ready || busy || recording}
+            aria-pressed={year === doc.year}
+            onClick={() => {
+              if (doc.year !== year) update({ year });
+            }}
+          >
+            {zh ? ["回望 2026", "寄语 2027"][i] : ["To 2026", "To 2027"][i]}
+          </button>
+        ))}
+        {list.length > 0 && (
+          <select
+            aria-label={zh ? "已保存信件" : "Saved letters"}
+            disabled={dirty || busy || recording}
+            value={list.some((x) => x.id === doc.id) ? doc.id : ""}
+            onChange={(e) => {
+              show(list.find((x) => x.id === e.target.value) || empty(doc.year));
+              say("");
+              ask(undefined);
+            }}
+          >
+            <option value="">{zh ? "＋ 再写一封" : "＋ New letter"}</option>
+            {list.map((x, i) => (
+              <option key={x.id} value={x.id}>
+                {x.year === "past" ? "2026" : "2027"} · {list.length - i} ·{" "}
+                {x.text.slice(0, 10) || (zh ? "语音信" : "Voice")}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
       <textarea
         aria-label={zh ? "跨年信" : "Your letter"}
-        placeholder={zh ? "此刻我坐在……\n希望你还记得，今晚的我最想……" : "I’m writing this from…"}
-        value={letter}
+        disabled={!ready || busy}
+        placeholder={
+          zh
+            ? doc.year === "past"
+              ? "这一年，我想谢谢那个……"
+              : "明年的今天，希望你还记得……"
+            : "I’m writing this from…"
+        }
+        value={doc.text}
         maxLength={10000}
-        onChange={(e) => {
-          set(e.target.value);
-          say("");
+        onChange={(e) => update({ text: e.target.value })}
+      />
+      <input
+        aria-label={zh ? "信件落款" : "Sign your letter"}
+        placeholder={zh ? "落款 · 可留空" : "Optional signature"}
+        value={doc.author}
+        maxLength={24}
+        disabled={!ready || busy}
+        onChange={(e) => update({ author: e.target.value })}
+      />
+      {doc.clips.map((file, i) => (
+        <div className="ny-clip" key={i}>
+          <Clip file={file} />
+          <button
+            className="ny-icon"
+            aria-label={zh ? "删掉录音" : "Remove voice memo"}
+            disabled={busy}
+            onClick={() => update({ clips: doc.clips.filter((c) => c !== file) })}
+          >
+            <X />
+          </button>
+        </div>
+      ))}
+      <Recorder
+        zh={zh}
+        disabled={!ready || busy}
+        onBusy={record}
+        receive={(file) => {
+          show((d) => ({ ...d, clips: [...d.clips, file] }));
           mark(true);
           ask(undefined);
+          say("");
         }}
       />
       <div className="ny-tools">
-        <button className="ny-action" disabled={!letter.trim()} onClick={save}>
+        <button className="ny-action" disabled={!valid} onClick={() => void save()}>
           {zh ? "存到本机" : "Save here"}
         </button>
-        <button className="ny-link" disabled={!letter.trim()} onClick={download}>
+        <button
+          className="ny-link"
+          disabled={!valid}
+          onClick={() =>
+            void saveCopy(doc, title)
+              .then(() => say(zh ? "请在下载中检查副本。" : "Check Downloads."))
+              .catch(() => say(zh ? "请重试下载。" : "Please retry."))
+          }
+        >
           <DownloadSimple />
           {zh ? "下载信件" : "Download"}
         </button>
-        <button className="ny-link" onClick={() => ask("delete")}>
+        <button className="ny-link" disabled={busy || recording} onClick={() => ask("delete")}>
           {zh ? "清空" : "Clear"}
         </button>
       </div>
@@ -136,27 +261,13 @@ export function Letter({ zh, close }: { zh: boolean; close: () => void }) {
         <div className="ny-warning">
           {confirm === "delete"
             ? zh
-              ? "清除本机保存的信件？"
-              : "Delete this local letter?"
+              ? "清除本机的这封信和录音？"
+              : "Delete this letter and recordings?"
             : zh
-              ? "还有未保存的改动。放弃并退出？"
-              : "Discard unsaved changes?"}
+              ? "放弃未保存的改动并退出？"
+              : "Discard changes?"}
           <div className="ny-tools">
-            <button
-              className="ny-action"
-              onClick={() => {
-                if (confirm === "discard") return close();
-                try {
-                  localStorage.removeItem(key);
-                  set("");
-                  mark(false);
-                  say("");
-                } catch {
-                  say(zh ? "无法清除" : "Could not delete");
-                }
-                ask(undefined);
-              }}
-            >
+            <button className="ny-action" onClick={() => (confirm === "discard" ? close() : void save(true))}>
               {zh ? "确认" : "Confirm"}
             </button>
             <button onClick={() => ask(undefined)}>{zh ? "取消" : "Cancel"}</button>
@@ -344,8 +455,13 @@ function Share({
           </div>
         )}
         <label>
-          {zh ? "昵称（可选）" : "Name (optional)"}
-          <input name="author" maxLength={24} placeholder={zh ? "留空为匿名" : "Anonymous"} />
+          {zh ? "署名会列入共同参与名单（可选）" : "Public name on credits (optional)"}
+          <input
+            defaultValue={getName()}
+            name="author"
+            maxLength={24}
+            placeholder={zh ? "留空为匿名" : "Anonymous"}
+          />
         </label>
         <label className="ny-consent">
           <input required type="checkbox" />

@@ -13,6 +13,9 @@ import {
   TelevisionSimple,
   X,
 } from "@phosphor-icons/react/ssr";
+import { RadioTimeline } from "./RadioTimeline";
+import { Online } from "./Online";
+import "./online.css";
 import { CollectionDesk, Invitations } from "./CollectionPage";
 import { Bookshelf } from "./Comics";
 import { eventPath } from "./season";
@@ -20,7 +23,7 @@ import { useBoard } from "./board";
 import { Basket, Compose, Controls, Letter, Wall, Wishes } from "./Participation";
 import { Agenda, Camp, Cinema, screenUrl, ToScreen } from "./Show";
 import { useTime } from "./Stage";
-import { bells, labels, pictureUrl, remaining, screens } from "./live-model";
+import { bells, labels, pictureUrl, voiceUrl, remaining, screens } from "./live-model";
 
 export function HostDesk({ zh }: { zh: boolean }) {
   const live = useBoard(true, false);
@@ -41,6 +44,7 @@ export function HostDesk({ zh }: { zh: boolean }) {
           </a>
         ))}
       </div>
+      <RadioTimeline live={live} />
       <p>放映、倒数时不显示二维码。请从相册或日程大屏扫码。</p>
       <div className="ny-tools ny-tabs">
         {(["day", "memory", "logo"] as const).map((tab, i) => (
@@ -88,10 +92,23 @@ export function HostDesk({ zh }: { zh: boolean }) {
                     <img src={pictureUrl(row.id, true)} alt={row.body} loading="lazy" />
                   </a>
                 )}
+                {row.kind === "voice" && <audio src={voiceUrl(row.id, true)} controls preload="none" />}
                 <figcaption>
                   <small>
-                    {row.kind === "photo" ? "照片" : row.kind === "grocery" ? "采购" : "祝福"}　
-                    {row.visible ? "已公开" : "待审核"}　{row.author}
+                    {row.kind === "photo"
+                      ? "照片"
+                      : row.kind === "grocery"
+                        ? "采购"
+                        : row.kind === "keyword"
+                          ? "年度关键词"
+                          : row.kind === "sign"
+                            ? "参与署名"
+                            : row.kind === "voice"
+                              ? "语音"
+                              : row.kind === "chat"
+                                ? "弹幕"
+                                : "祝福"}
+                    　{row.visible ? "已公开" : "待审核"}　{row.author}
                   </small>
                   {row.body} {row.detail}
                   {row.kind === "grocery" && (
@@ -195,23 +212,29 @@ export function Hall({
           <Bookshelf zh={zh} />
         </div>
       </div>
-      <nav className="ny-dock" aria-label={zh ? "参与跨年" : "Join in"}>
-        <div className="ny-width">
-          {quick.map(([key, Icon, label]) =>
-            key === "letter" ? (
-              <button key={key} onClick={() => write(true)}>
-                <Icon weight="duotone" />
-                {label}
-              </button>
-            ) : (
-              <a key={key} href={"#" + key}>
-                <Icon weight="duotone" />
-                {label}
-              </a>
-            ),
-          )}
-        </div>
-      </nav>
+      <Online
+        zh={zh}
+        live={live}
+        dock={
+          <nav className="ny-dock" aria-label={zh ? "参与跨年" : "Join in"}>
+            <div className="ny-width">
+              {quick.map(([key, Icon, label]) =>
+                key === "letter" ? (
+                  <button key={key} onClick={() => write(true)}>
+                    <Icon weight="duotone" />
+                    {label}
+                  </button>
+                ) : (
+                  <a key={key} href={"#" + key}>
+                    <Icon weight="duotone" />
+                    {label}
+                  </a>
+                ),
+              )}
+            </div>
+          </nav>
+        }
+      />
       {letter && <Letter zh={zh} close={() => write(false)} />}
       {live.notice && (
         <div className="ny-message" role="status">
@@ -231,7 +254,7 @@ export function Hall({
       </section>
       <Invitations zh={zh} />
       <section id="fire" className="ny-campsite">
-        <Camp zh={zh} radio={radio} />
+        <Camp zh={zh} radio={radio} live={live} />
       </section>
       <section id="photos" className="ny-width ny-section ny-photos">
         <div className="ny-tools ny-bar">

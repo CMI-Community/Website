@@ -2,6 +2,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import sharp from "sharp";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { readFileSync } from "node:fs";
+import { packVoice, validVoice, rate } from "../app/modules/new-year/audio";
+import { words } from "../app/modules/new-year/words";
+import { cueSheet, radioStart, stamp } from "../app/modules/new-year/timeline";
+import { stats, promptLabel } from "../app/modules/new-year/participation-log";
+import type { Entry } from "../app/modules/new-year/live-model";
 import { cleanPhoto, newYearApi } from "../workers/new-year";
 import {
   bells,
@@ -45,7 +50,14 @@ function testWall() {
     BETTER_AUTH_SECRET: crypto.randomUUID(),
     EVENT_MEDIA: {
       put: (key: string, b: ArrayBuffer) => images.set(key, b),
-      get: (key: string) => (images.has(key) ? { body: images.get(key) } : undefined),
+      get: (key: string) =>
+        images.has(key)
+          ? {
+              body: images.get(key),
+              size: images.get(key)!.byteLength,
+              arrayBuffer: () => Promise.resolve(images.get(key)!),
+            }
+          : undefined,
       delete: (key: string) => images.delete(key),
     },
     PLACE_TRAFFIC: { limit: () => ({ success: true }) },
@@ -86,10 +98,119 @@ function testWall() {
       { waitUntil() {} } as unknown as ExecutionContext,
     );
   }
-  return { db, call, submit, images };
+  function voice(cookie: string, bytes?: ArrayBuffer, id = 1, range = "") {
+    return newYearApi(
+      new Request(origin + service + (bytes ? "" : "/voice/" + id), {
+        method: bytes ? "POST" : "GET",
+        headers: {
+          origin,
+          cookie,
+          "Content-Type": "audio/wav",
+          "X-NYE-Share": "public",
+          "X-NYE-Meta": encodeURIComponent(
+            JSON.stringify({ kind: "voice", author: "CMI", body: "hi", detail: "word-table" }),
+          ),
+          ...(range ? { Range: range } : {}),
+        },
+        body: bytes,
+      }),
+      env,
+      { waitUntil() {} } as unknown as ExecutionContext,
+    );
+  }
+  return { db, call, submit, images, voice };
 }
 afterEach(() => vi.useRealTimers());
 describe("the live New Year edition", () => {
+  it("checks precise arrival, release time, typed messages, recording alignment and local counts", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(night + 4123);
+    const { call, db } = testWall();
+    const token = (await call("")).headers.get("set-cookie")!.split(";")[0];
+    expect(
+      (await call(token, "", { kind: "chat", body: "hi", detail: "word-school", author: "CMI" })).status,
+    ).toBe(201);
+    expect((await call(token, "", { kind: "keyword", body: "晚饭", detail: "", author: "CMI" })).status).toBe(
+      201,
+    );
+    expect((await call(token, "", { kind: "chat", body: "hi", detail: "fire-9-8", author: "" })).status).toBe(
+      422,
+    );
+    expect((await call(token, "/air", { topic: "fire-0" })).status).toBe(403);
+    expect((await call(token, "/markers")).status).toBe(403);
+    expect(await (await call("", "/history")).json()).toMatchObject({ entries: [] });
+    expect(await (await call("", "/roster")).json()).toEqual({ total: 0, names: [] });
+    db.prepare("UPDATE nye_wall SET visible=1,published_ms=?").run(night + 7913);
+    expect(await (await call("", "/roster")).json()).toEqual({ total: 1, names: ["CMI"] });
+    const rows = ((await (await call("", "/history")).json()) as { entries: Entry[] }).entries;
+    expect(rows).toHaveLength(1);
+    expect(rows[0].created_ms).toBe(night + 4123);
+    expect(
+      cueSheet(rows, [{ at: night + 7654, topic: "word-school" }], night, 1050, []).map((x) => x.offsetMs),
+    ).toEqual([3073, 7654]);
+    expect(cueSheet(rows, [], night, 0, [], true)[0].offsetMs).toBe(7913);
+    expect(radioStart(night / 1000 - 978307200, true)).toBe(night);
+    expect(radioStart(night)).toBe(night);
+    expect(stamp(7913)).toBe("00:00:07.913");
+    expect(
+      stats([
+        { kind: "photo" },
+        { kind: "memory" },
+        { kind: "voice" },
+        { kind: "past", voices: 2 },
+        { kind: "event" },
+      ]),
+    ).toMatchObject({ total: 4, photos: 2, memories: 1, voices: 3, past: 1, events: 1 });
+    for (const w of words) {
+      expect(w.prompts).toHaveLength(3);
+      expect(promptLabel("word-" + w.id, true)).toBe(w.title[0]);
+    }
+    db.close();
+  });
+  it("allows only canonical audio and rechecks privacy even for byte ranges", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(night + 1000);
+    const { call, db, voice, images } = testWall();
+    const token = (await call("")).headers.get("set-cookie")!.split(";")[0];
+    const bytes = packVoice(new Float32Array(rate));
+    expect(validVoice(bytes)).toBe(true);
+    expect(validVoice(packVoice(new Float32Array(21 * rate)))).toBe(false);
+    const bad = bytes.slice();
+    bad[25] = 0;
+    expect((await voice(token, bad.buffer)).status).toBe(422);
+    expect(images.size).toBe(0);
+    expect((await voice(token, bytes.buffer)).status).toBe(201);
+    expect((await voice("")).status).toBe(404);
+    expect((await call(token, "/photo/1")).status).toBe(404);
+    expect((await voice(token)).headers.get("Content-Type")).toBe("audio/wav");
+    db.prepare("UPDATE nye_wall SET visible=1,published_ms=?").run(night + 2000);
+    const piece = await voice("", undefined, 1, "bytes=0-1");
+    expect(piece.status).toBe(206);
+    expect(piece.headers.get("content-range")).toBe("bytes 0-1/32044");
+    expect(await piece.text()).toBe("RI");
+    expect((await voice("", undefined, 1, "bytes=33000-")).status).toBe(416);
+    expect((await call(token, "/edit", { id: 1, action: "remove" })).status).toBe(200);
+    expect(images.size).toBe(0);
+    expect((await voice("")).status).toBe(404);
+    db.close();
+  });
+  it("serves older public messages beyond the display window with no device info", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(night + 4100);
+    const { db, call } = testWall();
+    const insert = db.prepare(
+      "INSERT INTO nye_wall(kind,body,owner,visible,created_ms,published_ms) VALUES ('chat','hello','qa',1,?,?)",
+    );
+    for (let i = 0; i < 120; i++) insert.run(night + i, night + i);
+    const board = (await (await call("")).json()) as { entries: Entry[] };
+    expect(board.entries).toHaveLength(60);
+    const older = (await (await call("", "/history?before=21")).json()) as { entries: Entry[] };
+    expect(older.entries).toHaveLength(20);
+    expect(older.entries.at(-1)?.id).toBe(1);
+    expect(JSON.stringify(older)).not.toMatch(/owner|object_key/);
+    expect(await (await call("", "/roster")).json()).toEqual({ total: 1, names: [] });
+    db.close();
+  });
   it("keeps all six programme boundaries on Chiang Mai time", () => {
     expect(schedule.map((s) => s.time)).toEqual(["10:00", "13:00", "16:00", "18:00", "20:26", "00:00"]);
     for (const [i, s] of schedule.entries()) {

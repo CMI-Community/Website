@@ -10,6 +10,11 @@ import {
   X,
   TelevisionSimple,
 } from "@phosphor-icons/react/ssr";
+import { call, type LiveBoard } from "./board";
+import { Conversation, Sparks } from "./Messages";
+import { KeywordWall } from "./KeywordWall";
+import { allWords } from "./words";
+import { Modal } from "./Participation";
 import { RadioEntry } from "../welcome/RadioEntry";
 import { Bonfire } from "./Bonfire";
 import { eventPath } from "./season";
@@ -122,15 +127,65 @@ export function FilmPlayer({ zh, index, close }: { zh: boolean; index: number; c
     </div>
   );
 }
-export function Camp({ zh, radio, tv = false }: { zh: boolean; radio: boolean; tv?: boolean }) {
+export function Camp({
+  zh,
+  radio,
+  live,
+  tv = false,
+  host = false,
+}: {
+  zh: boolean;
+  radio: boolean;
+  live: LiveBoard;
+  tv?: boolean;
+  host?: boolean;
+}) {
+  const [chat, talk] = useState(false),
+    [sending, setSending] = useState(false),
+    [problem, warn] = useState(false);
   const [topic, change] = useState(0);
+  const [wordId, choose] = useState(""),
+    [showWords, more] = useState(false);
+  const word = allWords(live.board?.entries).find((w) => w.id === wordId);
   const [film, watch] = useState<number>();
   const [open, expand] = useState(false);
   const [branch, focus] = useState<number>();
   const pick = films.findIndex((f) => f.prompt === topic);
   const language = zh ? 0 : 1;
-  const options = followUps[topic];
+  const options = word?.prompts ?? followUps[topic];
+  const room = (word ? "word-" + word.id : "fire-" + topic) + (branch === undefined ? "" : "-" + branch);
+  const onAir = live.board?.topic;
+  async function publish(value = room) {
+    setSending(true);
+    warn(false);
+    try {
+      await call("/air", true, { topic: value });
+    } catch {
+      warn(true);
+    } finally {
+      setSending(false);
+    }
+  }
+  function follow() {
+    if (!onAir) return;
+    const [type, i, j] = onAir.split("-");
+    move(type === "word" ? 0 : +i);
+    if (type === "word") choose(i);
+    if (j !== undefined) {
+      expand(true);
+      focus(+j);
+    }
+  }
+  function pickWord(id: string) {
+    move(0);
+    choose(id);
+    more(false);
+    expand(true);
+    if (host && live.board?.open) void publish("word-" + id);
+    if (!tv) document.getElementById("fire")?.scrollIntoView({ block: "start" });
+  }
   function move(i: number) {
+    choose("");
     change(i);
     watch(undefined);
     focus(undefined);
@@ -159,119 +214,167 @@ export function Camp({ zh, radio, tv = false }: { zh: boolean; radio: boolean; t
           ? "点一下，展开 3 个追问"
           : "Tap for 3 follow-ups";
   return (
-    <div className="ny-camp" data-expanded={open}>
-      <div className="ny-camp-body">
-        <div className="ny-eyebrow">
-          <Broadcast weight="bold" />
-          CMI RADIO　 /　20:26
-        </div>
-        <h3>{zh ? "赛博篝火夜聊" : "Cyber campfire"}</h3>
-        <div className="ny-tools ny-radio">
-          <a
-            className="ny-action"
-            target="_blank"
-            rel="noreferrer"
-            href={(radio ? "" : "https://cmi.community") + "/radio?ch=talk"}
-          >
-            <Broadcast />
-            {zh ? "打开社区电台" : "Open CMI Radio"}
-            <ArrowSquareOut />
-          </a>
-          {!tv && <ToScreen zh={zh} scene="fire" />}
-        </div>
-        {radio && (
-          <div className="ny-tuner">
-            <RadioEntry zh={zh} />
+    <>
+      <div className="ny-camp" data-expanded={open} data-topic={room}>
+        {showWords && (
+          <Modal style="ny-word-modal" title={zh ? "CMI 2026 关键词" : "CMI 2026"} close={() => more(false)}>
+            <KeywordWall live={live} zh={zh} tv host={host} pick={pickWord} />
+          </Modal>
+        )}
+        {chat && <Conversation room={room} live={live} zh={zh} close={() => talk(false)} readOnly={tv} />}
+        {film === undefined && (
+          <div className="ny-fire-actions">
+            <button type="button" onClick={() => talk(true)}>
+              <Broadcast />
+              {tv ? (zh ? "弹幕记录" : "History") : zh ? "发弹幕 · 说几句" : "Join chat"}
+            </button>
+            {tv ? (
+              <button type="button" onClick={() => more(true)}>
+                {zh ? "关键词" : "Yearbook"}
+              </button>
+            ) : (
+              <a href="#words">{zh ? "年度关键词" : "Yearbook"}</a>
+            )}
+            {host && live.board?.open ? (
+              <button type="button" disabled={sending || room === onAir} onClick={() => void publish()}>
+                {problem ? "重试" : room === onAir ? "已同步" : sending ? "…" : "同步话题给线上"}
+              </button>
+            ) : onAir && room !== onAir ? (
+              <button type="button" onClick={follow}>
+                {zh ? "跟上现场" : "Live prompt"}
+              </button>
+            ) : null}
           </div>
         )}
-        <p className="ny-muted">
-          {zh
-            ? "开播时，这里会出现播放键。现场投屏建议静音。"
-            : "Play appears when live. Keep the room screen muted."}
-        </p>
-        <div className="ny-question">
+        <div className="ny-camp-body">
           <div className="ny-eyebrow">
-            {zh ? "篝火话题" : "Fireside prompt"}　0{topic + 1}　/　0{topics.length}
+            <Broadcast weight="bold" />
+            CMI RADIO　 /　20:26
           </div>
-          <div className="ny-tools ny-prompt-tools">
-            <button className="ny-link" onClick={() => move((topic + 1) % topics.length)}>
-              <Shuffle />
-              {zh ? "换个话题" : "Next prompt"}
-            </button>
-            <button
-              className="ny-link"
-              onClick={() => {
-                expand(false);
-                focus(undefined);
-                watch(film === undefined ? (pick < 0 ? 1 : pick) : undefined);
-              }}
+          <h3>{zh ? "赛博篝火夜聊" : "Cyber campfire"}</h3>
+          <div className="ny-tools ny-radio">
+            <a
+              className="ny-action"
+              target="_blank"
+              rel="noreferrer"
+              href={(radio ? "" : "https://cmi.community") + "/radio?ch=talk"}
             >
-              {film === undefined ? <Play weight="fill" /> : <X />}
-              {film === undefined ? (zh ? "放段视频" : "Watch a clip") : zh ? "回到话题" : "Back to topic"}
-            </button>
+              <Broadcast />
+              {zh ? "打开社区电台" : "Open CMI Radio"}
+              <ArrowSquareOut />
+            </a>
+            {!tv && <ToScreen zh={zh} scene="fire" />}
           </div>
-          <div className="ny-hearth">
-            <div className="ny-flame-zone">
-              <Bonfire />
+          {radio && (
+            <div className="ny-tuner">
+              <RadioEntry zh={zh} />
             </div>
-            {film === undefined && (
-              <div className="ny-voice">
-                <blockquote aria-live="polite" aria-atomic="true">
-                  <button type="button" className="ny-prompt" onClick={toggle} aria-expanded={open}>
-                    <span key={topic + "-" + branch}>
-                      {branch === undefined ? topics[topic][language] : options[branch][language]}
-                    </span>
-                    <small>
-                      <StarFour weight="fill" />
-                      {hint}
-                      <StarFour weight="fill" />
-                    </small>
+          )}
+          <p className="ny-muted">
+            {zh
+              ? "开播时，这里会出现播放键。现场投屏建议静音。"
+              : "Play appears when live. Keep the room screen muted."}
+          </p>
+          <div className="ny-question">
+            <div className="ny-eyebrow">
+              {word
+                ? zh
+                  ? "年度关键词"
+                  : "Yearbook"
+                : (zh ? "篝火话题" : "Fireside prompt") + "　0" + (topic + 1) + "　/　0" + topics.length}
+            </div>
+            {word && <p className="ny-word-lead">{word.lead[language]}</p>}
+            <div className="ny-tools ny-prompt-tools">
+              <button
+                className="ny-link"
+                onClick={() => (word ? move(0) : move((topic + 1) % topics.length))}
+              >
+                <Shuffle />
+                {zh ? "换个话题" : "Next prompt"}
+              </button>
+              <button
+                className="ny-link"
+                onClick={() => {
+                  expand(false);
+                  focus(undefined);
+                  watch(film === undefined ? (pick < 0 ? 1 : pick) : undefined);
+                }}
+              >
+                {film === undefined ? <Play weight="fill" /> : <X />}
+                {film === undefined ? (zh ? "放段视频" : "Watch a clip") : zh ? "回到话题" : "Back to topic"}
+              </button>
+            </div>
+            <div className="ny-hearth">
+              <div className="ny-flame-zone">
+                <Bonfire />
+              </div>
+              {film === undefined && <Sparks zh={zh} live={live} open={() => talk(true)} />}
+              {film === undefined && (
+                <div className="ny-voice">
+                  <blockquote aria-live="polite" aria-atomic="true">
+                    <button type="button" className="ny-prompt" onClick={toggle} aria-expanded={open}>
+                      <span key={topic + "-" + branch}>
+                        {branch === undefined
+                          ? (word?.title[language] ?? topics[topic][language])
+                          : options[branch][language]}
+                      </span>
+                      <small>
+                        <StarFour weight="fill" />
+                        {hint}
+                        <StarFour weight="fill" />
+                      </small>
+                    </button>
+                  </blockquote>
+                </div>
+              )}
+            </div>
+            {open ? (
+              <div
+                className="ny-follow"
+                role="group"
+                aria-label={zh ? "选一个追问放在火堆上方" : "Choose a follow-up"}
+              >
+                {options.map((pair, i) => (
+                  <button
+                    type="button"
+                    key={i}
+                    aria-pressed={branch === i}
+                    onClick={() => focus(branch === i ? undefined : i)}
+                  >
+                    <span>0{i + 1}</span>
+                    {pair[language]}
                   </button>
-                </blockquote>
+                ))}
+              </div>
+            ) : (
+              <div className="ny-topic-nav" role="group" aria-label={zh ? "挑选话题" : "Choose a topic"}>
+                {topics.map((pair, i) => (
+                  <button
+                    key={i}
+                    aria-label={pair[language]}
+                    title={pair[language]}
+                    aria-pressed={!word && i === topic}
+                    onClick={() => move(i)}
+                  >
+                    {i + 1}
+                  </button>
+                ))}
               </div>
             )}
           </div>
-          {open ? (
-            <div
-              className="ny-follow"
-              role="group"
-              aria-label={zh ? "选一个追问放在火堆上方" : "Choose a follow-up"}
-            >
-              {options.map((pair, i) => (
-                <button
-                  type="button"
-                  key={i}
-                  aria-pressed={branch === i}
-                  onClick={() => focus(branch === i ? undefined : i)}
-                >
-                  <span>0{i + 1}</span>
-                  {pair[language]}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <div className="ny-topic-nav" role="group" aria-label={zh ? "挑选话题" : "Choose a topic"}>
-              {topics.map((pair, i) => (
-                <button
-                  key={i}
-                  aria-label={pair[language]}
-                  title={pair[language]}
-                  aria-pressed={i === topic}
-                  onClick={() => move(i)}
-                >
-                  {i + 1}
-                </button>
-              ))}
-            </div>
-          )}
         </div>
+        {film !== undefined && (
+          <div className="ny-fire-movie">
+            <FilmPlayer zh={zh} index={film} close={() => watch(undefined)} />
+          </div>
+        )}
       </div>
-      {film !== undefined && (
-        <div className="ny-fire-movie">
-          <FilmPlayer zh={zh} index={film} close={() => watch(undefined)} />
+      {!tv && (
+        <div className="ny-width ny-section" id="words">
+          <KeywordWall live={live} zh={zh} pick={pickWord} />
         </div>
       )}
-    </div>
+    </>
   );
 }
 export function Cinema({ zh, tv = false }: { zh: boolean; tv?: boolean }) {

@@ -1,21 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { track } from "./participation-log";
 import { service, type Board, type NewEntry } from "./live-model";
 
-export async function call<T>(subpath: string, admin: boolean, value?: unknown, photo?: Blob): Promise<T> {
+export async function call<T>(subpath: string, admin: boolean, value?: unknown, media?: Blob): Promise<T> {
   const res = await fetch(
     service + subpath + (admin ? (subpath.includes("?") ? "&" : "?") + "manage=1" : ""),
     {
       cache: "no-store",
-      method: value || photo ? "POST" : "GET",
+      method: value || media ? "POST" : "GET",
       signal: AbortSignal.timeout(24000),
-      ...(value || photo
+      ...(value || media
         ? {
             headers: {
-              "Content-Type": photo ? "image/jpeg" : "application/json",
+              "Content-Type": media?.type || "application/json",
               "X-NYE-Share": "public",
-              ...(photo ? { "X-NYE-Meta": encodeURIComponent(JSON.stringify(value)) } : {}),
+              ...(media ? { "X-NYE-Meta": encodeURIComponent(JSON.stringify(value)) } : {}),
             },
-            body: photo || JSON.stringify(value),
+            body: media || JSON.stringify(value),
           }
         : {}),
     },
@@ -90,13 +91,19 @@ export function useBoard(admin: boolean, screen: boolean) {
     };
   }, [screen, refresh]);
   async function submit(value: NewEntry, photo?: Blob) {
-    const result = await call<{ visible: number }>("", admin, value, photo);
+    const result = await call<{ visible: number; id: number }>("", admin, value, photo);
+    track("day:" + result.id, {
+      kind: value.kind,
+      name: value.author,
+      ...(value.kind === "voice" || value.kind === "chat" ? { body: value.body, room: value.detail } : {}),
+    });
     await refresh();
     return !!result.visible;
   }
   async function edit(id: number, action: "remove" | "approve" | "list" | "buy") {
     try {
       await call("/edit", admin, { action, id });
+      if (action === "remove") track("day:" + id);
       await refresh();
     } catch (e) {
       setNotice(e instanceof Error ? e.message : "操作失败，请再试一次。");

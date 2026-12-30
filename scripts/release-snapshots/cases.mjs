@@ -81,6 +81,7 @@ export function allowed(url, method) {
   return ["GET", "HEAD"].includes(method) &&
     (thumbnails.has(url) || [origin, tools, program, "https://assets.cmi.community", "https://fonts.googleapis.com",
       "https://fonts.gstatic.com"].includes(u.origin)) &&
+    !/^\/api\/v1\/nye(?:\/|$)/i.test(u.pathname) &&
     !/^\/(?:admin|auth|api\/(?:(?:v1\/)?(?:admin|integrations)|auth))(?:\/|$)/i.test(u.pathname);
 }
 

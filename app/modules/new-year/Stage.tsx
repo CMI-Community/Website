@@ -216,7 +216,7 @@ export function Stage({ zh, radio, host, initial, initialNow, origin }: ScreenPr
       <main className="ny-stage-center">
         {(scene === "memory" || scene === "logo") && <Reel key={scene} kind={scene} zh={zh} />}
         {scene === "schedule" && <Agenda zh={zh} now={now} tv select={select} />}
-        {scene === "fire" && <Camp zh={zh} radio={radio} tv />}
+        {scene === "fire" && <Camp zh={zh} radio={radio} tv live={live} host={host} />}
         {scene === "cinema" && <Cinema zh={zh} tv />}
         {scene === "basket" && <Basket live={live} zh={zh} tv offset={current} />}
         {scene === "photos" &&

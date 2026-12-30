@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { Camera, Plus } from "@phosphor-icons/react/ssr";
+import { getName } from "./participation-log";
 import { Modal } from "./Participation";
 import { resizePhoto } from "./board";
 import { contribute } from "./collections";
@@ -33,7 +34,7 @@ export function MemoryUpload({
   const [cursor, select] = useState(0);
   const [busy, working] = useState(false);
   const [notice, say] = useState("");
-  const [author, sign] = useState("");
+  const [author, sign] = useState(getName);
   const [checked, consent] = useState(false);
   const [confirm, ask] = useState(false);
   const stop = useRef(false);
@@ -225,8 +226,8 @@ export function MemoryUpload({
               />
               <span>
                 {zh
-                  ? "我已征得出镜者同意，允许 CMI 保存去除定位信息的照片副本及文字，并在官网和大屏公开。可从「我的投稿」撤回。"
-                  : "I have permission for CMI to store and display these photos and text on the website and screen. I can withdraw them from My entries."}
+                  ? "我已征得出镜者同意，允许 CMI 保存去除定位信息的照片副本及文字，并在官网和大屏公开。署名会列入共同参与名单。可从「我的投稿」撤回。"
+                  : "I have permission for CMI to store and display these photos and text on the website and screen. My name will be credited. I can withdraw them from My entries."}
               </span>
             </label>
           </>
