@@ -7,6 +7,8 @@ import {
   bells,
   finish,
   films,
+  topics,
+  followUps,
   moment,
   night,
   remaining,
@@ -96,6 +98,14 @@ describe("the live New Year edition", () => {
     }
     expect(remaining(bells - 1000)).toBe("00:00:01");
     expect(remaining(finish)).toBe("00:00:00");
+  });
+  it("gives every fireside prompt three bilingual follow-ups", () => {
+    expect(followUps).toHaveLength(topics.length);
+    for (const choices of followUps) {
+      expect(choices).toHaveLength(3);
+      expect(new Set(choices.map((pair) => pair[0])).size).toBe(3);
+      expect(choices.every((pair) => pair[0] && pair[1])).toBe(true);
+    }
   });
   it("selects seven explicit platform videos and loads them only on demand", () => {
     expect(new Set(films.map((x) => x.id)).size).toBe(7);

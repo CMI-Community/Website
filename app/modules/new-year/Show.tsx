@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 import {
   ArrowRight,
   ArrowSquareOut,
@@ -6,13 +6,14 @@ import {
   CaretRight,
   Play,
   Shuffle,
+  StarFour,
   X,
   TelevisionSimple,
 } from "@phosphor-icons/react/ssr";
 import { RadioEntry } from "../welcome/RadioEntry";
 import { Bonfire } from "./Bonfire";
 import { eventPath } from "./season";
-import { films, topics, videoUrl, schedule, moment, localClock, type Scene } from "./live-model";
+import { films, topics, followUps, videoUrl, schedule, moment, localClock, type Scene } from "./live-model";
 
 export function screenUrl(zh: boolean, scene: Scene, host = false) {
   return eventPath + "?screen=" + scene + (zh ? "" : "&lang=en") + (host ? "&host=1" : "");
@@ -124,22 +125,47 @@ export function FilmPlayer({ zh, index, close }: { zh: boolean; index: number; c
 export function Camp({ zh, radio, tv = false }: { zh: boolean; radio: boolean; tv?: boolean }) {
   const [topic, change] = useState(0);
   const [film, watch] = useState<number>();
+  const [open, expand] = useState(false);
+  const [branch, focus] = useState<number>();
   const pick = films.findIndex((f) => f.prompt === topic);
-  function more() {
-    change((i) => (i + 1) % topics.length);
+  const language = zh ? 0 : 1;
+  const options = followUps[topic];
+  function move(i: number) {
+    change(i);
     watch(undefined);
+    focus(undefined);
+    expand(false);
   }
+  function toggle(event: MouseEvent<HTMLButtonElement>) {
+    if (branch !== undefined) {
+      focus(undefined);
+      return;
+    }
+    if (!open && window.matchMedia("(max-width: 740px)").matches) {
+      event.currentTarget.closest(".ny-hearth")?.scrollIntoView({ block: "start" });
+    }
+    expand(!open);
+  }
+  const hint =
+    branch !== undefined
+      ? zh
+        ? "回到主话题"
+        : "Main prompt"
+      : open
+        ? zh
+          ? "收起追问"
+          : "Close questions"
+        : zh
+          ? "点一下，展开 3 个追问"
+          : "Tap for 3 follow-ups";
   return (
-    <div className="ny-camp">
-      <div className="ny-flame-zone">
-        <Bonfire />
-      </div>
+    <div className="ny-camp" data-expanded={open}>
       <div className="ny-camp-body">
         <div className="ny-eyebrow">
           <Broadcast weight="bold" />
           CMI RADIO　 /　20:26
         </div>
-        <h3>{zh ? "篝火夜聊" : "Fireside stories"}</h3>
+        <h3>{zh ? "赛博篝火夜聊" : "Cyber campfire"}</h3>
         <div className="ny-tools ny-radio">
           <a
             className="ny-action"
@@ -167,25 +193,77 @@ export function Camp({ zh, radio, tv = false }: { zh: boolean; radio: boolean; t
           <div className="ny-eyebrow">
             {zh ? "篝火话题" : "Fireside prompt"}　0{topic + 1}　/　0{topics.length}
           </div>
-          <blockquote key={topic}>
-            {zh && topic === 0 ? (
-              <>
-                2026 年，有哪<span className="ny-unit">一刻</span>你想再过一遍？
-              </>
-            ) : (
-              topics[topic][zh ? 0 : 1]
-            )}
-          </blockquote>
-          <div className="ny-tools">
-            <button className="ny-link" onClick={more}>
+          <div className="ny-tools ny-prompt-tools">
+            <button className="ny-link" onClick={() => move((topic + 1) % topics.length)}>
               <Shuffle />
               {zh ? "换个话题" : "Next prompt"}
             </button>
-            <button className="ny-link" onClick={() => watch(pick < 0 ? 1 : pick)}>
-              <Play weight="fill" />
-              {zh ? "放段视频" : "Watch a clip"}
+            <button
+              className="ny-link"
+              onClick={() => {
+                expand(false);
+                focus(undefined);
+                watch(film === undefined ? (pick < 0 ? 1 : pick) : undefined);
+              }}
+            >
+              {film === undefined ? <Play weight="fill" /> : <X />}
+              {film === undefined ? (zh ? "放段视频" : "Watch a clip") : zh ? "回到话题" : "Back to topic"}
             </button>
           </div>
+          <div className="ny-hearth">
+            <div className="ny-flame-zone">
+              <Bonfire />
+            </div>
+            {film === undefined && (
+              <div className="ny-voice">
+                <blockquote aria-live="polite" aria-atomic="true">
+                  <button type="button" className="ny-prompt" onClick={toggle} aria-expanded={open}>
+                    <span key={topic + "-" + branch}>
+                      {branch === undefined ? topics[topic][language] : options[branch][language]}
+                    </span>
+                    <small>
+                      <StarFour weight="fill" />
+                      {hint}
+                      <StarFour weight="fill" />
+                    </small>
+                  </button>
+                </blockquote>
+              </div>
+            )}
+          </div>
+          {open ? (
+            <div
+              className="ny-follow"
+              role="group"
+              aria-label={zh ? "选一个追问放在火堆上方" : "Choose a follow-up"}
+            >
+              {options.map((pair, i) => (
+                <button
+                  type="button"
+                  key={i}
+                  aria-pressed={branch === i}
+                  onClick={() => focus(branch === i ? undefined : i)}
+                >
+                  <span>0{i + 1}</span>
+                  {pair[language]}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="ny-topic-nav" role="group" aria-label={zh ? "挑选话题" : "Choose a topic"}>
+              {topics.map((pair, i) => (
+                <button
+                  key={i}
+                  aria-label={pair[language]}
+                  title={pair[language]}
+                  aria-pressed={i === topic}
+                  onClick={() => move(i)}
+                >
+                  {i + 1}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
       {film !== undefined && (
@@ -196,7 +274,6 @@ export function Camp({ zh, radio, tv = false }: { zh: boolean; radio: boolean; t
     </div>
   );
 }
-
 export function Cinema({ zh, tv = false }: { zh: boolean; tv?: boolean }) {
   const [pick, choose] = useState(0);
   const [active, play] = useState(false);

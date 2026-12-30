@@ -34,7 +34,7 @@ export function plan(eventPath) {
     page("/new-year/2026", "new-year-2026", "清迈跨年特辑", ".nye-issue h1", pair, "viewport"),
     page("/new-year/2026?lang=en", "new-year-2026-en", "New Year’s Eve 2026", ".nye-issue h1", pair, "viewport"),
     page("/new-year/2026?page=letter", "nye-letter", "跨年邀请函", ".nye-article h2", pair, "viewport"),
-    page("/new-year/2026?screen=fire", "nye-fire", "篝火夜聊大屏", ".ny-camp h3", pair, "viewport"),
+    page("/new-year/2026?screen=fire", "nye-fire", "赛博篝火夜聊大屏", ".ny-camp h3", pair, "viewport"),
     page("/new-year/2026?screen=schedule", "nye-schedule", "跨年日程大屏", ".ny-times h2", pair, "viewport"),
     page("/new-year/2026?screen=cinema", "nye-cinema", "年度放映大屏", ".ny-cinema h2", pair, "viewport"),
     page("/new-year/2026?screen=clock", "nye-clock", "跨年倒数大屏", ".ny-midnight", pair, "viewport"),

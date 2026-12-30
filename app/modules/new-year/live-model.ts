@@ -64,7 +64,7 @@ export const labels: Record<Scene, [string, string]> = {
   schedule: ["全天日程", "Schedule"],
   photos: ["现场相册", "Photos"],
   basket: ["采购篮", "Groceries"],
-  fire: ["篝火夜聊", "Fireside"],
+  fire: ["赛博篝火夜聊", "Campfire"],
   wishes: ["新年祝福", "Wishes"],
   memory: ["幸福瞬间", "Memories"],
   logo: ["Logo 创作", "Logo art"],
@@ -85,6 +85,48 @@ export const topics = [
     "Who did you meet tonight, and what would you do together next?",
   ],
 ];
+export const followUps = [
+  [
+    ["那天，你和谁在一起？", "Who was with you?"],
+    ["如果只能留住一个声音，你会选什么？", "What sound would you keep?"],
+    ["再过一遍，你会多停留在哪一秒？", "Where would you linger a little longer?"],
+  ],
+  [
+    ["当时发生了哪件很小的事？", "What small thing happened?"],
+    ["有没有一句话，你一直记到了今天？", "Which words have stayed with you?"],
+    ["如果那个人坐在火边，你想对他说什么？", "What would you tell them by this fire?"],
+  ],
+  [
+    ["今年第一次被 AI 惊到，是在做什么？", "What were you doing when AI first surprised you this year?"],
+    ["有没有一次，它把事情越帮越忙？", "When did its help make things harder?"],
+    ["有哪件事，明年你还想亲手去做？", "What do you still want to do by hand next year?"],
+  ],
+  [
+    ["你想把今年的哪一点勇气带去明年？", "Which moment of courage will you carry with you?"],
+    ["你想允许自己少做哪一件事？", "What will you let yourself do less of?"],
+    ["明天起床，能试的第一小步是什么？", "What could you try tomorrow morning?"],
+  ],
+  [
+    ["想象一个普通的周二，你在哪里醒来？", "Where do you wake up on an ordinary Tuesday?"],
+    ["晚上回到家，你想和谁吃饭？", "Who is at your dinner table?"],
+    ["为了这样的日子，你愿意腾出什么？", "What would you make room for?"],
+  ],
+  [
+    ["这个味道把你带回了哪张饭桌？", "Where does this taste take you?"],
+    ["那个人做饭时，常挂在嘴边的是什么？", "What did they always say while cooking?"],
+    ["下次想请谁来尝尝你的拿手菜？", "Who would you cook your favourite dish for?"],
+  ],
+  [
+    ["故事开始时，你在哪里？", "Where does the opening scene take place?"],
+    ["哪次意外，悄悄改写了后面的故事？", "What surprise changed the plot?"],
+    ["片尾字幕里，你最想感谢谁？", "Who gets a special thank-you in the credits?"],
+  ],
+  [
+    ["你是被对方的哪句话吸引的？", "What did they say that caught your attention?"],
+    ["只有一个下午，你们可以一起玩什么？", "What could you do together in one afternoon?"],
+    ["要不要趁现在，约好一个具体的日子？", "Would you like to pick a date now?"],
+  ],
+] as const;
 export const films = [
   { source: "Google", id: "iBSXzLx78f4", title: "2026 年度搜索", en: "Year in Search 2026", prompt: 6 },
   {

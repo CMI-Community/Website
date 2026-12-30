@@ -133,11 +133,11 @@ export function Bonfire() {
         ))}
         <path d="M0 411 Q208 394 335 426T763 416 Q941 394 1000 329V580H0Z" fill="#0a1126" />
         <ellipse cx="555" cy="462" rx="418" ry="94" fill={"url(#" + id + "ground)"} />
-        <path d="M0 0Q400 208 1000 4" stroke="#050d21" strokeWidth="3" fill="none" />
+        <path d="M0 0Q400 56 1000 4" stroke="#050d21" strokeWidth="3" fill="none" />
         {Array.from({ length: 18 }, (_, i) => {
           const n = (i + 0.4) / 18,
             x = 800 * n + 200 * n * n,
-            y = 416 * n - 412 * n * n;
+            y = 112 * n - 108 * n * n;
           return (
             <g key={i} transform={"translate(" + x + " " + y + ")"}>
               <path d="M0 0v12" stroke="#110f26" strokeWidth="3" />

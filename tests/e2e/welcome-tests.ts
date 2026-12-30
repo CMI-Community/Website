@@ -22,6 +22,13 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     await expect(page.locator("#fire .ny-question")).toContainText("哪一刻");
     await page.locator(".ny-question button").first().click();
     await expect(page.locator("#fire .ny-question")).toContainText("感动");
+    await expect(page.locator("#fire h3")).toHaveText("赛博篝火夜聊");
+    await page.locator(".ny-prompt").click();
+    await expect(page.locator(".ny-follow button")).toHaveCount(3);
+    await page.locator(".ny-follow button").last().click();
+    await expect(page.locator(".ny-prompt")).toContainText("坐在火边");
+    await page.locator(".ny-prompt").click();
+    await expect(page.locator(".ny-prompt")).toContainText("感动");
     await page.locator(".nye-entry a").last().click();
     await expect(page.locator(".nye-article img")).toHaveCount(14);
     await page.locator('.nye-index a[href="#schedule"]').click();
