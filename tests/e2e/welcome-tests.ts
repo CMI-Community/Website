@@ -14,13 +14,22 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     const action = page.getByRole("link", { name: "进入跨年活动" });
     await expect(action).toBeInViewport({ ratio: 1 });
     await action.click();
+    await expect(page.locator(".nye-article")).toHaveCount(0);
+    await expect(page.locator("#schedule li")).toHaveCount(6);
+    await expect(page.locator("#schedule li").nth(4)).toContainText("20:26");
+    await page.locator('.ny-dock a[href="#fire"]').click();
+    await expect(page.locator("#fire h3")).toBeInViewport();
+    await expect(page.locator("#fire .ny-question")).toContainText("哪一刻");
+    await page.locator(".ny-question button").first().click();
+    await expect(page.locator("#fire .ny-question")).toContainText("感动");
+    await page.locator(".nye-entry a").last().click();
     await expect(page.locator(".nye-article img")).toHaveCount(14);
-    await expect(page.locator(".nye-books a")).toHaveCount(2);
-    expect(pages).toEqual([]);
     await page.locator('.nye-index a[href="#schedule"]').click();
     await page.locator('#schedule a[href="#fire"]').click();
     await expect(page.locator("#fire h3")).toBeInViewport();
-    await page.locator('.nye-index a[href="#comics"]').click();
+    await page.locator('.nye-index a[href$="#comics"]').click();
+    await expect(page.locator(".nye-books a")).toHaveCount(2);
+    expect(pages).toEqual([]);
     await page.locator(".nye-books a").first().click();
     const image = page.locator(".nye-frame img");
     await expect(image).toHaveAttribute("src", /1-0\.webp$/);
@@ -55,8 +64,9 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     await expect(page.locator('link[rel="icon"]')).toHaveAttribute("href", "/favicon.svg");
     await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#efefe9");
     await page.goto("/new-year/2026");
-    await expect(page.locator("#join h2")).toContainText("活动已结束");
     await expect(page.locator(".nye-books a")).toHaveCount(2);
+    await page.locator(".nye-entry a").last().click();
+    await expect(page.locator("#join h2")).toContainText("活动已结束");
   });
 
   test.describe("New Year countdown", () => {

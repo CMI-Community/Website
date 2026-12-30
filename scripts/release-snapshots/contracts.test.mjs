@@ -66,7 +66,7 @@ test("freeze distinct cases at phone and desktop widths with a strict read bound
   const { cases } = matrix(pages);
   assert.equal(new Set(cases.map(c => c.id)).size, cases.length);
   assert.deepEqual(cases.filter(c => c.route.startsWith("/new-year/")).map(c => c.route),
-    ["/new-year/2026", "/new-year/2026?lang=en"]);
+    ["/new-year/2026", "/new-year/2026?lang=en", "/new-year/2026?page=letter", "/new-year/2026?screen=fire", "/new-year/2026?screen=schedule", "/new-year/2026?screen=cinema", "/new-year/2026?screen=clock"]);
   for (const page of pages) assert.ok(allowed(page.url, "GET"));
   for (const c of cases) assert.ok(c.viewports.length >= 2);
   const workshop = pages.find(p => p.views.some(v => v.id === "workshop"));

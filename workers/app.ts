@@ -1,3 +1,4 @@
+import { newYearApi } from "./new-year";
 import { countPublicAction } from "./public-counts";
 import { placesApi } from "./places-api";
 import { handleStudio } from "./studio";
@@ -132,6 +133,7 @@ export default {
     if (redirect) return redirect;
 
     const url = new URL(request.url);
+    if (/^\/api\/v1\/nye(?:\/|$)/.test(url.pathname)) return withApiHeaders(await newYearApi(request, env, ctx));
     if (url.pathname === "/api/v1/public-counts") return withApiHeaders(await countPublicAction(request, env));
     if (/^\/api\/v1\/(admin\/)?places(?:\/|$)/.test(url.pathname))
       return withApiHeaders(await placesApi(request,env,ctx));

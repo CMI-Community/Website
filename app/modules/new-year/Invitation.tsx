@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowDownRight, ArrowUp, ArrowUpRight, DownloadSimple } from "@phosphor-icons/react/ssr";
-import { images } from "./season";
+import { eventPath, images } from "./season";
 import content from "./invitation.json";
 
 function Picture({ n }: { n: number }) {
@@ -66,6 +66,6 @@ export function Invitation({ closed }: { closed: boolean }) {
         {details.slice(3).map(block => <Paragraph key={block} block={block} />)}
       </div>
     </section>
-    <a href="#comics" className="nye-top"><ArrowUp/> 回到跨年漫画</a>
+    <a href={eventPath+"#comics"} className="nye-top"><ArrowUp/> 回到跨年漫画</a>
   </article>;
 }

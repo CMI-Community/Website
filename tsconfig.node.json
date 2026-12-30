@@ -25,6 +25,8 @@
     "app/modules/blog/*.ts",
     "app/modules/welcome/**/*.ts",
     "app/modules/new-year/season.ts",
+    "app/modules/new-year/live-model.ts",
+    "app/modules/new-year/invitation.json",
     "scripts/**/*.mjs",
     "app/shared/auth/roles.ts",
     "app/shared/community-socials.ts",

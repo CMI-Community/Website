@@ -29,7 +29,7 @@
   grid-template-columns: .93fr 1fr;gap:6%;align-items:center;padding:clamp(38px,4vw,72px) 0
 }
 .nye-kicker,.nye-entry,.nye-entry a,.nye-facts>div,.nye-shelf h2,.nye-book-cta,.nye-byline,
-.nye-skip,.nye-maplink,.nye-top,.nye-index,.nye-index a,#schedule a{display:flex;align-items:center}
+.nye-skip,.nye-maplink,.nye-top,.nye-index,.nye-index a,.nye-article #schedule a{display:flex;align-items:center}
 .nye-kicker{font-size:clamp(12px,1vw,16px);letter-spacing:.16em;color:#9a411f;font-weight:800;gap:.8em}
 .nye-kicker svg{color:var(--red);font-size:1.28em}
 .nye-kicker span{border-left:1px solid #ce9265;padding-left:1em;line-height:1.2}
@@ -107,13 +107,13 @@
 .nye-notice>strong{font-size:clamp(21px,3vw,34px);display:block;text-wrap:balance}
 .nye-article .nye-skip,.nye-maplink,.nye-top{min-height:44px;gap:.4em;margin:auto;width:fit-content;font-weight:700;color:#ac351b}
 .nye-maplink{font-size:17px}
-#schedule h2,#join h2{font-size:clamp(23px,3.2vw,35px)}
-#schedule ol{list-style:none;padding:0;margin:24px auto 0;max-width:570px;text-align:left}
-#schedule li{border-top:1px dashed #79562a54}
-#schedule li:last-child{border-bottom:1px dashed #79562a54}
-#schedule a{font-size:clamp(15px,1.55vw,20px);padding:14px 1%;line-height:1.4;font-weight:600}
-#schedule a b{flex:none;width:4.5em;font-weight:780;color:#b5391b;font-variant-numeric:tabular-nums}
-#schedule svg{margin-left:auto;flex:none;color:#c44227}
+.nye-article #schedule h2,#join h2{font-size:clamp(23px,3.2vw,35px)}
+.nye-article #schedule ol{list-style:none;padding:0;margin:24px auto 0;max-width:570px;text-align:left}
+.nye-article #schedule li{border-top:1px dashed #79562a54}
+.nye-article #schedule li:last-child{border-bottom:1px dashed #79562a54}
+.nye-article #schedule a{font-size:clamp(15px,1.55vw,20px);padding:14px 1%;line-height:1.4;font-weight:600}
+.nye-article #schedule a b{flex:none;width:4.5em;font-weight:780;color:#b5391b;font-variant-numeric:tabular-nums}
+.nye-article #schedule svg{margin-left:auto;flex:none;color:#c44227}
 .nye-chapter{margin:1.35em 0 clamp(60px,7vw,108px)}
 .nye-stamp{
   width:fit-content;transform:rotate(-2deg);display:block;padding:6px 15px;border-radius:5px;background:#ffda75;
@@ -137,7 +137,7 @@
   .nye-index a:hover{color:var(--honey)}
   .nye-entry a:first-child:hover{background:#833822}
   .nye-entry a:last-child:hover,.nye-maplink:hover,.nye-skip:hover,.nye-top:hover{text-decoration:underline;text-underline-offset:5px}
-  #schedule a:hover{background:#ffefca}
+  .nye-article #schedule a:hover{background:#ffefca}
 }
 @media(max-width:950px){
   .nye-jacket{width:90%;gap:3%}
@@ -173,7 +173,7 @@
   .nye-article [data-picture="2"],.nye-article [data-picture="3"]{width:85%}
   .nye-maplink{font-size:15px}
   .nye-notice{padding-top:14px}
-  #schedule a b{width:3.75em}
+  .nye-article #schedule a b{width:3.75em}
   .nye-article #schedule a{font-size:clamp(13px,3.69vw,17px)}
   .nye-ornament{margin-top:24px}
 }
