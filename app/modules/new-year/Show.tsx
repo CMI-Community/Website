@@ -16,6 +16,7 @@ import { KeywordWall } from "./KeywordWall";
 import { allWords } from "./words";
 import { Modal } from "./Participation";
 import { RadioEntry } from "../welcome/RadioEntry";
+import { Roast } from "./Roast";
 import { Bonfire } from "./Bonfire";
 import { eventPath } from "./season";
 import { films, topics, followUps, videoUrl, schedule, moment, localClock, type Scene } from "./live-model";
@@ -208,17 +209,17 @@ export function Camp({
         : "Main prompt"
       : open
         ? zh
-          ? "收起追问"
+          ? "收起"
           : "Close questions"
         : zh
-          ? "点一下，展开 3 个追问"
-          : "Tap for 3 follow-ups";
+          ? "接着聊"
+          : "Tell me more";
   return (
     <>
       <div className="ny-camp" data-expanded={open} data-topic={room}>
         {showWords && (
           <Modal style="ny-word-modal" title={zh ? "CMI 2026 关键词" : "CMI 2026"} close={() => more(false)}>
-            <KeywordWall live={live} zh={zh} tv host={host} pick={pickWord} />
+            <KeywordWall live={live} zh={zh} tv pick={pickWord} />
           </Modal>
         )}
         {chat && <Conversation room={room} live={live} zh={zh} close={() => talk(false)} readOnly={tv} />}
@@ -270,11 +271,7 @@ export function Camp({
               <RadioEntry zh={zh} />
             </div>
           )}
-          <p className="ny-muted">
-            {zh
-              ? "开播时，这里会出现播放键。现场投屏建议静音。"
-              : "Play appears when live. Keep the room screen muted."}
-          </p>
+          {film === undefined && <Roast live={live} zh={zh} />}
           <div className="ny-question">
             <div className="ny-eyebrow">
               {word
@@ -313,7 +310,7 @@ export function Camp({
                 <div className="ny-voice">
                   <blockquote aria-live="polite" aria-atomic="true">
                     <button type="button" className="ny-prompt" onClick={toggle} aria-expanded={open}>
-                      <span key={topic + "-" + branch}>
+                      <span key={room}>
                         {branch === undefined
                           ? (word?.title[language] ?? topics[topic][language])
                           : options[branch][language]}
@@ -356,7 +353,30 @@ export function Camp({
                     aria-pressed={!word && i === topic}
                     onClick={() => move(i)}
                   >
-                    {i + 1}
+                    <StarFour weight="fill" />
+                    {
+                      (zh
+                        ? [
+                            "重来一刻",
+                            "被打动",
+                            "我和 AI",
+                            "明年的我",
+                            "理想生活",
+                            "一桌饭",
+                            "最后一幕",
+                            "新朋友",
+                          ]
+                        : [
+                            "Rewind",
+                            "Moved",
+                            "My AI",
+                            "Next year",
+                            "A good life",
+                            "Supper",
+                            "Final cut",
+                            "New faces",
+                          ])[i]
+                    }
                   </button>
                 ))}
               </div>

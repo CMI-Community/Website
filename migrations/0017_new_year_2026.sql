@@ -24,3 +24,5 @@ CREATE TABLE nye_air (id INTEGER PRIMARY KEY AUTOINCREMENT, topic TEXT NOT NULL,
 CREATE TABLE nye_budget (scope TEXT PRIMARY KEY, amount INTEGER NOT NULL, expires INTEGER NOT NULL);
 CREATE TABLE nye_pass (key_hash TEXT PRIMARY KEY, expires INTEGER NOT NULL);
 CREATE INDEX nye_pass_expiry ON nye_pass(expires);
+-- One random receipt per finished skewer, no player identity or message data.
+CREATE TABLE nye_roasts (receipt TEXT PRIMARY KEY) WITHOUT ROWID;

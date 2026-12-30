@@ -26,6 +26,7 @@
     "app/modules/welcome/**/*.ts",
     "app/modules/new-year/season.ts",
     "app/modules/new-year/audio.ts",
+    "app/modules/new-year/sugar.ts",
     "app/modules/new-year/words.ts",
     "app/modules/new-year/participation-log.ts",
     "app/modules/new-year/timeline.ts",

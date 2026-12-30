@@ -411,8 +411,10 @@ async function handle(req: Request, env: CloudflareEnv, ctx: ExecutionContext) {
       .bind(owner, owner, +admin)
       .all();
     const air = await db
-      .prepare("SELECT topic FROM nye_air ORDER BY id DESC LIMIT 1")
-      .first<{ topic: string }>();
+      .prepare(
+        "SELECT (SELECT topic FROM nye_air ORDER BY id DESC LIMIT 1) AS topic, COUNT(*) AS roasts FROM nye_roasts",
+      )
+      .first<{ topic: string | null; roasts: number }>();
     const keyword = air?.topic?.match(/^word-(\d+)/);
     const retired =
       keyword && !rows.results.some((r) => r.kind === "keyword" && r.visible && r.id === Number(keyword[1]));
@@ -420,10 +422,19 @@ async function handle(req: Request, env: CloudflareEnv, ctx: ExecutionContext) {
       entries: rows.results,
       open,
       direct: direct || admin,
-      topic: retired ? undefined : air?.topic,
+      topic: retired ? undefined : (air?.topic ?? undefined),
+      roasts: air?.roasts ?? 0,
     });
   }
   if (!write) fail(404, "没有此入口。");
+  if (path === "/roast") {
+    if (!open) fail(409, "本次现场互动未开放。");
+    const { receipt } = z.strictObject({ receipt: z.string().uuid() }).parse(await data(req));
+    await budget(db, "fire/net/" + ip, 960);
+    await budget(db, "fire/" + owner, 12);
+    await db.prepare("INSERT OR IGNORE INTO nye_roasts(receipt) VALUES(?)").bind(receipt).run();
+    return reply(await db.prepare("SELECT COUNT(*) AS roasts FROM nye_roasts").first());
+  }
   await budget(db, "net/" + ip, 180);
   await budget(db, "device/" + owner, 24);
   ctx.waitUntil(

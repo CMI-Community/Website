@@ -22,29 +22,11 @@
 .ny-lane-0{top:51%;left:49%}
 .ny-lane-1{top:62%;right:9%}
 .ny-lane-2{top:73%;left:51%}
-@keyframes ny-spark-rise{0%{opacity:0;transform:translate(-5px,18px) scale(.94)}12%{opacity:1}78%{opacity:1}100%{opacity:0;transform:translate(6px,-18px)}}
+@keyframes ny-spark-rise{0%{opacity:0;transform:translate(-9px,32px) scale(.81) rotate(-3deg)}11%{opacity:1;transform:translate(0,8px) scale(1)}44%{transform:translate(6px,0) rotate(1deg)}76%{opacity:1;transform:translate(-6px,-8px)}100%{opacity:0;transform:translate(9px,-38px) scale(.92) rotate(-2deg)}}
 @keyframes ny-biu-rise{0%{opacity:0;transform:translateY(20px)}24%{opacity:1}100%{opacity:0;transform:translate(40px,-140px) scale(.65)}}
 .ny-biu{position:absolute;pointer-events:none;color:#c44328;bottom:88px;left:48%;font-size:33px;animation:ny-biu-rise 1.1s ease-out both}
 .ny-word-lead{font-size:clamp(14px,1.2vw,24px);line-height:1.6;color:#ffecc8;text-wrap:pretty;overflow-wrap:anywhere}
 .ny-prompt>span{overflow-wrap:anywhere}
-.ny-campsite #words{border-top:1px solid #ffd47e40}
-.ny-words h2{font-size:clamp(25px,2.7vw,47px)}
-.ny-words .ny-eyebrow{color:#ffd47c}
-.ny-words h3{font-size:clamp(19px,1.7vw,26px);letter-spacing:0;margin:24px 0 14px}
-.ny-words>p{font-size:clamp(14px,1.15vw,18px);margin:10px 0 20px}
-.ny-milestones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 3.5%}
-.ny-milestones button{display:grid;align-content:start;text-align:left;gap:9px;border-top:1px solid #ffd47e55;padding:20px 0}
-.ny-milestones strong{font-size:clamp(18px,1.58vw,26px);color:#ffd57e}
-.ny-milestones button:nth-child(3n+2) strong{color:#a9dec9}
-.ny-milestones button:nth-child(3n) strong{color:#ffac8d}
-.ny-milestones span{color:#f5eedfdb;font-size:clamp(14px,1.12vw,18px);line-height:1.75}
-.ny-milestones button:hover strong{text-decoration:underline;text-underline-offset:4px}
-.ny-word-list,.ny-roster{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
-.ny-word-list button,.ny-roster span{border-radius:2em;overflow-wrap:anywhere;border:1px solid #ffda924f;padding:.76em 1.36em;font-weight:650}
-.ny-word-list button:hover{background:#ffda92;color:#141d3b}
-.ny-words .ny-action{background:var(--gilt);color:#2b1420}
-.ny-word-modal{width:min(94vw,1100px);background:#111f3f;color:#fff4df}
-.ny-camp .ny-word-modal header h3{font-size:24px;margin-bottom:0}
 .ny-chat,.ny-passport{width:min(94vw,612px)}
 .ny-chat header h3,.ny-camp .ny-chat header h3,.ny-stage .ny-chat header h3,.ny-passport h3{font-size:clamp(21px,1.66vw,31px);margin:0}
 .ny-dialog select,.ny-timeline input,.ny-timeline select{max-width:100%;min-width:0;padding:10px;color:var(--ink);font:inherit;background:#fffefa;border-radius:8px;border:1px solid #c9b99a}
@@ -107,9 +89,6 @@
  .ny-lane-1{right:4%;top:64%}
  .ny-lane-2{left:11%;top:78%}
  .ny-fire-actions{position:relative;bottom:auto;left:auto;transform:none;order:2;margin-bottom:21px;font-size:14px}
- .ny-milestones{grid-template-columns:1fr}
- .ny-milestones button{padding:15px 0}
- .ny-word-list button{font-size:14px}
  .ny-book-tabs button,.ny-letter-tabs button{font-size:clamp(12px,3.3vw,15px)}
  .ny-letter-tabs select{width:42%}
  .ny-dialog.ny-chat{padding:16px}
@@ -143,14 +122,6 @@
 .ny-camp .ny-chat .ny-say button.ny-action{background:var(--navy);color:var(--paper)}
 .ny-join-bar{position:sticky;top:var(--cm-header-height,62px);z-index:29;background:#101f42;display:flex;align-items:center}
 .ny-join-bar .ny-dock{position:static;flex:1;min-width:0}
-.ny-stage .ny-camp .ny-word-modal .ny-words h3{font-size:clamp(19px,1.75vw,34px);margin:15px 0}
-.ny-stage .ny-word-modal{width:min(94vw,1500px);padding:clamp(20px,2.25vw,47px)}
-.ny-stage .ny-word-modal header{margin-bottom:0}
-.ny-stage .ny-word-modal .ny-eyebrow{display:none}
-.ny-stage .ny-word-modal .ny-words>p{margin:5px 0 12px}
-.ny-stage .ny-word-modal .ny-milestones button{padding-block:12px}
-.ny-stage .ny-word-modal .ny-milestones span{line-height:1.55}
-.ny-stage .ny-word-modal .ny-word-list button{padding:.52em 1em}
 .ny-stage .ny-camp-body:has(.ny-word-lead) .ny-prompt-tools{margin-top:3px}
 @media(max-width:740px){
  .ny-join-bar .ny-dock :is(a,button){white-space:nowrap;font-size:clamp(11px,2.96vw,14px)}
@@ -164,3 +135,6 @@
  .ny-stage .ny-camp-body:has(.ny-word-lead) .ny-follow{margin-top:.5vh}
  .ny-stage .ny-camp-body:has(.ny-word-lead) .ny-follow button{padding-block:3px;min-height:5.35vh}
 }
+
+.ny-roster{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.ny-roster span{border-radius:2em;overflow-wrap:anywhere;border:1px solid #ffda924f;padding:.76em 1.36em;font-weight:650}

@@ -17,7 +17,9 @@ export function tally(log: LogItem[], zh: boolean) {
     [s.wishes, zh ? "新年祝福" : "Wishes"],
     [s.logos, zh ? "Logo 创作" : "Logo art"],
     [s.groceries, zh ? "登记食材" : "Ingredients"],
-    [s.total, zh ? "投稿与信件" : "Posts & letters"],
+    s.roasts
+      ? ([s.roasts, zh ? "棉花糖串" : "Skewers"] as const)
+      : ([s.total, zh ? "投稿与信件" : "Posts & letters"] as const),
   ] as const;
 }
 function draw(

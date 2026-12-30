@@ -8,6 +8,8 @@ import type { Route } from "./+types/new-year";
 import "../modules/new-year/festival.css";
 import "../modules/new-year/issue.css";
 import "../modules/new-year/live.css";
+import "../modules/new-year/night.css";
+import "../modules/new-year/roast.css";
 import { cloudflareContext } from "../shared/cloudflare-context";
 import { requireAdminPage } from "../modules/activities/admin.server";
 import { Stage } from "../modules/new-year/Stage";

@@ -3,6 +3,7 @@ import sharp from "sharp";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { packVoice, validVoice, rate } from "../app/modules/new-year/audio";
+import { centre, fresh, toast, thread, tint, fireAt } from "../app/modules/new-year/sugar";
 import { words } from "../app/modules/new-year/words";
 import { cueSheet, radioStart, stamp } from "../app/modules/new-year/timeline";
 import { stats, promptLabel } from "../app/modules/new-year/participation-log";
@@ -122,6 +123,59 @@ function testWall() {
 }
 afterEach(() => vi.useRealTimers());
 describe("the live New Year edition", () => {
+  it("roasts by distance and gives the player a longer window when moving between heat zones", () => {
+    const cold = { x: 525, y: 60 },
+      edge = { x: 450, y: 300 };
+    function simulate(points: (typeof centre)[], hz = 60) {
+      const state = fresh();
+      let ready = 0;
+      for (let i = 0; i < 60 * hz; i++) {
+        const result = toast(state, points[Math.floor(i / hz) % points.length], 1 / hz);
+        if (result === "ready" && !ready) ready = (i + 1) / hz;
+        if (result === "burnt") return { ready, window: (i + 1) / hz - ready };
+      }
+      throw Error("Never browned");
+    }
+    expect(fireAt(cold)).toBe(0);
+    const state = fresh();
+    for (let i = 0; i < 600; i++) toast(state, cold, 1 / 30);
+    expect(state.gold).toBe(0);
+    const fast = simulate([centre]),
+      slow = simulate([edge]),
+      mixed = simulate([edge, centre]);
+    expect(fast.ready).toBeGreaterThan(6);
+    expect(fast.ready).toBeLessThan(7);
+    expect(fast.window).toBeCloseTo(1.52, 1);
+    expect(fast.ready).toBeCloseTo(simulate([centre], 30).ready, 1);
+    expect(slow.ready).toBeGreaterThan(mixed.ready);
+    expect(mixed.ready).toBeGreaterThan(fast.ready);
+    expect(mixed.window).toBeGreaterThan(fast.window);
+    expect(toast({ ...state, gold: 1, lit: true }, cold, 0.01)).toBe("perfect");
+    expect(thread(0, [9, 2, 7])).toEqual([tint(9), tint(2), tint(7)]);
+    expect(thread(1, [9])).toHaveLength(3);
+    expect(new Set(thread(1, [])).size).toBe(3);
+  });
+  it("deduplicates game receipts across retries without posting names or candies to the public wall", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(night + 1000);
+    const { db, call } = testWall();
+    const endpoint = "/roast",
+      reward = { receipt: crypto.randomUUID() };
+    expect((await call("", endpoint, { ...reward, author: "name" })).status).toBe(422);
+    expect((await call("", endpoint, reward, "https://example.com")).status).toBe(403);
+    for (let i = 0; i < 2; i++)
+      expect(await (await call("", endpoint, reward)).json()).toEqual({ roasts: 1 });
+    expect(await (await call("", endpoint, { receipt: crypto.randomUUID() })).json()).toEqual({ roasts: 2 });
+    const feed = await (await call("")).json();
+    expect(feed).toMatchObject({ roasts: 2, entries: [] });
+    expect(JSON.stringify(feed)).not.toContain(reward.receipt);
+    expect(await (await call("", "/roster")).json()).toEqual({ names: [], total: 0 });
+    expect(stats([{ kind: "roast" }])).toMatchObject({ total: 0, roasts: 1 });
+    vi.setSystemTime(finish);
+    expect((await call("", endpoint, reward)).status).toBe(409);
+    expect(await (await call("")).json()).toMatchObject({ roasts: 2 });
+    db.close();
+  });
   it("checks precise arrival, release time, typed messages, recording alignment and local counts", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(night + 4123);

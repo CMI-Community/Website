@@ -23,6 +23,17 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     await page.locator(".ny-question button").first().click();
     await expect(page.locator("#fire .ny-question")).toContainText("感动");
     await expect(page.locator("#fire .ny-camp-body > h3")).toHaveText("赛博篝火夜聊");
+    await page.locator(".ny-roast-entry").click();
+    const grill = page.locator(".ny-grill");
+    await expect(grill).toHaveAttribute("data-phase", "idle");
+    await grill.locator(".ny-flavors button").last().click();
+    await expect(grill.locator(".ny-color-line")).toBeVisible();
+    await grill.locator(".ny-stick").press("Space");
+    await expect(grill).toHaveAttribute("data-phase", "hot");
+    await grill.locator(".ny-stick").press("Space");
+    await expect(grill).toHaveAttribute("data-phase", "away");
+    await page.keyboard.press("Escape");
+    await expect(grill).toHaveCount(0);
     await page.locator(".ny-prompt").click();
     await expect(page.locator(".ny-follow button")).toHaveCount(3);
     await page.locator(".ny-follow button").last().click();
@@ -40,7 +51,7 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     await expect(page.locator(".nye-article img")).toHaveCount(14);
     await page.locator('.nye-index a[href="#schedule"]').click();
     await page.locator('#schedule a[href="#fire"]').click();
-    await expect(page.locator("#fire .ny-camp-body > h3")).toBeInViewport();
+    await expect(page.locator(".nye-article #fire > h3")).toBeInViewport();
     await page.locator('.nye-index a[href$="#comics"]').click();
     await expect(page.locator(".nye-books a")).toHaveCount(2);
     expect(pages).toEqual([]);

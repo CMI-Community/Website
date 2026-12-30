@@ -3,20 +3,20 @@ import { StarFour, Plus } from "@phosphor-icons/react/ssr";
 import { Controls, Modal } from "./Participation";
 import { getName } from "./participation-log";
 import { type LiveBoard } from "./board";
-import { allWords } from "./words";
+import { allWords, words } from "./words";
+import { Keepsake } from "./Keepsake";
+import { Bonfire } from "./Bonfire";
 
 export function KeywordWall({
   live,
   zh,
   pick,
   tv = false,
-  host = false,
 }: {
   live: LiveBoard;
   zh: boolean;
   pick: (key: string) => void;
   tv?: boolean;
-  host?: boolean;
 }) {
   const [editing, open] = useState(false),
     [busy, wait] = useState(false),
@@ -24,58 +24,68 @@ export function KeywordWall({
   const choices = allWords(live.board?.entries);
   const mine = live.board?.entries.filter((e) => e.kind === "keyword" && e.mine);
   const lang = zh ? 0 : 1;
+  const extras = choices.slice(words.length);
   return (
     <div className="ny-words">
-      <div className="ny-tools ny-bar">
-        <div>
-          <div className="ny-eyebrow">
-            <StarFour weight="fill" /> CMI　 /　 YEARBOOK 2026
-          </div>
-          <h2>{zh ? "我们一起做成的事" : "What we made together"}</h2>
+      <div className="ny-moments">
+        <Bonfire />
+        <div className="ny-memory-title">
+          <h2>
+            <em>
+              <StarFour weight="fill" />
+              2026
+              <StarFour weight="fill" />
+            </em>
+            {zh ? "我们一起做成的事" : "Things we made together"}
+          </h2>
+          {!tv && (
+            <button
+              className="ny-action"
+              disabled={!live.board?.open}
+              onClick={() => {
+                say("");
+                open(true);
+              }}
+            >
+              <Plus weight="bold" />
+              {zh ? "补一个词" : "Add a word"}
+            </button>
+          )}
         </div>
-        {!tv && (
-          <button
-            className="ny-action"
-            disabled={!live.board?.open}
-            onClick={() => {
-              say("");
-              open(true);
-            }}
-          >
-            <Plus />
-            {zh ? "补一个词" : "Add a word"}
-          </button>
-        )}
+        <div className="ny-milestones">
+          {words
+            .filter((w) => w.achievement)
+            .map((w) => (
+              <button type="button" key={w.id} data-keepsake={w.id} onClick={() => pick(w.id)}>
+                <span>
+                  <Keepsake name={w.id} />
+                  <strong>{w.title[lang]}</strong>
+                </span>
+              </button>
+            ))}
+        </div>
+        <div className="ny-word-list">
+          {words
+            .filter((w) => !w.achievement)
+            .map((w) => (
+              <button type="button" key={w.id} data-keepsake={w.id} onClick={() => pick(w.id)}>
+                <span>{w.title[lang]}</span>
+              </button>
+            ))}
+        </div>
       </div>
-      <p>
-        {host
-          ? zh
-            ? "点选后同步给线上朋友，并为录播标记时间。"
-            : "Choose a word to share live and mark its time."
-          : zh
-            ? "选一件事，带到篝火边聊聊。"
-            : "Pick a memory for the fire."}
-      </p>
-      <div className="ny-milestones">
-        {choices
-          .filter((w) => w.achievement)
-          .map((w) => (
+      {!!extras.length && (
+        <div className="ny-word-list ny-more-words">
+          {extras.map((w) => (
             <button type="button" key={w.id} onClick={() => pick(w.id)}>
-              <strong>{w.title[lang]} ↗</strong>
-              <span>{w.lead[lang]}</span>
+              <span>
+                <StarFour weight="fill" />
+                {w.title[lang]}
+              </span>
             </button>
           ))}
-      </div>
-      <h3>{zh ? "CMI 的 2026 关键词" : "Our words for 2026"}</h3>
-      <div className="ny-word-list">
-        {choices
-          .filter((w) => !w.achievement)
-          .map((w) => (
-            <button type="button" key={w.id} onClick={() => pick(w.id)} title={w.lead[lang]}>
-              {w.title[lang]}
-            </button>
-          ))}
-      </div>
+        </div>
+      )}
       {info && <p role="status">{info}</p>}
       {!tv &&
         mine?.map((r) => (

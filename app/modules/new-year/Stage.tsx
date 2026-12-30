@@ -138,7 +138,7 @@ export function Stage({ zh, radio, host, initial, initialNow, origin }: ScreenPr
   }, [total, frozen, head, scene]);
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      if (e.altKey || e.metaKey || e.ctrlKey || e.shiftKey || document.querySelector("dialog[open]")) return;
       const p = screens.indexOf(scene);
       if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
         const next = screens[(p + (e.key === "ArrowRight" ? 1 : -1) + screens.length) % screens.length];

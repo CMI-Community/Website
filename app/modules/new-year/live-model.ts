@@ -45,7 +45,7 @@ export type Entry = {
   visible: number;
   mine: number;
 };
-export type Board = { entries: Entry[]; direct: boolean; open: boolean; topic?: string };
+export type Board = { entries: Entry[]; direct: boolean; open: boolean; roasts?: number; topic?: string };
 export type NewEntry = Pick<Entry, "kind" | "body" | "author"> &
   Partial<Pick<Entry, "detail" | "price" | "bought">>;
 export const voiceUrl = (id: number, admin = false) => service + "/voice/" + id + (admin ? "?manage=1" : "");

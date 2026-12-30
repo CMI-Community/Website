@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { PaperPlaneTilt, Waveform, Microphone, ChatCircleText } from "@phosphor-icons/react/ssr";
+import { tint } from "./sugar";
 import { call, type LiveBoard } from "./board";
 import { topics, followUps, voiceUrl, type Entry } from "./live-model";
 import { allWords } from "./words";
@@ -9,7 +10,7 @@ import { Recorder, Clip } from "./Recorder";
 type Props = { zh: boolean; live: LiveBoard };
 
 // Show at most three voices. Never queue an old wall as if it had just been posted.
-export function Sparks({ zh, live, open }: { zh: boolean; live: LiveBoard; open: () => void }) {
+export function Sparks({ zh, live, open }: { zh: boolean; live: LiveBoard; open?: () => void }) {
   const pending = useRef<Entry[]>([]);
   const [slots, set] = useState<{ row: Entry; lane: number }[]>([]);
   const seen = useRef(new Set<number>()),
@@ -54,11 +55,14 @@ export function Sparks({ zh, live, open }: { zh: boolean; live: LiveBoard; open:
           type="button"
           className={"ny-spark ny-lane-" + lane}
           onClick={open}
+          disabled={!open}
+          style={{ color: tint(row.id) }}
           key={row.id}
           title={row.body}
           aria-label={zh ? "查看弹幕历史" : "Open message history"}
         >
           {row.kind === "voice" ? <Waveform weight="bold" /> : <ChatCircleText weight="fill" />}
+          <i aria-hidden="true" />{" "}
           <span>
             {row.author ? row.author + " · " : ""}
             {row.body || (zh ? "一段语音" : "Voice note")}

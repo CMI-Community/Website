@@ -6,7 +6,7 @@ const signal = "cmi:contribution";
 const fallback = new Map<string, string>();
 export type EventMark = { id: string; title: string; date: string; known: boolean };
 export type LogItem = {
-  kind: Entry["kind"] | "memory" | "logo" | "past" | "future" | "event";
+  kind: Entry["kind"] | "memory" | "logo" | "past" | "future" | "event" | "roast";
   name?: string;
   body?: string;
   room?: string;
@@ -136,6 +136,7 @@ export function stats(rows: LogItem[]) {
     keywords: count("keyword"),
     past: count("past"),
     future: count("future"),
-    total: rows.filter((r) => r.kind !== "sign" && r.kind !== "event").length,
+    roasts: count("roast"),
+    total: rows.filter((r) => r.kind !== "sign" && r.kind !== "event" && r.kind !== "roast").length,
   };
 }
