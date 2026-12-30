@@ -1,5 +1,6 @@
 export type LetterFile = {
   id: string;
+  announce?: boolean;
   year: "past" | "future";
   text: string;
   author: string;

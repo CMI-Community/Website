@@ -26,9 +26,14 @@ export function moment(now: number) {
   const next = schedule.findIndex((item) => item.at > now);
   return next < 0 ? schedule.length - 1 : next - 1;
 }
-export function remaining(now: number) {
-  const sec = Math.max(0, Math.ceil((bells - now) / 1000));
+function duration(sec: number) {
   return [two(Math.floor(sec / 3600)), two(Math.floor(sec / 60) % 60), two(sec % 60)].join(":");
+}
+export function remaining(now: number) {
+  return duration(Math.max(0, Math.ceil((bells - now) / 1000)));
+}
+export function partyClock(now: number) {
+  return now < bells ? remaining(now) : "+" + duration(Math.floor((now - bells) / 1000));
 }
 
 export type Entry = {
@@ -45,7 +50,34 @@ export type Entry = {
   visible: number;
   mine: number;
 };
-export type Board = { entries: Entry[]; direct: boolean; open: boolean; roasts?: number; topic?: string };
+export type FireItem = {
+  id: number;
+  kind: Entry["kind"] | "memory" | "logo" | "letter" | "footprint" | "roast";
+  at: number;
+  ref: number | null;
+  author: string;
+  body: string;
+  detail: string;
+  mine?: number;
+};
+export type FireState = {
+  now: number;
+  until: number | null;
+  sticks: number;
+  total: number;
+  recent: FireItem[];
+};
+export type Board = {
+  entries: Entry[];
+  direct: boolean;
+  onsite?: boolean;
+  open: boolean;
+  roasts?: number;
+  topic?: string;
+  fire?: FireState;
+};
+export const lighting = night + (20 * 60 + 26) * 60000;
+export const fireMaxMs = 30 * 60000;
 export type NewEntry = Pick<Entry, "kind" | "body" | "author"> &
   Partial<Pick<Entry, "detail" | "price" | "bought">>;
 export const voiceUrl = (id: number, admin = false) => service + "/voice/" + id + (admin ? "?manage=1" : "");
@@ -75,63 +107,103 @@ export const labels: Record<Scene, [string, string]> = {
   clock: ["跨年倒数", "Countdown"],
 };
 export const money = (v: number) => (v / 100).toLocaleString("en-US", { maximumFractionDigits: 2 });
-export const topics = [
-  ["2026 年，有哪一刻你想再过一遍？", "Which moment of 2026 would you live twice?"],
-  ["2026 年最让你感动的事是什么？", "What moved you most in 2026?"],
-  ["2026 年你与 AI 的故事。", "Tell us a story about you and AI in 2026."],
-  ["2027 年，你想成为什么样的自己？", "Who do you want to become in 2027?"],
-  ["2027 年，你想去过怎样的人生？", "What kind of life would you like to lead in 2027?"],
-  ["这一桌饭里，哪道菜让你想起了谁？", "Which dish tonight reminds you of someone?"],
-  ["如果把这一年剪成一部电影，最后一个镜头是什么？", "If 2026 were a film, what would its last shot be?"],
-  [
-    "今晚认识的人里，你想约谁再做一件什么事？",
-    "Who did you meet tonight, and what would you do together next?",
-  ],
-];
-export const followUps = [
-  [
-    ["那天，你和谁在一起？", "Who was with you?"],
-    ["如果只能留住一个声音，你会选什么？", "What sound would you keep?"],
-    ["再过一遍，你会多停留在哪一秒？", "Where would you linger a little longer?"],
-  ],
-  [
-    ["当时发生了哪件很小的事？", "What small thing happened?"],
-    ["有没有一句话，你一直记到了今天？", "Which words have stayed with you?"],
-    ["如果那个人坐在火边，你想对他说什么？", "What would you tell them by this fire?"],
-  ],
-  [
-    ["今年第一次被 AI 惊到，是在做什么？", "What were you doing when AI first surprised you this year?"],
-    ["有没有一次，它把事情越帮越忙？", "When did its help make things harder?"],
-    ["有哪件事，明年你还想亲手去做？", "What do you still want to do by hand next year?"],
-  ],
-  [
-    ["你想把今年的哪一点勇气带去明年？", "Which moment of courage will you carry with you?"],
-    ["你想允许自己少做哪一件事？", "What will you let yourself do less of?"],
-    ["明天起床，能试的第一小步是什么？", "What could you try tomorrow morning?"],
-  ],
-  [
-    ["想象一个普通的周二，你在哪里醒来？", "Where do you wake up on an ordinary Tuesday?"],
-    ["晚上回到家，你想和谁吃饭？", "Who is at your dinner table?"],
-    ["为了这样的日子，你愿意腾出什么？", "What would you make room for?"],
-  ],
-  [
-    ["这个味道把你带回了哪张饭桌？", "Where does this taste take you?"],
-    ["那个人做饭时，常挂在嘴边的是什么？", "What did they always say while cooking?"],
-    ["下次想请谁来尝尝你的拿手菜？", "Who would you cook your favourite dish for?"],
-  ],
-  [
-    ["故事开始时，你在哪里？", "Where does the opening scene take place?"],
-    ["哪次意外，悄悄改写了后面的故事？", "What surprise changed the plot?"],
-    ["片尾字幕里，你最想感谢谁？", "Who gets a special thank-you in the credits?"],
-  ],
-  [
-    ["你是被对方的哪句话吸引的？", "What did they say that caught your attention?"],
-    ["只有一个下午，你们可以一起玩什么？", "What could you do together in one afternoon?"],
-    ["要不要趁现在，约好一个具体的日子？", "Would you like to pick a date now?"],
-  ],
+// Stable order shared by the host, the audience and the recording timeline.
+export const rounds = [
+  {
+    name: ["年末对账", "The year"],
+    star: "then",
+    title: ["这一年，你过得好吗？", "How have you really been this year?"],
+    lead: [
+      "当初决定一边走一边工作，你想过的日子，和今天差多远？",
+      "When you chose to work on the road, did you picture a life like this?",
+    ],
+    questions: [
+      ["今年哪一天，最像你当初想过的生活？", "Which day came closest to the life you pictured?"],
+      ["为了这份自由，你放弃了什么？值得吗？", "What did you give up for this freedom? Was it worth it?"],
+      ["有哪次选择你后悔过？今天会怎么选？", "What choice do you regret? What would you choose now?"],
+    ],
+  },
+  {
+    name: ["美好", "Joy"],
+    star: "",
+    title: ["哪一刻，你忽然觉得生活真好？", "When did it feel really good to be alive?"],
+    lead: [
+      "翻一翻手机，找张没发过的照片。拍下它之前的那一分钟，发生了什么？",
+      "Find a photo you never posted. What happened in the minute before you took it?",
+    ],
+    questions: [
+      ["那天你在哪里，身边有谁？", "Where were you, and who was there?"],
+      ["最让你感动的那个细节，对方知道吗？", "Do they know which little thing moved you?"],
+      ["如果那个人坐在火边，你想对他说什么？", "What would you tell them by this fire?"],
+    ],
+  },
+  {
+    name: ["开悟", "Clarity"],
+    star: "",
+    title: ["今年，你在哪一刻突然「开悟」了？", "When did something finally click this year?"],
+    lead: [
+      "想想以前怎么都绕不过去的一件事。后来，是谁的一句话，或哪次碰壁，让你想通了？",
+      "Think of something you were stuck on. What conversation or setback changed your mind?",
+    ],
+    questions: [
+      ["那以前，你一直觉得自己非得做到什么？", "What did you think you had to prove?"],
+      ["想通的那天，发生了什么小事？", "What actually happened the day it clicked?"],
+      ["后来再碰到同样的事，你哪里做得不一样？", "What did you do differently the next time?"],
+    ],
+  },
+  {
+    name: ["AI 与我", "AI & me"],
+    star: "now",
+    title: ["有了 AI，你把省下的时间给了谁？", "Who got the time you saved with AI?"],
+    lead: [
+      "回到最近一次合上电脑的时候。那天你早收工了，还是又接了一件活儿？",
+      "Think of the last time you closed your laptop. Did you finish early or take on more work?",
+    ],
+    questions: [
+      ["有了 AI，你第一次敢接下什么事？", "What did AI give you the nerve to try?"],
+      [
+        "更快以后，生活里多了什么，又少了什么？",
+        "What entered your life as work sped up? What slipped away?",
+      ],
+      [
+        "就算 AI 做得更好，哪件事你还想亲手做？",
+        "What would you still do yourself even if AI did it better?",
+      ],
+    ],
+  },
+  {
+    name: ["未来", "Ahead"],
+    star: "",
+    title: ["想起未来，你更期待，还是更担心？", "When you look ahead, do you feel hope or worry?"],
+    lead: [
+      "回想今年的一次见闻。那天以后，你对未来比从前乐观了，还是悲观了？",
+      "What did you see this year that made you more hopeful or more doubtful?",
+    ],
+    questions: [
+      ["哪件亲历的事，最影响你的判断？", "Which experience most shaped that feeling?"],
+      ["能让你改变看法的，会是什么？", "What could change your mind?"],
+      ["不管明年怎样，哪件事我们可以一起做？", "Whatever happens next year, what can we do together?"],
+    ],
+  },
+  {
+    name: ["新年心愿", "A wish"],
+    star: "next",
+    title: ["2027 年，你最想让哪个愿望成真？", "What do you most want to come true in 2027?"],
+    lead: [
+      "想象明年清迈的一个普通傍晚。电脑合上了，你在哪儿，正等着谁来吃饭？",
+      "Picture an ordinary evening next year. Laptop closed, where are you and who is coming to dinner?",
+    ],
+    questions: [
+      ["为了那样的日子，你想少做一件什么事？", "What would you do less of to make room for that life?"],
+      ["有没有一句话，今晚想先说给某个人听？", "Is there something you want to tell someone tonight?"],
+      ["下次围坐时，你希望大家问你哪件事的后续？", "When we meet again, what should we ask you about?"],
+    ],
+  },
 ] as const;
+export const topics = rounds.map((r) => r.title);
+export const followUps = rounds.map((r) => r.questions);
 export const films = [
-  { source: "Google", id: "iBSXzLx78f4", title: "2026 年度搜索", en: "Year in Search 2026", prompt: 6 },
+  { source: "Google", id: "iBSXzLx78f4", title: "2026 年度搜索", en: "Year in Search 2026", prompt: 5 },
   {
     source: "Bilibili",
     id: "BV1cv1ZzeER8",
@@ -151,7 +223,7 @@ export const films = [
     id: "BV1K7SgzLEcF",
     title: "2026 大事件年表混剪 · 奇点前夜，世界疯了",
     en: "A 2026 timeline in motion",
-    prompt: 2,
+    prompt: 3,
   },
   {
     source: "Bilibili",
@@ -172,7 +244,7 @@ export const films = [
     id: "USTDpFkYEvo",
     title: "定义 2026 的那些事件",
     en: "The events that defined 2026",
-    prompt: 3,
+    prompt: 2,
   },
 ];
 export function videoUrl(id: string, embed: boolean) {

@@ -1,24 +1,6 @@
 /* The camp and the yearbook share a night sky. */
 .ny-hills .ny-night-moon{display:none}
 .ny-grill .ny-hills .ny-night-moon{display:block}
-.ny-camp-body>.ny-question{margin-top:clamp(12px,1.4vw,30px);padding-top:clamp(15px,1.65vw,24px)}
-.ny-camp .ny-topic-nav{width:100%;max-width:31em;position:relative;isolation:isolate;margin-top:1em;height:6.25em;font-size:clamp(14px,1.23vw,25px)}
-.ny-camp .ny-topic-nav:before,.ny-camp .ny-topic-nav:after{content:"";position:absolute;z-index:-1;inset:20% 10% 27% 8%;border:1px dashed #ebdc9b41;transform:rotate(3deg);border-radius:52% 48% 52% 48%/37% 48% 52% 63%;pointer-events:none}
-.ny-camp .ny-topic-nav:after{inset:14% 14% 27% 18%;border-color:#88d8cb29;transform:rotate(-9deg)}
-.ny-camp .ny-topic-nav button{position:absolute;display:inline-flex;gap:.37em;align-items:center;height:2.68em;font-size:1em;color:#fff2d6;font-weight:650;letter-spacing:.01em;white-space:nowrap;text-shadow:0 1px 5px #071939,0 1px 7px #071939}
-.ny-camp .ny-topic-nav button svg{color:#99dacb;width:.69em;height:.69em;filter:drop-shadow(0 0 5px #94ffdb99)}
-.ny-camp .ny-topic-nav button:nth-child(3n+1) svg{color:#ffb88f;filter:drop-shadow(0 0 6px #ff9d5b88)}
-.ny-camp .ny-topic-nav button:nth-child(3n+2) svg{color:#f8cd8a}
-.ny-camp .ny-topic-nav button:nth-child(1){left:0;top:10%}
-.ny-camp .ny-topic-nav button:nth-child(2){left:27%;top:-2%}
-.ny-camp .ny-topic-nav button:nth-child(3){left:50%;top:5%}
-.ny-camp .ny-topic-nav button:nth-child(4){right:4%;top:15%}
-.ny-camp .ny-topic-nav button:nth-child(5){left:3%;bottom:2%}
-.ny-camp .ny-topic-nav button:nth-child(6){left:31%;bottom:10%}
-.ny-camp .ny-topic-nav button:nth-child(7){left:52%;bottom:0}
-.ny-camp .ny-topic-nav button:nth-child(8){right:0;bottom:4%}
-.ny-camp .ny-topic-nav button:is([aria-pressed=true],:hover){color:#ffda7d;text-shadow:0 0 19px #ffab3c66}
-.ny-camp .ny-topic-nav button[aria-pressed=true] svg{color:#ffe695;transform:scale(1.6);filter:drop-shadow(0 0 8px #ffca40)}
 .ny-follow{margin-top:clamp(8px,1vw,21px);display:flex;flex-direction:column;align-items:start;gap:.44em;font-size:clamp(15px,1.26vw,27px)}
 .ny-stage .ny-follow{font-size:clamp(15px,min(1.46vw,2.52vh),46px)}
 .ny-follow button{position:relative;isolation:isolate;min-height:2.55em;padding:.45em .94em;display:flex;gap:.58em;text-align:left;align-items:center;font-size:1em;font-weight:680;color:#fff4df;line-height:1.4}
@@ -43,10 +25,6 @@
 .ny-stage .ny-camp-body>.ny-question{padding-top:1.9vh;margin-top:1.6vh}
 .ny-stage .ny-camp-body:has(.ny-word-lead) .ny-word-lead{line-height:1.4}
 .ny-stage .ny-camp-body:has(.ny-word-lead) .ny-follow{gap:.22em}
-@media(min-width:741px) and (max-width:980px){
- .ny-camp .ny-topic-nav{font-size:clamp(12px,1.5vw,15px)}
- .ny-camp .ny-topic-nav:lang(en){font-size:clamp(11px,1.36vw,15px)}
-}
 @media(min-width:741px) and (max-height:820px){
  .ny-stage .ny-camp-body>.ny-question{margin-top:1vh;padding-top:1.15vh}
  .ny-stage .ny-camp .ny-camp-body{padding-block:1.5vh}
@@ -60,9 +38,6 @@
  .ny-stage .ny-camp-body .ny-eyebrow{margin-bottom:.42em}
 }
 @media(max-width:740px){
- .ny-camp .ny-topic-nav{font-size:clamp(12px,3.55vw,19px);height:7em}
- .ny-camp .ny-topic-nav:lang(en){font-size:clamp(11px,3.24vw,18px)}
- .ny-camp .ny-topic-nav button{height:3.16em}
  .ny-follow button{min-height:44px}
  .ny-follow{margin-inline:.25em}
  .ny-camp-body>.ny-question .ny-eyebrow{margin-bottom:0}

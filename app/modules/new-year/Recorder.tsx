@@ -148,6 +148,13 @@ export function Recorder({
       <button
         type="button"
         className="ny-hold"
+        title={
+          send
+            ? zh
+              ? "按住说话，松开发送。也可点两次开始和结束，最长 20 秒。"
+              : "Hold and release, or tap twice. Up to 20 seconds."
+            : undefined
+        }
         data-recording={recording}
         disabled={disabled || state === "pack"}
         onContextMenu={(e) => e.preventDefault()}
@@ -183,29 +190,31 @@ export function Recorder({
         }}
       >
         {recording ? <Stop weight="fill" /> : <Microphone weight="fill" />}
-        {recording
-          ? (zh ? "松手或再点结束" : "Release or tap to finish") + " · " + seconds + " / 20 s"
-          : state === "ask"
-            ? zh
-              ? "请允许录音…"
-              : "Allow microphone…"
-            : state === "pack"
+        {send && recording
+          ? (zh ? "松开发送 " : "Release ") + seconds + " / 20 s"
+          : recording
+            ? (zh ? "松手或再点结束" : "Release or tap to finish") + " · " + seconds + " / 20 s"
+            : state === "ask"
               ? zh
-                ? "处理中…"
-                : "Processing…"
-              : send
+                ? "请允许录音…"
+                : "Allow microphone…"
+              : state === "pack"
                 ? zh
-                  ? "按住说，松手投稿"
-                  : "Hold to talk, release to post"
-                : zh
-                  ? "按住说，松手放进信里"
-                  : "Hold to add a voice note"}
+                  ? "处理中…"
+                  : "Processing…"
+                : send
+                  ? zh
+                    ? "按住说话"
+                    : "Hold to talk"
+                  : zh
+                    ? "按住说，松手放进信里"
+                    : "Hold to add a voice note"}
       </button>
       {state !== "ready" ? (
         <button type="button" className="ny-link" onClick={() => stop(true)}>
           {zh ? "取消录音" : "Cancel"}
         </button>
-      ) : (
+      ) : send ? null : (
         <small>
           {zh ? "也可点两次开始和结束。每段最长 20 秒。" : "Or tap to start and tap to finish. Up to 20 s."}
         </small>

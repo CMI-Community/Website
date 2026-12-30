@@ -6,6 +6,46 @@ const sun = "#ffd157",
   green = "#338677",
   white = "#fff4ce";
 const prints: Record<string, React.ReactNode> = {
+  nomads: (
+    <>
+      <path d="M50 4 74 39h11l24-35H97L79 31 61 4Z" fill={pink} />
+      <rect x="36" y="29" width="88" height="57" rx="8" fill={white} />
+      <path d="M70 36h19M84 52h28M84 64h21M84 74h14" />
+      <circle cx="59" cy="54" r="9" fill={sun} />
+      <path d="M44 76q15-26 30 0Z" fill={green} />
+      <path d="m19 26 7 7m-13 6 9 2m109-19 6-9m0 18 12-5" stroke={white} />
+    </>
+  ),
+  wildfire: (
+    <>
+      <path
+        d="M82 87Q30 85 50 36q4 17 16 16C58 22 87 27 80 3q32 19 21 44 10-5 12-16 20 52-31 56Z"
+        fill={pink}
+      />
+      <path d="M82 86C55 82 70 58 80 50q4-4 6-14 16 29 10 39l8-11q0 20-22 22Z" fill={sun} />
+      <path d="M81 83q-7-6 6-17 6 19-6 17Z" fill={white} stroke="none" />
+      <path d="m36 18 7 8m-19 6 10 4m93 20 12-6m-10-37-6 8" stroke={sun} />
+    </>
+  ),
+  nomaday: (
+    <>
+      <path d="M34 38h92v45H34Z" fill={white} />
+      <path d="M44 42h72v27H44Z" fill={blue} />
+      <path d="M24 32 38 11h84l14 21v5q-8 18-22 1-12 16-23 0-11 16-22 0-11 16-23 0-14 17-22-1Z" fill={pink} />
+      <path d="M55 11 46 32v6q12 16 23 0v-6l3-21m16 0 3 21v6q11 16 23 0v-6l-9-21" fill={sun} />
+      <path d="M29 65h102v9H29Z" fill={green} />
+      <path d="M52 64V54h25v10m8-1q9-20 23 0Z" fill={pink} />
+    </>
+  ),
+  supper: (
+    <>
+      <path d="M31 49Q27 33 52 29 64 10 80 21q18-15 30 8 20 3 21 20Z" fill={white} />
+      <path d="M24 47h112Q128 78 80 78T24 47M56 75v8h48v-8" fill={blue} />
+      <path d="M37 57q39 11 86 0M51 67l2-5m13 6 1-4m13 6v-5m14 4-1-5m16 2-2-5" stroke={green} />
+      <path d="m91 44 52-37m-41 37 45-25" stroke={sun} strokeWidth="5" />
+      <path d="M39 23Q24 14 37 5m13 11Q44 9 52 4" stroke={white} />
+    </>
+  ),
   table: (
     <>
       <path d="M49 71q6 17 33 16t29-15" fill={green} />

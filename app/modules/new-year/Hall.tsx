@@ -4,7 +4,6 @@ import {
   ArrowUpRight,
   Campfire,
   Camera,
-  Check,
   CookingPot,
   EnvelopeSimpleOpen,
   FilmSlate,
@@ -23,17 +22,18 @@ import { useBoard } from "./board";
 import { Basket, Compose, Controls, Letter, Wall, Wishes } from "./Participation";
 import { Agenda, Camp, Cinema, screenUrl, ToScreen } from "./Show";
 import { useTime } from "./Stage";
+import { FireLog } from "./FireLog";
 import { bells, labels, pictureUrl, voiceUrl, remaining, screens } from "./live-model";
 
 export function HostDesk({ zh }: { zh: boolean }) {
   const live = useBoard(true, false);
-  const [all, history] = useState(false);
+  const [all, history] = useState(true);
   const [desk, show] = useState<"day" | "memory" | "logo">("day");
   const rows = live.board?.entries.filter((item) => all || !item.visible) || [];
   return (
     <main className="ny-host ny-width">
       <h1>{zh ? "跨年现场管理" : "Host desk"}</h1>
-      <p>在已登录的设备上打开下方任一大屏，扫码者可直接上墙。请勿转发现场码。普通访客的投稿在这里审核。</p>
+      <p>所有公开投稿直接上墙。可在这里撤下内容，或在相册和创作墙中暂停征集。</p>
       <a className="ny-link" href="/admin/events">
         ← 返回活动管理
       </a>
@@ -45,7 +45,7 @@ export function HostDesk({ zh }: { zh: boolean }) {
         ))}
       </div>
       <RadioTimeline live={live} />
-      <p>放映、倒数时不显示二维码。请从相册或日程大屏扫码。</p>
+      <p>现场码还可用来帮大家勾选已买到的食材。</p>
       <div className="ny-tools ny-tabs">
         {(["day", "memory", "logo"] as const).map((tab, i) => (
           <button
@@ -63,6 +63,10 @@ export function HostDesk({ zh }: { zh: boolean }) {
         <CollectionDesk kind={desk} />
       ) : (
         <>
+          <details>
+            <summary>篝火公屏 · 全部动态</summary>
+            <FireLog zh={zh} live={live} />
+          </details>
           <div className="ny-tools">
             <button
               className="ny-action"
@@ -70,7 +74,7 @@ export function HostDesk({ zh }: { zh: boolean }) {
               aria-pressed={!all}
               onClick={() => history(false)}
             >
-              待审核
+              未公开
             </button>
             <button
               className="ny-link"
@@ -83,7 +87,7 @@ export function HostDesk({ zh }: { zh: boolean }) {
           </div>
           {live.sync === "error" && <p>连接失败，请重新登录管理员账号。</p>}
           {live.notice && <p>{live.notice}</p>}
-          {live.board && !rows.length && <p>没有{all ? "投稿" : "待审核内容"}。</p>}
+          {live.board && !rows.length && <p>没有{all ? "投稿" : "未公开内容"}。</p>}
           <div className="ny-album">
             {rows.map((row) => (
               <figure key={row.id}>
@@ -108,7 +112,7 @@ export function HostDesk({ zh }: { zh: boolean }) {
                               : row.kind === "chat"
                                 ? "弹幕"
                                 : "祝福"}
-                    　{row.visible ? "已公开" : "待审核"}　{row.author}
+                    　{row.visible ? "已公开" : "未公开"}　{row.author}
                   </small>
                   {row.body} {row.detail}
                   {row.kind === "grocery" && (
@@ -157,7 +161,7 @@ export function Hall({
   const quick = [
     ["photos", Camera, zh ? "传照片" : "Photos"],
     ["basket", CookingPot, zh ? "记食材" : "Groceries"],
-    ["fire", Campfire, zh ? "听夜聊" : "Fireside"],
+    ["fire", Campfire, zh ? "围篝火" : "Fireside"],
     ["letter", EnvelopeSimpleOpen, zh ? "写封信" : "Letter"],
     ["wishes", Heart, zh ? "送祝福" : "Wishes"],
     ["cinema", FilmSlate, zh ? "看回顾" : "Films"],
@@ -252,7 +256,7 @@ export function Hall({
       <section id="schedule" className="ny-width ny-section">
         <Agenda now={now} zh={zh} />
       </section>
-      <Invitations zh={zh} />
+      <Invitations zh={zh} live={live} />
       <section id="fire" className="ny-campsite">
         <Camp zh={zh} radio={radio} live={live} />
       </section>
@@ -264,19 +268,8 @@ export function Hall({
           </div>
           <div className="ny-tools">
             <ToScreen zh={zh} scene="photos" />
-            <Compose kind="photo" live={live} zh={zh} />
           </div>
         </div>
-        <p className="ny-muted">
-          {live.sync === "ok" && <Check weight="bold" />}
-          {live.board?.direct
-            ? zh
-              ? "你已在现场。发布后，大家就能在屏幕上看到。"
-              : "You’re here. Posts appear live."
-            : zh
-              ? "现场扫码直接上墙，其他投稿审核后展示。"
-              : "Scan at the event to post live. Other submissions are reviewed."}
-        </p>
         <Wall live={live} zh={zh} />
       </section>
       <section id="basket" className="ny-kitchen">
@@ -293,7 +286,6 @@ export function Hall({
               <Compose kind="grocery" zh={zh} live={live} />
               <ToScreen zh={zh} scene="basket" />
             </div>
-            <img src="/new-year/2026/article/04.webp" alt="" loading="lazy" />
           </div>
           <Basket zh={zh} live={live} />
         </div>

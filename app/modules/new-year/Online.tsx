@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { Microphone, StarFour, Footprints, ArrowRight, UserCircle } from "@phosphor-icons/react/ssr";
-import { call, type LiveBoard } from "./board";
+import { call, type LiveBoard, announce } from "./board";
 import {
   getName,
   setName,
@@ -35,15 +35,22 @@ function useRoster(live: LiveBoard) {
       }
     }
     void update();
-    const timer = window.setInterval(update, 20000);
+    document.addEventListener("visibilitychange", update);
     return () => {
       active = false;
-      clearInterval(timer);
+      document.removeEventListener("visibilitychange", update);
     };
-  }, [available, version]);
-  return { list, refresh: () => refresh((v) => v + 1) };
+  }, [available, version, live.snapshot, live.room.epoch]);
+  const names = [
+    ...new Set([...(list?.names || []), ...live.room.entries.map((r) => r.author).filter(Boolean)]),
+  ];
+  return {
+    list: list ? { names, total: list.total + names.length - list.names.length } : undefined,
+    refresh: () => refresh((v) => v + 1),
+  };
 }
 function Past({ zh, chosen }: { zh: boolean; chosen: EventMark[] }) {
+  const [share, allow] = useState(true);
   const [events, set] = useState<EventMark[]>([]),
     [q, search] = useState(""),
     [page, load] = useState(30);
@@ -73,6 +80,19 @@ function Past({ zh, chosen }: { zh: boolean; chosen: EventMark[] }) {
     (x.title + x.date).toLowerCase().includes(q.trim().toLowerCase()),
   );
   function select(event: EventMark, picked: boolean) {
+    if (picked && share) {
+      const key = "cmi-nye26:step:" + event.id;
+      let receipt = crypto.randomUUID() as string;
+      try {
+        receipt = localStorage.getItem(key) || receipt;
+        localStorage.setItem(key, receipt);
+      } catch {
+        /* session only */
+      }
+      void announce("footprint", receipt, getName()).catch(() =>
+        say(zh ? "足迹留在本机，篝火动态没送达。" : "Saved locally. Fireside update didn't reach the fire."),
+      );
+    }
     if (!track("event:" + event.id, picked ? { kind: "event", event } : undefined))
       say(zh ? "无法持久保存，仅本页可见。" : "Saved for this tab only.");
   }
@@ -97,6 +117,14 @@ function Past({ zh, chosen }: { zh: boolean; chosen: EventMark[] }) {
       {(!loaded || missing) && (
         <small>{!loaded ? "…" : zh ? "暂时无法读取完整目录。" : "Catalog incomplete."}</small>
       )}
+      <label className="ny-consent">
+        <input type="checkbox" checked={share} onChange={(e) => allow(e.target.checked)} />
+        <span>
+          {zh
+            ? "在篝火旁显示昵称和「添了一枚足迹」，活动名称留在本机。"
+            : "Share my name and a footprint. Event titles stay on this device."}
+        </span>
+      </label>
       <div className="ny-past-list">
         {options.slice(0, page).map((e) => (
           <label key={e.id}>
@@ -162,8 +190,8 @@ function Name({ live, zh, roster, refresh }: Props & { roster?: Roster; refresh:
           if (!credit || !name.trim()) return;
           wait(true);
           try {
-            const direct = await live.submit({ kind: "sign", body: "", author: name.trim() });
-            say(direct ? (zh ? "已上墙" : "Signed") : zh ? "已送审" : "Submitted for review");
+            await live.submit({ kind: "sign", body: "", author: name.trim() });
+            say(zh ? "已上墙" : "Signed");
             enable(false);
             refresh();
           } catch (err) {
@@ -190,8 +218,8 @@ function Name({ live, zh, roster, refresh }: Props & { roster?: Roster; refresh:
               onChange={(e) => enable(e.target.checked)}
             />
             {zh
-              ? "现在就把昵称加入公开名单。现场扫码直接展示，普通访客先审核。"
-              : "Add my name to the public credits now. Visitor entries are reviewed."}
+              ? "把昵称加入公开名单，在篝火旁打个招呼。"
+              : "Add my name to the credits and say hello by the fire."}
           </label>
         )}
         <button disabled={busy} className="ny-action" type="submit">
@@ -269,8 +297,8 @@ function Passport({
         <>
           <p>
             {zh
-              ? "本浏览器成功提交的内容含待审核投稿。信件按保存的封数统计，修改同一封不重复计算。"
-              : "This browser only, including pending posts. Editing a saved letter counts once."}
+              ? "只统计本浏览器的参与记录。信件按保存的封数统计，修改同一封不重复计算。"
+              : "This browser only. Editing a saved letter counts once."}
           </p>
           <div className="ny-tally">
             {tally(log, zh).map(([n, k]) => (

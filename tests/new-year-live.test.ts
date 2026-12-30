@@ -4,6 +4,9 @@ import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { packVoice, validVoice, rate } from "../app/modules/new-year/audio";
 import { centre, fresh, toast, thread, tint, fireAt } from "../app/modules/new-year/sugar";
+import { playerUrl, filmEnded } from "../app/modules/new-year/film-events";
+import { ChatStore } from "../workers/new-year-chat";
+import { withChat } from "../app/modules/new-year/room";
 import { words } from "../app/modules/new-year/words";
 import { cueSheet, radioStart, stamp } from "../app/modules/new-year/timeline";
 import { stats, promptLabel } from "../app/modules/new-year/participation-log";
@@ -18,15 +21,34 @@ import {
   moment,
   night,
   remaining,
+  partyClock,
   schedule,
   service,
   videoUrl,
 } from "../app/modules/new-year/live-model";
 
+function testRoom() {
+  const db = new DatabaseSync(":memory:");
+  const sql = {
+    exec(statement: string, ...args: SQLInputValue[]) {
+      if (statement.startsWith("CREATE")) {
+        db.exec(statement);
+        return;
+      }
+      const query = db.prepare(statement);
+      if (!query.columns().length) return { rowsWritten: Number(query.run(...args).changes) };
+      const rows = query.all(...args);
+      return { toArray: () => rows, one: () => rows[0] };
+    },
+  } as unknown as SqlStorage;
+  const reopen = () => new ChatStore(sql);
+  return { db, room: reopen(), reopen };
+}
 function testWall() {
   const db = new DatabaseSync(":memory:");
   db.exec(readFileSync("migrations/0017_new_year_2026.sql", "utf8"));
   db.exec(readFileSync("migrations/0018_new_year_collections.sql", "utf8"));
+  db.exec(readFileSync("migrations/0019_new_year_fire.sql", "utf8"));
   const images = new Map<string, ArrayBuffer>();
   class Statement {
     constructor(
@@ -61,11 +83,12 @@ function testWall() {
           : undefined,
       delete: (key: string) => images.delete(key),
     },
+    NYE_ROOM: { getByName: () => ({ changed: async () => {}, credits: async () => [] }) },
     PLACE_TRAFFIC: { limit: () => ({ success: true }) },
     DB: {
       prepare: (s: string) => new Statement(s),
       batch: (list: Statement[]) =>
-        Promise.resolve(list.map((x) => (x.sql.trim().startsWith("SELECT") ? x.all() : x.run()))),
+        Promise.resolve(list.map((x) => (/^(SELECT)|\bRETURNING\b/i.test(x.sql.trim()) ? x.all() : x.run()))),
     },
   } as unknown as CloudflareEnv;
   const origin = "http://localhost:5173";
@@ -179,11 +202,16 @@ describe("the live New Year edition", () => {
   it("checks precise arrival, release time, typed messages, recording alignment and local counts", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(night + 4123);
-    const { call, db } = testWall();
+    const { call, db, voice } = testWall();
     const token = (await call("")).headers.get("set-cookie")!.split(";")[0];
     expect(
       (await call(token, "", { kind: "chat", body: "hi", detail: "word-school", author: "CMI" })).status,
-    ).toBe(201);
+    ).toBe(422);
+    expect(db.prepare("SELECT * FROM nye_wall").all()).toHaveLength(0);
+    expect(db.prepare("SELECT * FROM nye_fire").all()).toHaveLength(0);
+    expect(db.prepare("SELECT * FROM nye_budget").all()).toHaveLength(0);
+    const bytes = packVoice(new Float32Array(rate));
+    expect((await voice(token, bytes.buffer as ArrayBuffer)).status).toBe(201);
     expect((await call(token, "", { kind: "keyword", body: "晚饭", detail: "", author: "CMI" })).status).toBe(
       201,
     );
@@ -192,9 +220,9 @@ describe("the live New Year edition", () => {
     );
     expect((await call(token, "/air", { topic: "fire-0" })).status).toBe(403);
     expect((await call(token, "/markers")).status).toBe(403);
-    expect(await (await call("", "/history")).json()).toMatchObject({ entries: [] });
-    expect(await (await call("", "/roster")).json()).toEqual({ total: 0, names: [] });
-    db.prepare("UPDATE nye_wall SET visible=1,published_ms=?").run(night + 7913);
+    expect(await (await call("", "/history")).json()).toMatchObject({
+      entries: [{ body: "hi", visible: 1 }],
+    });
     expect(await (await call("", "/roster")).json()).toEqual({ total: 1, names: ["CMI"] });
     const rows = ((await (await call("", "/history")).json()) as { entries: Entry[] }).entries;
     expect(rows).toHaveLength(1);
@@ -202,7 +230,7 @@ describe("the live New Year edition", () => {
     expect(
       cueSheet(rows, [{ at: night + 7654, topic: "word-school" }], night, 1050, []).map((x) => x.offsetMs),
     ).toEqual([3073, 7654]);
-    expect(cueSheet(rows, [], night, 0, [], true)[0].offsetMs).toBe(7913);
+    expect(cueSheet(rows, [], night, 0, [], true)[0].offsetMs).toBe(4123);
     expect(radioStart(night / 1000 - 978307200, true)).toBe(night);
     expect(radioStart(night)).toBe(night);
     expect(stamp(7913)).toBe("00:00:07.913");
@@ -234,10 +262,9 @@ describe("the live New Year edition", () => {
     expect((await voice(token, bad.buffer)).status).toBe(422);
     expect(images.size).toBe(0);
     expect((await voice(token, bytes.buffer)).status).toBe(201);
-    expect((await voice("")).status).toBe(404);
+    expect((await voice("")).status).toBe(200);
     expect((await call(token, "/photo/1")).status).toBe(404);
     expect((await voice(token)).headers.get("Content-Type")).toBe("audio/wav");
-    db.prepare("UPDATE nye_wall SET visible=1,published_ms=?").run(night + 2000);
     const piece = await voice("", undefined, 1, "bytes=0-1");
     expect(piece.status).toBe(206);
     expect(piece.headers.get("content-range")).toBe("bytes 0-1/32044");
@@ -253,9 +280,9 @@ describe("the live New Year edition", () => {
     vi.setSystemTime(night + 4100);
     const { db, call } = testWall();
     const insert = db.prepare(
-      "INSERT INTO nye_wall(kind,body,owner,visible,created_ms,published_ms) VALUES ('chat','hello','qa',1,?,?)",
+      "INSERT INTO nye_wall(kind,body,owner,visible,created_ms,published_ms,object_key) VALUES ('voice','hello','qa',1,?,?,?)",
     );
-    for (let i = 0; i < 120; i++) insert.run(night + i, night + i);
+    for (let i = 0; i < 120; i++) insert.run(night + i, night + i, i + ".wav");
     const board = (await (await call("")).json()) as { entries: Entry[] };
     expect(board.entries).toHaveLength(60);
     const older = (await (await call("", "/history?before=21")).json()) as { entries: Entry[] };
@@ -273,8 +300,129 @@ describe("the live New Year edition", () => {
     }
     expect(remaining(bells - 1000)).toBe("00:00:01");
     expect(remaining(finish)).toBe("00:00:00");
+    expect(partyClock(bells - 1)).toBe("00:00:01");
+    expect(partyClock(bells)).toBe("+00:00:00");
+    expect(partyClock(bells + 3661999)).toBe("+01:01:01");
+    expect(partyClock(finish)).toBe("+24:00:00");
+  });
+  it("keeps one chronological fire without storing letter contents, caps the burn and relights after a pause", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const t = night + 1226 * 60000;
+    vi.setSystemTime(t);
+    const { call, db } = testWall();
+    const home = await call("");
+    const cookie = home.headers.get("set-cookie")!.split(";")[0];
+    expect(await home.json()).toMatchObject({ fire: { total: 0, sticks: 0, until: t + 900000 } });
+    const letter = { kind: "letter", author: "Sky", receipt: crypto.randomUUID() };
+    expect((await call(cookie, "/signal", { ...letter, body: "only mine" })).status).toBe(422);
+    for (let n = 0; n < 2; n++) expect((await call(cookie, "/signal", letter)).status).toBe(200);
+    await call(cookie, "", { kind: "wish", author: "Sky", body: "灯火" });
+    await call(cookie, "", { kind: "sign", author: "Sky", body: "" });
+    const board = (await (await call("")).json()) as {
+      fire: import("../app/modules/new-year/live-model").FireState;
+    };
+    expect(board.fire).toMatchObject({ total: 3, sticks: 1, until: t + 1500000 });
+    expect(board.fire.recent.map((a: { kind: string }) => a.kind)).toEqual(["sign", "wish", "letter"]);
+    expect(JSON.stringify(board.fire)).not.toMatch(/owner|receipt|points|only mine|fire_key/);
+    expect(
+      ((await (await call("", "/stream?before=2")).json()) as { entries: unknown[] }).entries,
+    ).toMatchObject([{ id: 1, kind: "letter", mine: 0, body: "" }]);
+    expect((await call("", "/signal/hide", { id: 1 })).status).toBe(403);
+    expect((await call(cookie, "/signal/hide", { id: 1 })).status).toBe(200);
+    expect((await call(cookie, "/edit", { id: 1, action: "remove" })).status).toBe(200);
+    expect(await (await call("")).json()).toMatchObject({ fire: { total: 1, recent: [{ kind: "sign" }] } });
+    for (let i = 0; i < 7; i++) await call(cookie, "", { kind: "wish", author: "", body: "hello" });
+    expect(await (await call("")).json()).toMatchObject({ fire: { until: t + 1800000 } });
+    vi.setSystemTime(t + 2400000);
+    await call(cookie, "", { kind: "wish", author: "Sky", body: "hi" });
+    expect(await (await call("")).json()).toMatchObject({ fire: { until: t + 2700000 } });
+    db.close();
+  });
+
+  it("reserves autoplay for a selected playlist and only accepts completion for its current film", () => {
+    const origin = "https://cmi.community";
+    const [youtube, bili] = films.map((f) => f.id);
+    const url = new URL(playerUrl(youtube, origin, true));
+    expect(url.searchParams.get("origin")).toBe(origin);
+    expect(url.searchParams.get("enablejsapi")).toBe("1");
+    expect(new URL(playerUrl(bili, origin, true)).searchParams.get("autoplay")).toBe("1");
+    expect(playerUrl(bili, origin, false)).toBe(videoUrl(bili, true));
+    for (const info of [-1, 1, 2, 3, 5, "0", null])
+      expect(filmEnded(youtube, { event: "onStateChange", info })).toBe(false);
+    expect(filmEnded(youtube, JSON.stringify({ event: "onStateChange", info: 0 }))).toBe(true);
+    expect(
+      filmEnded(youtube, {
+        event: "infoDelivery",
+        info: { playerState: 0, videoData: { video_id: "other" } },
+      }),
+    ).toBe(false);
+    expect(filmEnded(youtube, { event: "infoDelivery", info: { playerState: 0 } })).toBe(true);
+    expect(filmEnded(bili, { type: "ended", bvid: bili })).toBe(true);
+    expect(filmEnded(bili, { type: "ended", bvid: "other" })).toBe(false);
+    for (const raw of ["bad", null, { event: "onStateChange", info: 0 }, { type: "pause" }])
+      expect(filmEnded(bili, raw)).toBe(false);
+  });
+  it("recovers multiline room history across restarts, hides owner keys and deduplicates retries", () => {
+    const { db, room, reopen } = testRoom();
+    const body = "清迈，晚安。\n明天见！";
+    const notes = words.filter((w) => w.souvenir);
+    expect(notes.map((w) => w.id)).toEqual(["nomads", "wildfire", "nomaday", "supper"]);
+    function say(b = body, detail = "word-supper-1") {
+      return JSON.stringify({
+        type: "say",
+        receipt: crypto.randomUUID(),
+        share: true,
+        body: b,
+        author: "CMI",
+        detail,
+      });
+    }
+    const t = night + 1099;
+    for (const value of ["a\u0002b", "x".repeat(501), "\n "])
+      expect(room.send(say(value), "abc", t)).toBeUndefined();
+    for (const wrong of [finish, night - 1]) expect(room.send(say(), "abc", wrong)).toBeUndefined();
+    expect(room.send(say(body, "fire-9-8"), "abc", t)).toBeUndefined();
+    expect(room.send(say().replace("true", "false"), "abc", t)).toBeUndefined();
+    for (const note of notes)
+      expect(room.send(say(body, "word-" + note.id + "-2"), "abc", t)?.duplicate).toBe(false);
+    const last = say();
+    const id = room.send(last, "abc", t)!.row.id;
+    const next = reopen();
+    expect(next.send(last, "abc", t + 60000)).toMatchObject({
+      duplicate: true,
+      row: { id, body, created_ms: t, published_ms: t },
+    });
+    const page = next.page("b");
+    expect(page.entries[0].mine).toBe(0);
+    expect(page.total).toBe(5);
+    expect(JSON.stringify(page)).not.toMatch(/owner|receipt|abc/);
+    expect(
+      withChat(
+        {
+          entries: [],
+          open: true,
+          direct: true,
+          fire: { now: t, total: 0, sticks: 0, until: null, recent: [] },
+        },
+        page.entries,
+      ).fire,
+    ).toMatchObject({ total: 5, sticks: 1, until: t + 780000 });
+    expect(next.remove(id, "other", false)).toBe(false);
+    expect(next.remove(id, "abc", false)).toBe(true);
+    expect(next.send(last, "abc", t)).toBeUndefined();
+    expect(next.remove(id - 1, "other", true)).toBe(true);
+    for (let i = 0; i < 120; i++) next.send(say(), "abc", t + i);
+    const first = reopen().page("abc");
+    expect(first).toMatchObject({ more: true, total: 123 });
+    expect(first.entries).toHaveLength(60);
+    const rest = reopen().page("abc", first.entries.at(-1)!.id, 100);
+    expect(rest.entries).toHaveLength(63);
+    expect(rest.entries[0].mine).toBe(1);
+    expect(rest.entries.every((row) => row.id !== id && row.id !== id - 1)).toBe(true);
+    db.close();
   });
   it("gives every fireside prompt three bilingual follow-ups", () => {
+    expect(topics).toHaveLength(6);
     expect(followUps).toHaveLength(topics.length);
     for (const choices of followUps) {
       expect(choices).toHaveLength(3);
@@ -291,7 +439,7 @@ describe("the live New Year edition", () => {
       expect(videoUrl(id, false)).toContain(id);
     }
   });
-  it("keeps private fields and pending visitors apart, including withdrawal", async () => {
+  it("publishes remotely without review while protecting private fields and withdrawal", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(night + 10000);
     const { db, call } = testWall();
@@ -299,11 +447,15 @@ describe("the live New Year edition", () => {
     const r = await call("", "", value);
     expect(r.status).toBe(201);
     const mine = r.headers.get("set-cookie")!.split(";")[0];
-    expect(await r.json()).toEqual({ id: 1, visible: 0 });
+    expect(await r.json()).toEqual({ id: 1, visible: 1 });
     const first = await (await call(mine)).json();
-    expect(first).toMatchObject({ entries: [{ body: value.body, mine: 1, visible: 0 }] });
+    expect(first).toMatchObject({ entries: [{ body: value.body, mine: 1, visible: 1 }] });
     expect(JSON.stringify(first)).not.toMatch(/owner|object_key/);
-    expect(await (await call("")).json()).toMatchObject({ entries: [], direct: false });
+    expect(await (await call("")).json()).toMatchObject({
+      entries: [{ body: value.body, mine: 0, visible: 1 }],
+      direct: true,
+      onsite: false,
+    });
     expect((await call(mine, "/edit", { id: 1, action: "approve" })).status).toBe(403);
     expect((await call("", "/edit", { id: 1, action: "remove" })).status).toBe(403);
     expect((await call("", "/ticket", {})).status).toBe(403);
@@ -334,9 +486,10 @@ describe("the live New Year edition", () => {
     expect((await submit(owner, bytes, key)).status).toBe(200);
     expect(images.size).toBe(1);
     for (let k = 0; k < 13; k++) expect((await submit(owner, bytes, crypto.randomUUID())).status).toBe(201);
-    expect(await (await call("", s)).json()).toMatchObject({ total: 0, entries: [] });
+    expect(await (await call("", s)).json()).toMatchObject({ total: 14, more: true });
+    expect(await (await call("")).json()).toMatchObject({ fire: { total: 14, sticks: 8 } });
     expect((await call("", s + "&filter=all")).status).toBe(403);
-    expect((await call("", "/gallery/1")).status).toBe(404);
+    expect((await call("", "/gallery/1")).status).toBe(200);
     expect((await call(owner, "/gallery/1")).status).toBe(200);
     expect((await call(owner, "/gallery/edit", { action: "approve", id: 1 })).status).toBe(403);
     expect((await call("", "/gallery/edit", { action: "remove", id: 1 })).status).toBe(403);
@@ -353,7 +506,7 @@ describe("the live New Year edition", () => {
     expect(
       await (await call(owner, s + "&filter=mine&before=" + mine.entries.at(-1)!.id)).json(),
     ).toMatchObject({ more: false, entries: [{ id: 2 }, { id: 1 }] });
-    db.exec("UPDATE nye_pictures SET state='public' WHERE id=1");
+    expect(((await (await call("", "/stream")).json()) as { entries: unknown[] }).entries).toHaveLength(14);
     expect((await call("", "/gallery/1")).status).toBe(200);
     expect(await (await call("", "/gallery?kind=logo")).json()).toMatchObject({ total: 0 });
     expect(await (await call("")).json()).toMatchObject({ entries: [] });

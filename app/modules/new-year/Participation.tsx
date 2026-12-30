@@ -7,17 +7,16 @@ import {
   ArrowRight,
   Check,
   DownloadSimple,
-  EnvelopeSimpleOpen,
-  Heart,
   ImageSquare,
   PaperPlaneTilt,
-  Plus,
   Trash,
   X,
 } from "@phosphor-icons/react/ssr";
+import { Toy } from "./Toys";
+import { oldPhotos, oldPhotoUrl, fallbackArt } from "./collections";
 import { getName, track } from "./participation-log";
 import { money, pictureUrl, localClock, type Entry, type NewEntry } from "./live-model";
-import { type LiveBoard, resizePhoto } from "./board";
+import { type LiveBoard, resizePhoto, announce } from "./board";
 
 type Props = { zh: boolean; live: LiveBoard };
 type Kind = Extract<Entry["kind"], "wish" | "grocery" | "photo">;
@@ -71,6 +70,7 @@ export function Letter({ zh, close }: { zh: boolean; close: () => void }) {
     clips: [],
     at: 0,
     author: getName(),
+    announce: true,
   });
   const [doc, show] = useState(() => empty("future")),
     [list, setList] = useState<LetterFile[]>([]);
@@ -134,6 +134,15 @@ export function Letter({ zh, close }: { zh: boolean; close: () => void }) {
             ? "已存到本机，可以再写一封。"
             : "Saved in this browser.",
       );
+      if (!remove && file.announce) {
+        await announce("letter", file.id, getName()).catch(() =>
+          say(
+            zh
+              ? "信已保存在本机。篝火动态没送达，可以再次保存。"
+              : "Saved locally. Save again to retry the fireside update.",
+          ),
+        );
+      }
     } catch {
       say(error);
     } finally {
@@ -236,6 +245,19 @@ export function Letter({ zh, close }: { zh: boolean; close: () => void }) {
           say("");
         }}
       />
+      <label className="ny-consent">
+        <input
+          type="checkbox"
+          checked={!!doc.announce}
+          disabled={busy}
+          onChange={(e) => update({ announce: e.target.checked })}
+        />
+        <span>
+          {zh
+            ? `在篝火旁报个信「${getName() || "有人"}写了一封信」`
+            : `Share “${getName() || "Someone"} wrote a letter” by the fire`}
+        </span>
+      </label>
       <div className="ny-tools">
         <button className="ny-action" disabled={!valid} onClick={() => void save()}>
           {zh ? "存到本机" : "Save here"}
@@ -330,16 +352,8 @@ function Share({
     working(true);
     say("");
     try {
-      const publicNow = await live.submit(value, file);
-      done(
-        publicNow
-          ? zh
-            ? "已发布，现场大屏会自动更新。"
-            : "Posted. The live screen will update shortly."
-          : zh
-            ? "已送审。通过后自动上墙，当前仅你和管理员可见。"
-            : "Sent for review. Only you and the host can see this until approved.",
-      );
+      await live.submit(value, file);
+      done(zh ? "已上墙，篝火旁也能看到了。" : "Shared here and by the fire.");
     } catch (e) {
       say(e instanceof Error ? e.message : zh ? "网络连接中断，请重试。" : "Connection lost. Retry.");
       working(false);
@@ -472,7 +486,6 @@ function Share({
                 : "I have permission from everyone pictured. "
               : ""}
             {zh ? "同意在官网和现场大屏公开展示。" : "Share publicly on the website and event screen."}
-            {!live.board?.direct && (zh ? "管理员审核通过后展示。" : " Subject to host approval.")}
           </span>
         </label>
         {err && (
@@ -486,21 +499,17 @@ function Share({
             ? zh
               ? "处理中…"
               : "Working…"
-            : !live.board?.direct
+            : grocery
               ? zh
-                ? "送交审核"
-                : "Submit for review"
-              : grocery
+                ? "记入采购篮"
+                : "Add item"
+              : photo
                 ? zh
-                  ? "记入采购篮"
-                  : "Add item"
-                : photo
-                  ? zh
-                    ? "发布照片"
-                    : "Post photo"
-                  : zh
-                    ? "放飞心愿灯"
-                    : "Release lantern"}
+                  ? "发布照片"
+                  : "Post photo"
+                : zh
+                  ? "放飞心愿灯"
+                  : "Release lantern"}
         </button>
       </form>
     </Modal>
@@ -512,7 +521,7 @@ export function Controls({ zh, row, live }: Props & { row: Entry }) {
   if (!row.mine && !live.admin) return null;
   return (
     <div className="ny-tools ny-controls">
-      {!row.visible && <span>{zh ? "待审核" : "In review"}</span>}
+      {!row.visible && <span>{zh ? "未公开" : "Private"}</span>}
       {live.admin && !row.visible && (
         <button onClick={() => live.edit(row.id, "approve")}>
           <Check />
@@ -540,14 +549,14 @@ export function Controls({ zh, row, live }: Props & { row: Entry }) {
     </div>
   );
 }
-export function Compose({ zh, live, kind }: Props & { kind: Kind }) {
+export function Compose({ zh, live, kind, after }: Props & { kind: Kind; after?: () => void }) {
   const [active, toggle] = useState(false),
     [status, notify] = useState("");
   const photo = kind === "photo",
     wish = kind === "wish";
   const enabled = live.board?.open;
   return (
-    <div className="ny-compose-button">
+    <div className="ny-compose-button" data-item={kind}>
       <button
         className="ny-action"
         disabled={!enabled}
@@ -556,22 +565,24 @@ export function Compose({ zh, live, kind }: Props & { kind: Kind }) {
           toggle(true);
         }}
       >
-        {wish ? <Heart weight="fill" /> : <Plus weight="bold" />}
-        {live.board && !enabled
-          ? zh
-            ? "已结束"
-            : "Closed"
-          : photo
+        {wish ? <Lantern /> : <Toy name={photo ? "camera" : "basket"} />}
+        <span>
+          {live.board && !enabled
             ? zh
-              ? "上传照片"
-              : "Add photo"
-            : wish
+              ? "已结束"
+              : "Closed"
+            : photo
               ? zh
-                ? "放飞祝福"
-                : "Send a wish"
-              : zh
-                ? "登记食材"
-                : "Add item"}
+                ? "上传照片"
+                : "Add photo"
+              : wish
+                ? zh
+                  ? "放飞祝福"
+                  : "Send a wish"
+                : zh
+                  ? "登记食材"
+                  : "Add item"}
+        </span>
       </button>
       {active && (
         <Share
@@ -579,6 +590,7 @@ export function Compose({ zh, live, kind }: Props & { kind: Kind }) {
           close={() => toggle(false)}
           done={(s) => {
             toggle(false);
+            after?.();
             notify(s);
           }}
         />
@@ -598,48 +610,128 @@ export function Compose({ zh, live, kind }: Props & { kind: Kind }) {
 }
 
 export function Wall({ live, zh }: Props) {
-  const [more, set] = useState(6);
-  const [selected, select] = useState<number>();
-  const photos = (live.board?.entries || []).filter((r) => r.kind === "photo");
-  const k = photos.findIndex((p) => p.id === selected),
-    item = photos[k];
-  if (!photos.length)
-    return (
-      <div className="ny-blank">
-        <div className="ny-prints" aria-hidden>
-          <img src="/new-year/2026/books/1-cover.webp" alt="" />
-          <ImageSquare />
-        </div>
-        <p>{zh ? "第一张留给去买菜的人。" : "Who’s bringing the first photo back from the market?"}</p>
-      </div>
-    );
+  const [page, turn] = useState(0),
+    [cover, shut] = useState(false),
+    [selected, select] = useState<number>();
+  const photos = (live.board?.entries ?? []).filter((r) => r.kind === "photo");
+  const spreads = Math.max(1, Math.ceil(photos.length / 3)),
+    current = Math.min(page, spreads - 1);
+  const slot = photos.findIndex((p) => p.id === selected),
+    item = photos[slot];
+  const count = photos.filter((p) => p.visible).length;
+  const fillers = oldPhotos.slice(0, Math.max(0, 3 - photos.length));
+  const rows = photos.slice(current * 3, current * 3 + 3);
   return (
-    <>
-      <div className="ny-album">
-        {photos.slice(0, more).map((row) => (
-          <figure key={row.id}>
-            <button
-              className="ny-thumb"
-              aria-label={zh ? "查看大图" : "View photo"}
-              onClick={() => select(row.id)}
-            >
-              <img loading="lazy" src={pictureUrl(row.id, live.admin)} alt={row.body} />
-            </button>
-            <figcaption>
-              {row.body}
-              <small>
-                {row.author}　{localClock(row.created * 1000)}
-              </small>
-            </figcaption>
-            <Controls {...{ zh, row, live }} />
-          </figure>
-        ))}
-      </div>
-      {photos.length > more && (
-        <button className="ny-link" onClick={() => set((n) => n + 12)}>
-          {zh ? "查看更多" : "More photos"}
-          <ArrowDown />
+    <div className="ny-book-table">
+      {cover ? (
+        <button className="ny-album-cover" onClick={() => shut(false)}>
+          <span>CMI Community</span>
+          <strong>{zh ? "我们的跨年相册" : "New Year’s album"}</strong>
+          <img
+            loading="lazy"
+            src={photos[0] ? pictureUrl(photos[0].id) : oldPhotoUrl(oldPhotos[0][0])}
+            onError={(e) => fallbackArt(e.currentTarget)}
+            alt=""
+          />
+          <span>31 · 12 · 2026</span>
+          <b>
+            {zh ? "翻开相册" : "Open album"} <ArrowRight />
+          </b>
         </button>
+      ) : (
+        <>
+          <div className="ny-open-album">
+            <div className="ny-book-date">
+              <b>CMI</b>　CHIANG MAI　·　31 DEC 2026
+            </div>
+            <div className="ny-book-total">
+              {zh ? "今日已收录 " : "Today · "}
+              <b>{count}</b>
+              {zh ? " 张" : ""}
+            </div>
+            <div className="ny-album ny-paper-spread">
+              <div className="ny-new-print">
+                <Compose zh={zh} live={live} kind="photo" after={() => turn(0)} />
+                <span>{zh ? "给今天留一张" : "A picture for today"}</span>
+              </div>
+              {rows.map((row) => (
+                <figure key={row.id}>
+                  <button
+                    className="ny-thumb"
+                    onClick={() => select(row.id)}
+                    aria-label={zh ? "查看大图" : "View photo"}
+                  >
+                    <img loading="lazy" src={pictureUrl(row.id)} alt={row.body} />
+                  </button>
+                  <figcaption>
+                    {row.body || row.author || "CMI"}
+                    <small>
+                      {row.body ? row.author : ""}　{localClock(row.created * 1000)}
+                    </small>
+                  </figcaption>
+                </figure>
+              ))}
+              {fillers.map(([id, cn, en]) => (
+                <figure key={id}>
+                  <img
+                    loading="lazy"
+                    src={oldPhotoUrl(id)}
+                    alt={zh ? cn : en}
+                    onError={(e) => fallbackArt(e.currentTarget)}
+                  />
+                  <figcaption>
+                    {zh ? cn : en}
+                    <small>{zh ? "往日 · CMI" : "From the archive"}</small>
+                  </figcaption>
+                </figure>
+              ))}
+              {Array.from({ length: 3 - rows.length - fillers.length }, (_, i) => (
+                <span className="ny-corner-doodle" aria-hidden="true" key={i}>
+                  {i ? "✳" : "✧"}
+                </span>
+              ))}
+            </div>
+            <div className="ny-coils" aria-hidden>
+              {Array.from({ length: 11 }, (_, i) => (
+                <i key={i} />
+              ))}
+            </div>
+            <i aria-hidden className="ny-turning-leaf" key={current} />
+          </div>
+          {rows
+            .filter((r) => r.mine)
+            .map((row) => (
+              <div className="ny-own-print" key={row.id}>
+                <b>{row.body || localClock(row.created * 1000)}</b>
+                <Controls {...{ zh, live, row }} />
+              </div>
+            ))}
+          <div className="ny-book-pager">
+            <button type="button" onClick={() => shut(true)}>
+              <Toy name="book" />
+              {zh ? "合上相册" : "Close book"}
+            </button>
+            <button
+              type="button"
+              aria-label={zh ? "上一页" : "Previous page"}
+              disabled={!current}
+              onClick={() => turn(current - 1)}
+            >
+              <ArrowLeft />
+            </button>
+            <span>
+              {current + 1} / {spreads}
+            </span>
+            <button
+              type="button"
+              aria-label={zh ? "下一页" : "Next page"}
+              disabled={current + 1 === spreads}
+              onClick={() => turn(current + 1)}
+            >
+              <ArrowRight />
+            </button>
+          </div>
+        </>
       )}
       {item && (
         <Modal
@@ -647,24 +739,24 @@ export function Wall({ live, zh }: Props) {
           close={() => select(undefined)}
           style="ny-lightbox"
         >
-          <img alt={item.body} src={pictureUrl(item.id, live.admin)} />
+          <img src={pictureUrl(item.id)} alt={item.body} />
           <p>{item.body}</p>
           <div className="ny-tools">
-            <button aria-label="上一张 Previous" disabled={!k} onClick={() => select(photos[k - 1].id)}>
+            <button aria-label="上一张 Previous" disabled={!slot} onClick={() => select(photos[slot - 1].id)}>
               <ArrowLeft />
             </button>
-            {k + 1} / {photos.length}
+            {slot + 1} / {photos.length}
             <button
               aria-label="下一张 Next"
-              disabled={k === photos.length - 1}
-              onClick={() => select(photos[k + 1].id)}
+              disabled={slot === photos.length - 1}
+              onClick={() => select(photos[slot + 1].id)}
             >
               <ArrowRight />
             </button>
           </div>
         </Modal>
       )}
-    </>
+    </div>
   );
 }
 
@@ -691,7 +783,7 @@ export function Basket({ zh, live, tv = false, offset = 0 }: Props & { tv?: bool
           {displayed.map((row) => (
             <li key={row.id}>
               <button
-                disabled={tv || !live.board?.open || (!row.mine && !live.board?.direct)}
+                disabled={tv || !live.board?.open || (!row.mine && !live.board?.onsite)}
                 aria-label={(row.bought ? "改为待买 " : "标为已买 ") + row.body}
                 onClick={() => live.edit(row.id, row.bought ? "list" : "buy")}
               >
@@ -742,9 +834,9 @@ export function Wishes({ live, zh }: Props) {
     <>
       <div className="ny-tools">
         <Compose {...{ zh, live }} kind="wish" />
-        <button className="ny-link" onClick={() => write(true)}>
-          <EnvelopeSimpleOpen />
-          {zh ? "给自己写封信" : "Write to myself"}
+        <button className="ny-letter-object" onClick={() => write(true)}>
+          <Toy name="letter" />
+          <span>{zh ? "给自己写封信" : "Write to myself"}</span>
         </button>
       </div>
       {letter && <Letter zh={zh} close={() => write(false)} />}

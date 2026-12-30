@@ -1,7 +1,33 @@
 import type { Entry } from "./live-model";
 type Pair = readonly [string, string];
-export type Word = { id: string; title: Pair; lead: Pair; prompts: readonly Pair[]; achievement?: boolean };
+export type Word = {
+  id: string;
+  title: Pair;
+  lead: Pair;
+  prompts: readonly Pair[];
+  achievement?: boolean;
+  souvenir?: boolean;
+};
 export const words: Word[] = [
+  {
+    id: "cross",
+    title: ["我与 CMI 交汇的瞬间", "When my path crossed CMI"],
+    lead: [
+      "想起一回在 CMI 散场后，你还在路上反复琢磨的对话。那天你带着什么心情回家？",
+      "Think of a conversation at CMI that stayed with you on the way home. How did you feel?",
+    ],
+    prompts: [
+      ["你第一次觉得「我也在这里面」时，谁在你身边？", "Who was there when you first felt you belonged?"],
+      [
+        "有哪句批评让你难受，或哪次误会你至今想解释？",
+        "What criticism hurt, or what misunderstanding would you still like to clear up?",
+      ],
+      [
+        "如果能回到那一天，你希望我们怎样对待彼此？",
+        "If we could go back, how would you want us to treat each other?",
+      ],
+    ],
+  },
   {
     id: "move",
     title: ["7 月 10 日 · 社区搬家", "10 July · Moving"],
@@ -63,6 +89,74 @@ export const words: Word[] = [
       ["哪个物件让路过的人停了下来？", "What made people stop?"],
       ["收摊以后，哪段对话还留着？", "What conversation outlasted the stall?"],
       ["下次你想带什么去摆？", "What would you bring next time?"],
+    ],
+  },
+  {
+    id: "nomads",
+    souvenir: true,
+    title: ["年初的数字游民大会", "Digital Nomad Conference"],
+    lead: [
+      "年初去大会时，你怎么向陌生人介绍自己？今晚还会这么说吗？",
+      "How did you introduce yourself at the conference early this year? Would you say the same tonight?",
+    ],
+    prompts: [
+      ["当时你带着一个什么问题去的？", "What question did you bring with you?"],
+      [
+        "散场后又和谁见了面？你们后来一起做了什么？",
+        "Who did you see again after the conference? What did you do together?",
+      ],
+      ["大半年过去了，哪种游民生活你还想继续过？", "Which parts of nomad life would you choose again?"],
+    ],
+  },
+  {
+    id: "wildfire",
+    souvenir: true,
+    title: ["野火计划", "Project Wildfire"],
+    lead: [
+      "第一次听到「野火计划」这四个字，你心里冒出的念头是什么？",
+      "What went through your mind the first time you heard the name Project Wildfire?",
+    ],
+    prompts: [
+      ["是谁跟你提起的？那天你们在哪儿？", "Who told you about it, and where were you?"],
+      ["哪一步跟当初想的很不一样？", "Which part turned out differently than you expected?"],
+      [
+        "如果明年有人接着做，你最想把哪段经验传给他？",
+        "What would you pass on to someone picking it up next year?",
+      ],
+    ],
+  },
+  {
+    id: "nomaday",
+    souvenir: true,
+    title: ["NOMADAY Market · 数字游民市集", "NOMADAY Market"],
+    lead: [
+      "再逛一回 NOMADAY，你会先拐到哪个摊位，去找谁？",
+      "If you could walk through NOMADAY again, whose stall would you head to first?",
+    ],
+    prompts: [
+      ["有没有一件小东西，让你第一次知道朋友还会这个？", "What did a friend make that surprised you?"],
+      ["那天你和谁从买卖聊到了生活？", "Who did you end up talking to about life at the market?"],
+      ["下次再摆一张桌子，你想跟谁合摊？", "Who would you share a stall with next time?"],
+    ],
+  },
+  {
+    id: "supper",
+    souvenir: true,
+    title: ["食天然 · 一起吃饭", "Shi Tian Ran · Shared meals"],
+    lead: [
+      "说起「食天然」，先想起的是哪道菜，还是坐在你旁边的那个人？",
+      "When you think of Shi Tian Ran, do you remember a dish first, or the person beside you?",
+    ],
+    prompts: [
+      ["哪道菜让你在清迈吃出了家里的味道？", "Which dish in Chiang Mai tasted like home?"],
+      [
+        "从买菜到洗完最后一只碗，有谁做的小事你一直记得？",
+        "From buying groceries to washing up, whose small kindness stayed with you?",
+      ],
+      [
+        "明年第一顿一起吃的饭，你想添双筷子请谁来？",
+        "Who would you set an extra place for at our first meal next year?",
+      ],
     ],
   },
   {

@@ -2,7 +2,8 @@ import { useState } from "react";
 import { ArrowUpRight, ArrowLeft, Heart, Camera, DownloadSimple, StarFour } from "@phosphor-icons/react/ssr";
 import { GlassLogo } from "../welcome/GlassLogo";
 import { track } from "./participation-log";
-import { call, useBoard } from "./board";
+import { CollectionEntry } from "./Contribute";
+import { call, useBoard, type LiveBoard } from "./board";
 import { eventPath } from "./season";
 import { Modal } from "./Participation";
 import { ToScreen } from "./Show";
@@ -39,48 +40,75 @@ function Scrapbook({ zh }: { zh: boolean }) {
     </div>
   );
 }
-export function Invitations({ zh }: { zh: boolean }) {
+export function Invitations({ zh, live }: { zh: boolean; live: LiveBoard }) {
+  const memory = useCollection("memory", "public", undefined);
+  const logo = useCollection("logo", "public", undefined);
+  const pictures = memory.page?.entries ?? [];
+  const artwork = logo.page?.entries[0];
   return (
     <aside className="ny-invites ny-width">
-      <a href={collectionUrl("memory", zh)}>
+      <article>
         <div>
           <div className="ny-eyebrow">CMI　/　2026</div>
-          <h2>
-            {zh ? (
-              <>
-                这一年，<span>幸福有迹可循。</span>
-              </>
-            ) : (
-              "Little moments of joy."
-            )}
-          </h2>
+          <h2>{zh ? "和 CMI 的幸福瞬间" : "Our happiest moments"}</h2>
           <p>
             {zh
-              ? "选几张你和 CMI 的幸福瞬间，拼成我们共同的 2026。"
-              : "Add your CMI photos to our shared album."}
+              ? "这一年，哪一张照片你一直舍不得删？"
+              : "Which photo from this year do you keep coming back to?"}
           </p>
-          <strong>
-            {zh ? "分享幸福瞬间" : "Share memories"} <ArrowUpRight />
-          </strong>
+          <CollectionEntry
+            zh={zh}
+            kind="memory"
+            live={live}
+            accepting={memory.page?.accepting}
+            refresh={memory.refresh}
+          />
+          <a href={collectionUrl("memory", zh)}>
+            {zh ? "翻相册" : "See album"} {memory.page?.total || ""} <ArrowUpRight />
+          </a>
         </div>
-        <Scrapbook zh={zh} />
-      </a>
-      <a href={collectionUrl("logo", zh)}>
+        {pictures.length ? (
+          <div className="ny-scrapbook">
+            {pictures.slice(0, 3).map((p) => (
+              <figure key={p.id}>
+                <img src={fileUrl(p.id)} alt={p.body} loading="lazy" />
+                <figcaption>{p.author || "CMI"}</figcaption>
+              </figure>
+            ))}
+            <Heart weight="duotone" aria-hidden />
+            <StarFour weight="fill" aria-hidden />
+          </div>
+        ) : (
+          <Scrapbook zh={zh} />
+        )}
+      </article>
+      <article>
         <div>
           <div className="ny-eyebrow">CMI　/　COSPLAY</div>
           <h2>{zh ? "你的 CMI Logo 创作" : "Your CMI Logo"}</h2>
-          <p>{zh ? "给三颗玻璃球换一身跨年装。" : "Dress up three glass spheres for midnight."}</p>
-          <strong>
-            {zh ? "去创作墙" : "Create a Logo"} <ArrowUpRight />
-          </strong>
+          <p>{zh ? "给三颗玻璃球换身跨年装。" : "Dress up the glass for midnight."}</p>
+          <CollectionEntry
+            zh={zh}
+            kind="logo"
+            live={live}
+            accepting={logo.page?.accepting}
+            refresh={logo.refresh}
+          />
+          <a href={collectionUrl("logo", zh)}>
+            {zh ? "看创作墙" : "See the wall"} {logo.page?.total || ""} <ArrowUpRight />
+          </a>
         </div>
-        <img loading="lazy" src="/welcome/glass/still-v2.webp" alt="" />
-      </a>
+        <img
+          loading="lazy"
+          src={artwork ? fileUrl(artwork.id) : "/welcome/glass/still-v2.webp"}
+          alt={artwork?.body || ""}
+        />
+      </article>
     </aside>
   );
 }
 const states = {
-  pending: ["待审核", "In review"],
+  pending: ["未公开", "Private"],
   hidden: ["已隐藏", "Hidden"],
   public: ["已上墙", "Public"],
 };
@@ -157,7 +185,7 @@ function Gallery({
   mine?: boolean;
   direct?: boolean;
 }) {
-  const [filter, choose] = useState<Filter>(admin ? "pending" : mine ? "mine" : "public");
+  const [filter, choose] = useState<Filter>(admin ? "all" : mine ? "mine" : "public");
   const [pages, turn] = useState<number[]>([]);
   const [upload, open] = useState(false);
   const [selected, view] = useState<number>();
@@ -188,7 +216,7 @@ function Gallery({
   }
   const tabs: [Filter, string][] = admin
     ? [
-        ["pending", "待审核"],
+        ["pending", "未公开"],
         ["public", "已上墙"],
         ["hidden", "已隐藏"],
         ["all", "全部"],
@@ -208,9 +236,7 @@ function Gallery({
           <span>{zh ? "可多选 · 不限总张数" : "Choose as many as you like"}</span>
         </div>
       )}
-      {upload && (
-        <MemoryUpload zh={zh} direct={!!direct} refresh={() => first("mine")} close={() => open(false)} />
-      )}
+      {upload && <MemoryUpload zh={zh} refresh={() => first("public")} close={() => open(false)} />}
       <section id="gallery" className="ny-gallery">
         <div className="ny-tools ny-bar">
           <div className="ny-tools">

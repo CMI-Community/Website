@@ -1,7 +1,6 @@
-import { useState, type MouseEvent } from "react";
+import { useState, useCallback, type MouseEvent } from "react";
 import {
   ArrowRight,
-  ArrowSquareOut,
   Broadcast,
   CaretRight,
   Play,
@@ -15,11 +14,14 @@ import { Conversation, Sparks } from "./Messages";
 import { KeywordWall } from "./KeywordWall";
 import { allWords } from "./words";
 import { Modal } from "./Participation";
-import { RadioEntry } from "../welcome/RadioEntry";
+import { FireLog, FuelBar, Modes, useHeat } from "./FireLog";
+import { FilmPlayer } from "./Screening";
+import { FireRadio } from "./FireRadio";
+import { Toy } from "./Toys";
 import { Roast } from "./Roast";
 import { Bonfire } from "./Bonfire";
 import { eventPath } from "./season";
-import { films, topics, followUps, videoUrl, schedule, moment, localClock, type Scene } from "./live-model";
+import { films, rounds, topics, followUps, schedule, moment, localClock, type Scene } from "./live-model";
 
 export function screenUrl(zh: boolean, scene: Scene, host = false) {
   return eventPath + "?screen=" + scene + (zh ? "" : "&lang=en") + (host ? "&host=1" : "");
@@ -103,31 +105,6 @@ export function Agenda({
   );
 }
 
-export function FilmPlayer({ zh, index, close }: { zh: boolean; index: number; close: () => void }) {
-  const film = films[index];
-  return (
-    <div className="ny-film-player">
-      <iframe
-        key={film.id}
-        title={zh ? film.title : film.en}
-        referrerPolicy="strict-origin-when-cross-origin"
-        src={videoUrl(film.id, true)}
-        allow="fullscreen; picture-in-picture; encrypted-media"
-        allowFullScreen
-      />
-      <div className="ny-tools">
-        <a className="ny-link" href={videoUrl(film.id, false)} target="_blank" rel="noreferrer">
-          {zh ? "打不开？去原站" : "Watch on source site"}
-          <ArrowSquareOut />
-        </a>
-        <button className="ny-link" onClick={close}>
-          <X />
-          {zh ? "收起视频" : "Close video"}
-        </button>
-      </div>
-    </div>
-  );
-}
 export function Camp({
   zh,
   radio,
@@ -145,6 +122,15 @@ export function Camp({
     [sending, setSending] = useState(false),
     [problem, warn] = useState(false);
   const [topic, change] = useState(0);
+  const [list, log] = useState(false);
+  const fire = live.board?.fire;
+  const { ms, heat, sticks } = useHeat(fire);
+  function listing(next: boolean) {
+    log(next);
+    watch(undefined);
+    expand(false);
+    focus(undefined);
+  }
   const [wordId, choose] = useState(""),
     [showWords, more] = useState(false);
   const word = allWords(live.board?.entries).find((w) => w.id === wordId);
@@ -186,6 +172,7 @@ export function Camp({
     if (!tv) document.getElementById("fire")?.scrollIntoView({ block: "start" });
   }
   function move(i: number) {
+    log(false);
     choose("");
     change(i);
     watch(undefined);
@@ -193,6 +180,7 @@ export function Camp({
     expand(false);
   }
   function toggle(event: MouseEvent<HTMLButtonElement>) {
+    log(false);
     if (branch !== undefined) {
       focus(undefined);
       return;
@@ -205,107 +193,85 @@ export function Camp({
   const hint =
     branch !== undefined
       ? zh
-        ? "回到主话题"
+        ? "回到这一问"
         : "Main prompt"
       : open
         ? zh
           ? "收起"
           : "Close questions"
         : zh
-          ? "接着聊"
+          ? "展开聊聊"
           : "Tell me more";
   return (
     <>
-      <div className="ny-camp" data-expanded={open} data-topic={room}>
+      <div className="ny-camp" data-log={list} data-expanded={open} data-topic={room}>
         {showWords && (
           <Modal style="ny-word-modal" title={zh ? "CMI 2026 关键词" : "CMI 2026"} close={() => more(false)}>
-            <KeywordWall live={live} zh={zh} tv pick={pickWord} />
+            <KeywordWall live={live} zh={zh} tv={host} pick={pickWord} />
           </Modal>
         )}
-        {chat && <Conversation room={room} live={live} zh={zh} close={() => talk(false)} readOnly={tv} />}
-        {film === undefined && (
-          <div className="ny-fire-actions">
-            <button type="button" onClick={() => talk(true)}>
-              <Broadcast />
-              {tv ? (zh ? "弹幕记录" : "History") : zh ? "发弹幕 · 说几句" : "Join chat"}
-            </button>
-            {tv ? (
-              <button type="button" onClick={() => more(true)}>
-                {zh ? "关键词" : "Yearbook"}
-              </button>
-            ) : (
-              <a href="#words">{zh ? "年度关键词" : "Yearbook"}</a>
-            )}
-            {host && live.board?.open ? (
-              <button type="button" disabled={sending || room === onAir} onClick={() => void publish()}>
-                {problem ? "重试" : room === onAir ? "已同步" : sending ? "…" : "同步话题给线上"}
-              </button>
-            ) : onAir && room !== onAir ? (
-              <button type="button" onClick={follow}>
-                {zh ? "跟上现场" : "Live prompt"}
-              </button>
-            ) : null}
-          </div>
-        )}
+        {chat && <Conversation room={room} live={live} zh={zh} close={() => talk(false)} readOnly={host} />}
         <div className="ny-camp-body">
-          <div className="ny-eyebrow">
-            <Broadcast weight="bold" />
-            CMI RADIO　 /　20:26
-          </div>
-          <h3>{zh ? "赛博篝火夜聊" : "Cyber campfire"}</h3>
-          <div className="ny-tools ny-radio">
-            <a
-              className="ny-action"
-              target="_blank"
-              rel="noreferrer"
-              href={(radio ? "" : "https://cmi.community") + "/radio?ch=talk"}
+          <div className="ny-camp-sign">
+            <div className="ny-eyebrow">
+              <Broadcast weight="bold" />
+              {zh ? "CMI · 赛博篝火夜聊" : "CMI · Cyber campfire"}
+            </div>
+            <div
+              className="ny-phases"
+              role="img"
+              aria-label={zh ? "过去、当下和未来" : "Past, present and future"}
             >
-              <Broadcast />
-              {zh ? "打开社区电台" : "Open CMI Radio"}
-              <ArrowSquareOut />
-            </a>
+              {(zh ? ["过去", "当下", "未来"] : ["Past", "Present", "Future"]).map((name, i) => (
+                <i key={name} title={name} data-lit={i === (topic < 3 ? 0 : topic === 3 ? 1 : 2)} />
+              ))}
+            </div>
             {!tv && <ToScreen zh={zh} scene="fire" />}
           </div>
-          {radio && (
-            <div className="ny-tuner">
-              <RadioEntry zh={zh} />
-            </div>
-          )}
-          {film === undefined && <Roast live={live} zh={zh} />}
+          <h3>
+            {zh ? "聊聊你的 " : "Tell us about your "}
+            <em>2026</em>
+            {zh ? " 和 " : " and "}
+            <em>2027</em>
+          </h3>
+          <FireRadio zh={zh} radio={radio} />
           <div className="ny-question">
-            <div className="ny-eyebrow">
-              {word
-                ? zh
-                  ? "年度关键词"
-                  : "Yearbook"
-                : (zh ? "篝火话题" : "Fireside prompt") + "　0" + (topic + 1) + "　/　0" + topics.length}
-            </div>
-            {word && <p className="ny-word-lead">{word.lead[language]}</p>}
-            <div className="ny-tools ny-prompt-tools">
-              <button
-                className="ny-link"
-                onClick={() => (word ? move(0) : move((topic + 1) % topics.length))}
-              >
-                <Shuffle />
-                {zh ? "换个话题" : "Next prompt"}
-              </button>
-              <button
-                className="ny-link"
-                onClick={() => {
-                  expand(false);
-                  focus(undefined);
-                  watch(film === undefined ? (pick < 0 ? 1 : pick) : undefined);
-                }}
-              >
-                {film === undefined ? <Play weight="fill" /> : <X />}
-                {film === undefined ? (zh ? "放段视频" : "Watch a clip") : zh ? "回到话题" : "Back to topic"}
-              </button>
+            <div className="ny-orbit-tools">
+              <div className="ny-tools ny-prompt-tools">
+                <button
+                  className="ny-link"
+                  onClick={() => (word ? move(0) : move((topic + 1) % topics.length))}
+                >
+                  <Shuffle />
+                  {zh ? "换个话题" : "Next prompt"}
+                </button>
+                <button
+                  className="ny-link"
+                  onClick={() => {
+                    expand(false);
+                    focus(undefined);
+                    log(false);
+                    watch(film === undefined ? (pick < 0 ? 1 : pick) : undefined);
+                  }}
+                >
+                  {film === undefined ? <Play weight="fill" /> : <X />}
+                  {film === undefined
+                    ? zh
+                      ? "放段视频"
+                      : "Watch a clip"
+                    : zh
+                      ? "回到话题"
+                      : "Back to topic"}
+                </button>
+              </div>
+              <Modes list={list} zh={zh} set={listing} />
             </div>
             <div className="ny-hearth">
               <div className="ny-flame-zone">
-                <Bonfire />
+                <Bonfire heat={heat} sticks={sticks} />
               </div>
-              {film === undefined && <Sparks zh={zh} live={live} open={() => talk(true)} />}
+              {film === undefined && !list && <Sparks zh={zh} live={live} />}
+              {film === undefined && fire && <FuelBar fire={fire} ms={ms} zh={zh} add={() => talk(true)} />}
               {film === undefined && (
                 <div className="ny-voice">
                   <blockquote aria-live="polite" aria-atomic="true">
@@ -325,62 +291,85 @@ export function Camp({
                 </div>
               )}
             </div>
-            {open ? (
-              <div
-                className="ny-follow"
-                role="group"
-                aria-label={zh ? "选一个追问放在火堆上方" : "Choose a follow-up"}
-              >
-                {options.map((pair, i) => (
-                  <button
-                    type="button"
-                    key={i}
-                    aria-pressed={branch === i}
-                    onClick={() => focus(branch === i ? undefined : i)}
-                  >
-                    <span>0{i + 1}</span>
-                    {pair[language]}
-                  </button>
-                ))}
+
+            {list ? (
+              <FireLog live={live} zh={zh} display={host} />
+            ) : open ? (
+              <div className="ny-reflect">
+                {branch === undefined && (
+                  <p className="ny-word-lead">{(word ?? rounds[topic]).lead[language]}</p>
+                )}
+                <div
+                  className="ny-follow"
+                  role="group"
+                  aria-label={zh ? "选一个追问放在火堆上方" : "Choose a follow-up"}
+                >
+                  {options.map((pair, i) => (
+                    <button
+                      type="button"
+                      key={i}
+                      aria-pressed={branch === i}
+                      onClick={() => focus(branch === i ? undefined : i)}
+                    >
+                      <span>0{i + 1}</span>
+                      {pair[language]}
+                    </button>
+                  ))}
+                </div>
               </div>
             ) : (
               <div className="ny-topic-nav" role="group" aria-label={zh ? "挑选话题" : "Choose a topic"}>
-                {topics.map((pair, i) => (
+                <svg className="ny-orbit" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M12 35 26 79 43 24 54 78 72 71 86 39" />
+                  <path d="M12 35 Q43 8 86 39" />
+                </svg>
+                {rounds.map(({ name, title, star }, i) => (
                   <button
                     key={i}
-                    aria-label={pair[language]}
-                    title={pair[language]}
+                    aria-label={title[language]}
+                    title={title[language]}
                     aria-pressed={!word && i === topic}
+                    data-main={!!star}
+                    data-star={star}
                     onClick={() => move(i)}
                   >
                     <StarFour weight="fill" />
-                    {
-                      (zh
-                        ? [
-                            "重来一刻",
-                            "被打动",
-                            "我和 AI",
-                            "明年的我",
-                            "理想生活",
-                            "一桌饭",
-                            "最后一幕",
-                            "新朋友",
-                          ]
-                        : [
-                            "Rewind",
-                            "Moved",
-                            "My AI",
-                            "Next year",
-                            "A good life",
-                            "Supper",
-                            "Final cut",
-                            "New faces",
-                          ])[i]
-                    }
+                    <span>{name[language]}</span>
                   </button>
                 ))}
               </div>
             )}
+          </div>
+          {film === undefined && (
+            <div className="ny-fire-actions">
+              <button type="button" onClick={() => talk(true)}>
+                <Toy name="mic" />
+                <span>{host ? (zh ? "弹幕记录" : "History") : zh ? "发弹幕" : "Join chat"}</span>
+              </button>
+              {tv ? (
+                <button type="button" onClick={() => more(true)}>
+                  <Toy name="book" />
+                  <span>{zh ? "关键词" : "Yearbook"}</span>
+                </button>
+              ) : (
+                <a href="#words">
+                  <Toy name="book" />
+                  <span>{zh ? "年度关键词" : "Yearbook"}</span>
+                </a>
+              )}
+              <Roast live={live} zh={zh} />
+            </div>
+          )}
+          <div className="ny-publish">
+            {host && live.board?.open ? (
+              <button type="button" disabled={sending || room === onAir} onClick={() => void publish()}>
+                {problem ? "重试" : room === onAir ? "已同步" : sending ? "…" : "同步话题给线上"}
+              </button>
+            ) : onAir && room !== onAir ? (
+              <button type="button" onClick={follow}>
+                {zh ? "跟上现场" : "Live prompt"}
+              </button>
+            ) : null}
           </div>
         </div>
         {film !== undefined && (
@@ -400,6 +389,11 @@ export function Camp({
 export function Cinema({ zh, tv = false }: { zh: boolean; tv?: boolean }) {
   const [pick, choose] = useState(0);
   const [active, play] = useState(false);
+  const [continuous, setContinuous] = useState(true);
+  const next = useCallback(
+    () => choose((current) => (current === pick ? Math.min(current + 1, films.length - 1) : current)),
+    [pick],
+  );
   const film = films[pick];
   return (
     <div className="ny-cinema">
@@ -410,7 +404,16 @@ export function Cinema({ zh, tv = false }: { zh: boolean; tv?: boolean }) {
       <div className="ny-projection">
         <div>
           {active ? (
-            <FilmPlayer index={pick} zh={zh} close={() => play(false)} />
+            <FilmPlayer
+              index={pick}
+              zh={zh}
+              close={() => play(false)}
+              playlist={{
+                continuous,
+                toggle: () => setContinuous((v) => !v),
+                next: pick < films.length - 1 ? next : undefined,
+              }}
+            />
           ) : (
             <button className="ny-marquee" onClick={() => play(true)}>
               <span className="ny-eyebrow">
@@ -422,7 +425,7 @@ export function Cinema({ zh, tv = false }: { zh: boolean; tv?: boolean }) {
               <strong>{zh ? film.title : film.en}</strong>
               <span className="ny-play">
                 <Play weight="fill" />
-                {zh ? "加载影片" : "Load film"}
+                {zh ? "开始放映" : "Play film"}
               </span>
             </button>
           )}

@@ -2,7 +2,11 @@ import { createFire } from "./flames";
 import { useEffect, useId, useRef } from "react";
 
 // The campsite uses a fixed world coordinate system. Only the hot layer redraws.
-export function Bonfire() {
+export function Bonfire({ heat = 1, sticks = 0 }: { heat?: number; sticks?: number }) {
+  const fuel = useRef({ heat, sticks });
+  useEffect(() => {
+    fuel.current = { heat, sticks };
+  }, [heat, sticks]);
   const canvas = useRef<HTMLCanvasElement>(null);
   const id = useId().replace(/[^a-z0-9]/gi, "");
   useEffect(() => {
@@ -21,7 +25,7 @@ export function Bonfire() {
         rest = quiet.matches;
       if (gap >= (rest ? 110 : 32)) {
         elapsed += Math.min(gap, 150) * (rest ? 0.00016 : 0.001);
-        paint(elapsed);
+        paint(elapsed, fuel.current.heat, fuel.current.sticks);
         last = now;
       }
       frame = requestAnimationFrame(tick);
@@ -30,7 +34,7 @@ export function Bonfire() {
       cancelAnimationFrame(frame);
       if (onscreen && !document.hidden) frame = requestAnimationFrame(tick);
     }
-    paint(elapsed);
+    paint(elapsed, fuel.current.heat, fuel.current.sticks);
     const observer = new IntersectionObserver((entries) => {
       onscreen = entries[0].isIntersecting;
       update();
@@ -47,7 +51,7 @@ export function Bonfire() {
     };
   }, []);
   return (
-    <div className="ny-embers" aria-hidden="true">
+    <div className="ny-embers" data-cold={!heat} aria-hidden="true">
       <svg className="ny-hills" viewBox="0 0 1000 580" preserveAspectRatio="none">
         <defs>
           <linearGradient id={id + "ridge"} x2="0" y2="1">

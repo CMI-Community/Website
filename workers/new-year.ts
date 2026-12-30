@@ -1,4 +1,7 @@
 import { z } from "zod";
+import { author, fireTopic, message, room, text } from "./new-year-chat";
+import { chatFloor, type Change } from "../app/modules/new-year/room";
+import { fuel, firePage, fireState } from "./new-year-fire";
 import { validVoice, maxVoiceBytes } from "../app/modules/new-year/audio";
 import { loadPublicPosterCatalog } from "../app/modules/activities/event-public";
 import { finish, night, service } from "../app/modules/new-year/live-model";
@@ -8,8 +11,7 @@ import { requireEventAdmin, requireSameOrigin, sha256 } from "./integration-auth
 import { readBounded } from "./glass-pixels";
 import { inspectImage } from "./event-media";
 
-const limit = 1000000;
-const collectionLimit = 3000000;
+const limit = 500_000;
 const collectionKind = z.enum(["memory", "logo"]);
 async function serveMedia(env: CloudflareEnv, key: string, voiceRequest?: Request) {
   const file = await env.EVENT_MEDIA.get(key);
@@ -49,28 +51,9 @@ function photoMeta(req: Request): unknown {
     fail(400, "请检查图片信息。");
   }
 }
-const text = (n: number) =>
-  z
-    .string()
-    .trim()
-    .normalize()
-    .max(n)
-    .refine((v) => !/[\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(v));
 const required = (n: number) => text(n).refine((v) => !!v.replace(/[\s\p{Cf}]/gu, ""));
-const author = text(24);
-const fireTopic = z
-  .string()
-  .regex(
-    /^(?:fire-[0-7]|word-(?:move|think|ai|cmi|connect|stall|table|school|lawn|home|map|radio|[1-9]\d{0,12}))(?:-[0-2])?$/,
-  );
-const room = z.union([
-  fireTopic,
-  z.enum(["market", "kitchen", "games", "dinner", "film", "countdown", "hello"]),
-]);
-
 const submission = z.discriminatedUnion("kind", [
-  z.strictObject({ kind: z.literal("chat"), author, body: required(120), detail: room }),
-  z.strictObject({ kind: z.literal("voice"), author, body: text(120), detail: room }),
+  z.strictObject({ kind: z.literal("voice"), author, body: message, detail: room }),
   z.strictObject({ kind: z.literal("keyword"), author, body: required(24), detail: text(64) }),
   z.strictObject({ kind: z.literal("sign"), author: required(24), body: z.literal("") }),
   z.strictObject({ kind: z.literal("wish"), author, body: required(100) }),
@@ -106,13 +89,7 @@ async function data(req: Request) {
 // scan boundaries and dimensions, and reject progressive, compound or trailing data.
 export function cleanPhoto(bytes: Uint8Array, collection = false): ArrayBuffer {
   const bad = (): never => fail(422, "照片无法识别，请换一张。");
-  if (
-    bytes.length < 32 ||
-    bytes.length > (collection ? collectionLimit : limit) ||
-    bytes[0] !== 255 ||
-    bytes[1] !== 216
-  )
-    bad();
+  if (bytes.length < 32 || bytes.length > limit || bytes[0] !== 255 || bytes[1] !== 216) bad();
   const out = new Uint8Array(bytes.length);
   out.set([255, 216]);
   let p = 2,
@@ -205,6 +182,17 @@ async function handle(req: Request, env: CloudflareEnv, ctx: ExecutionContext) {
               (https ? "; Secure" : ""),
           },
     });
+  const channel = () => env.NYE_ROOM.getByName("cmi-2026");
+  if (path === "/live") {
+    if (write || req.headers.get("Upgrade")?.toLowerCase() !== "websocket") fail(426, "请连接实时频道。");
+    if (req.headers.get("Origin") !== url.origin) fail(403, "请从活动页进入。");
+    const key = await actorKey(req, env, "limit");
+    if (!(await env.PLACE_TRAFFIC.limit({ key: "nye/socket/" + key + "/" + owner })).success)
+      fail(429, "请稍后再试。");
+    return channel().fetch(
+      new Request("https://room.internal/live", { headers: { Upgrade: "websocket", "X-Room-Owner": owner } }),
+    );
+  }
   const photo = /^\/(photo|voice)\/([1-9]\d{0,12})$/.exec(path);
   if (photo && !write) {
     const item = await db
@@ -221,6 +209,28 @@ async function handle(req: Request, env: CloudflareEnv, ctx: ExecutionContext) {
       markers: (await db.prepare("SELECT topic,at FROM nye_air ORDER BY at,id").all()).results,
     });
   }
+  if (!write && path === "/stream") {
+    if (!(await env.PLACE_TRAFFIC.limit({ key: "nye/stream/" + ip + "/" + owner })).success)
+      fail(429, "请稍后再试。");
+    const before = z.coerce
+      .number()
+      .int()
+      .positive()
+      .safe()
+      .parse(url.searchParams.get("before") ?? Number.MAX_SAFE_INTEGER);
+    return reply(await firePage(db, owner, before));
+  }
+  if (!write && path === "/chat") {
+    if (!(await env.PLACE_TRAFFIC.limit({ key: "nye/history/" + ip + "/" + owner })).success)
+      fail(429, "请稍后再试。");
+    const before = z.coerce
+      .number()
+      .int()
+      .positive()
+      .safe()
+      .parse(url.searchParams.get("before") ?? Number.MAX_SAFE_INTEGER);
+    return reply(await channel().page(owner, before));
+  }
   if (!write && path === "/history") {
     if (!(await env.PLACE_TRAFFIC.limit({ key: "nye/history/" + ip + "/" + owner })).success)
       fail(429, "请稍后再试。");
@@ -234,7 +244,7 @@ async function handle(req: Request, env: CloudflareEnv, ctx: ExecutionContext) {
       .prepare(
         "SELECT " +
           projection +
-          " FROM nye_wall WHERE visible=1 AND kind IN ('voice','chat') AND id<? ORDER BY id DESC LIMIT 101",
+          " FROM nye_wall WHERE visible=1 AND kind='voice' AND id<? ORDER BY id DESC LIMIT 101",
       )
       .bind(owner, before)
       .all();
@@ -258,18 +268,30 @@ async function handle(req: Request, env: CloudflareEnv, ctx: ExecutionContext) {
       return reply({ events, unavailable });
     }
     // Only public credits. An unsigned contribution cannot reveal the owner's other names.
-    const list = await db
-      .prepare(
-        `WITH credits AS (
-      SELECT owner,author FROM nye_wall WHERE visible=1
-      UNION ALL SELECT owner,author FROM nye_pictures WHERE state='public'
-    ), named AS (SELECT DISTINCT owner FROM credits WHERE author<>'')
-      SELECT min(author) AS label FROM credits WHERE author<>'' GROUP BY lower(author)
-      UNION ALL SELECT '' FROM credits WHERE author='' AND owner NOT IN (SELECT owner FROM named) GROUP BY owner`,
-      )
-      .all<{ label: string }>();
-    const names = list.results.map((r) => r.label).filter(Boolean);
-    return reply({ names, total: list.results.length });
+    const [list, chat] = await Promise.all([
+      db
+        .prepare(
+          `
+      SELECT owner,author FROM nye_wall WHERE visible=1 AND kind<>'chat'
+      UNION SELECT owner,author FROM nye_pictures WHERE state='public'
+      UNION SELECT owner,author FROM nye_fire WHERE owner IS NOT NULL AND visible=1
+    `,
+        )
+        .all<{ owner: string; author: string }>(),
+      channel().credits(),
+    ]);
+    const named = new Set<string>(),
+      anonymous = new Set<string>(),
+      labels = new Map<string, string>();
+    for (const { owner, author } of [...list.results, ...chat]) {
+      if (author) {
+        named.add(owner);
+        labels.set(author.toLowerCase(), author);
+      } else anonymous.add(owner);
+    }
+    for (const id of named) anonymous.delete(id);
+    const names = [...labels.values()];
+    return reply({ names, total: names.length + anonymous.size });
   }
   // Year-long memories and glass creations never compete with the finite day wall.
   // Cursor pages cover the whole collection, including older submissions in moderation.
@@ -373,16 +395,19 @@ async function handle(req: Request, env: CloudflareEnv, ctx: ExecutionContext) {
       !(await db.prepare("SELECT 1 FROM nye_collections WHERE kind=? AND accepting=1").bind(kind).first())
     )
       fail(409, "本次征集已暂停。");
-    const image = cleanPhoto(await readBounded(req.body, collectionLimit), true);
+    const image = cleanPhoto(await readBounded(req.body, limit), true);
     const key = "nye-2026/" + kind + "/" + crypto.randomUUID() + ".jpg";
     await env.EVENT_MEDIA.put(key, image, { httpMetadata: { contentType: "image/jpeg" } });
     try {
-      const row = await db
-        .prepare(
-          "INSERT INTO nye_pictures(kind,owner,submission,object_key,author,body,state) SELECT ?,?,?,?,?,?,CASE WHEN ?=1 OR (?=1 AND EXISTS(SELECT 1 FROM nye_pass WHERE key_hash=? AND expires>unixepoch())) THEN 'public' ELSE 'pending' END FROM nye_collections WHERE kind=? AND accepting=1 ON CONFLICT(owner,submission) DO NOTHING RETURNING id,state",
-        )
-        .bind(kind, owner, submission, key, value.author, value.body, +admin, +open, owner, kind)
-        .first();
+      const [inserted] = await db.batch([
+        db
+          .prepare(
+            "INSERT INTO nye_pictures(kind,owner,submission,object_key,author,body,state) SELECT ?,?,?,?,?,?,'public' FROM nye_collections WHERE kind=? AND accepting=1 ON CONFLICT(owner,submission) DO NOTHING RETURNING id,state",
+          )
+          .bind(kind, owner, submission, key, value.author, value.body, kind),
+        fuel(db, now, kind, key),
+      ]);
+      const row = inserted.results[0];
       if (row) return reply(row, 201);
     } catch (error) {
       await env.EVENT_MEDIA.delete(key);
@@ -396,7 +421,7 @@ async function handle(req: Request, env: CloudflareEnv, ctx: ExecutionContext) {
   if (!write && !path) {
     if (!(await env.PLACE_TRAFFIC.limit({ key: "nye/read/" + ip + "/" + owner })).success)
       fail(429, "刷新太频繁。");
-    const direct =
+    const onsite =
       open &&
       !!(await db
         .prepare("SELECT 1 FROM nye_pass WHERE key_hash=? AND expires>unixepoch()")
@@ -406,7 +431,7 @@ async function handle(req: Request, env: CloudflareEnv, ctx: ExecutionContext) {
       .prepare(
         "SELECT " +
           projection +
-          " FROM nye_wall WHERE (visible=1 OR owner=? OR ?=1) AND (kind NOT IN ('chat','voice') OR visible=0 OR id IN (SELECT id FROM nye_wall WHERE kind IN ('chat','voice') AND visible=1 ORDER BY published_ms DESC,id DESC LIMIT 60)) ORDER BY id DESC",
+          " FROM nye_wall WHERE (visible=1 OR owner=? OR ?=1) AND kind<>'chat' AND (kind<>'voice' OR visible=0 OR id IN (SELECT id FROM nye_wall WHERE kind='voice' AND visible=1 ORDER BY published_ms DESC,id DESC LIMIT 60)) ORDER BY id DESC",
       )
       .bind(owner, owner, +admin)
       .all();
@@ -421,7 +446,9 @@ async function handle(req: Request, env: CloudflareEnv, ctx: ExecutionContext) {
     return reply({
       entries: rows.results,
       open,
-      direct: direct || admin,
+      direct: true,
+      onsite: onsite || admin,
+      fire: await fireState(db, now),
       topic: retired ? undefined : (air?.topic ?? undefined),
       roasts: air?.roasts ?? 0,
     });
@@ -432,8 +459,22 @@ async function handle(req: Request, env: CloudflareEnv, ctx: ExecutionContext) {
     const { receipt } = z.strictObject({ receipt: z.string().uuid() }).parse(await data(req));
     await budget(db, "fire/net/" + ip, 960);
     await budget(db, "fire/" + owner, 12);
-    await db.prepare("INSERT OR IGNORE INTO nye_roasts(receipt) VALUES(?)").bind(receipt).run();
+    await db.batch([
+      db.prepare("INSERT OR IGNORE INTO nye_roasts(receipt) VALUES(?)").bind(receipt),
+      fuel(db, now, "roast", "roast:" + receipt),
+    ]);
     return reply(await db.prepare("SELECT COUNT(*) AS roasts FROM nye_roasts").first());
+  }
+  // Text chat is socket-only. Validate the old POST path before touching D1.
+  const fields =
+    !path && req.headers.get("content-type")?.split(";")[0] === "application/json"
+      ? submission.parse(await data(req))
+      : undefined;
+  const mutation = path === "/edit" ? task.parse(await data(req)) : undefined;
+  if (mutation && mutation.id >= chatFloor) {
+    if (mutation.action !== "remove" || !(await channel().withdraw(mutation.id, owner, admin)))
+      fail(403, "只可撤回自己发布的内容。");
+    return json({ ok: true }, { headers: { "X-Room-Ack": "1" } });
   }
   await budget(db, "net/" + ip, 180);
   await budget(db, "device/" + owner, 24);
@@ -443,8 +484,19 @@ async function handle(req: Request, env: CloudflareEnv, ctx: ExecutionContext) {
       db.prepare("DELETE FROM nye_pass WHERE expires<unixepoch()"),
     ]),
   );
-  if (path === "/edit") {
-    const { id, action } = task.parse(await data(req));
+  if (path === "/signal/hide") {
+    const { id } = z.strictObject({ id: z.number().int().positive().safe() }).parse(await data(req));
+    const row = await db
+      .prepare(
+        "UPDATE nye_fire SET visible=0,author='' WHERE id=? AND owner IS NOT NULL AND (owner=? OR ?=1) RETURNING id",
+      )
+      .bind(id, owner, +admin)
+      .first();
+    if (!row) fail(403, "只可撤回自己的动态。");
+    return reply({ ok: true });
+  }
+  if (mutation) {
+    const { id, action } = mutation;
     if (action === "remove") {
       const deleted = await db
         .prepare("DELETE FROM nye_wall WHERE id=? AND (owner=? OR ?=1) RETURNING object_key")
@@ -471,6 +523,19 @@ async function handle(req: Request, env: CloudflareEnv, ctx: ExecutionContext) {
     return reply({ ok: true });
   }
   if (!open) fail(409, "本次现场互动未开放。");
+  if (path === "/signal") {
+    if (req.headers.get("x-nye-share") !== "public") fail(400, "请确认公开展示。");
+    const {
+      kind,
+      author: name,
+      receipt,
+    } = z
+      .strictObject({ kind: z.enum(["letter", "footprint"]), author, receipt: z.string().uuid() })
+      .parse(await data(req));
+    const key = await sha256("signal/" + owner + "/" + kind + "/" + receipt);
+    await fuel(db, now, kind, key, { author: name, owner }).run();
+    return reply({ ok: true });
+  }
   if (path === "/air") {
     if (!admin) fail(403, "需要活动管理员。");
     const { topic } = z.strictObject({ topic: fireTopic }).parse(await data(req));
@@ -510,19 +575,13 @@ async function handle(req: Request, env: CloudflareEnv, ctx: ExecutionContext) {
   if (path) fail(404, "没有此入口。");
   const file = req.headers.get("content-type") === "image/jpeg";
   const voice = req.headers.get("content-type") === "audio/wav";
-  const input = submission.parse(file || voice ? photoMeta(req) : await data(req));
+  const input = fields ?? submission.parse(file || voice ? photoMeta(req) : await data(req));
   if (
     voice !== (input.kind === "voice") ||
     file !== (input.kind === "photo") ||
     req.headers.get("x-nye-share") !== "public"
   )
     fail(400, "请确认公开展示。");
-  const direct =
-    admin ||
-    !!(await db
-      .prepare("SELECT 1 FROM nye_pass WHERE key_hash=? AND expires>unixepoch()")
-      .bind(owner)
-      .first());
   const grocery = input.kind === "grocery" ? input : null;
   if (input.kind === "sign") {
     const prior = await db
@@ -543,32 +602,31 @@ async function handle(req: Request, env: CloudflareEnv, ctx: ExecutionContext) {
     await env.EVENT_MEDIA.put(key, image, { httpMetadata: { contentType: "image/jpeg" } });
   }
   try {
-    const added = await db
-      .prepare(
-        `INSERT INTO nye_wall (kind,author,body,detail,price,bought,owner,object_key,visible,created_ms,published_ms,created)
-      SELECT ?,?,?,?,?,?,?,?,?,?,?,? WHERE ?=1 OR (SELECT COUNT(*) FROM nye_wall WHERE visible=? AND (kind IN ('voice','chat','sign'))=?) < ?
-      RETURNING id,visible`,
-      )
-      .bind(
-        input.kind,
-        input.author,
-        input.body,
-        "detail" in input ? input.detail : "",
-        grocery?.price ?? null,
-        grocery?.bought ?? 1,
-        owner,
-        key,
-        +direct,
-        now,
-        direct ? now : null,
-        Math.floor(now / 1000),
-        +(direct && (input.kind === "chat" || voice)),
-        +direct,
-        +(voice || input.kind === "chat" || input.kind === "sign"),
-        direct ? 1200 : 300,
-      )
-      .first();
-    if (!added) fail(409, "现场墙已满，请联系管理员。");
+    const link = crypto.randomUUID();
+    const [record] = await db.batch([
+      db
+        .prepare(
+          `INSERT INTO nye_wall (kind,author,body,detail,price,bought,owner,object_key,visible,created_ms,published_ms,created,fire_key)
+       VALUES (?,?,?,?,?,?,?,?,1,?,?,?,?) RETURNING id,visible`,
+        )
+        .bind(
+          input.kind,
+          input.author,
+          input.body,
+          "detail" in input ? input.detail : "",
+          grocery?.price ?? null,
+          grocery?.bought ?? 1,
+          owner,
+          key,
+          now,
+          now,
+          Math.floor(now / 1000),
+          link,
+        ),
+      fuel(db, now, input.kind, link),
+    ]);
+    const added = record.results[0];
+    if (!added) fail(409, "暂时无法保存，请重试。");
     return reply(added, 201);
   } catch (error) {
     if (key) await env.EVENT_MEDIA.delete(key);
@@ -578,7 +636,25 @@ async function handle(req: Request, env: CloudflareEnv, ctx: ExecutionContext) {
 
 export async function newYearApi(req: Request, env: CloudflareEnv, ctx: ExecutionContext) {
   try {
-    return await handle(req, env, ctx);
+    const response = await handle(req, env, ctx);
+    if (req.method === "POST" && response.ok && !response.headers.has("X-Room-Ack")) {
+      const path = new URL(req.url).pathname.slice(service.length);
+      if (!["/scan", "/ticket"].includes(path)) {
+        const area: Change = path.startsWith("/gallery")
+          ? "gallery"
+          : path === "/air"
+            ? "air"
+            : path === "/edit" || req.headers.get("content-type") === "audio/wav"
+              ? "voice"
+              : "board";
+        ctx.waitUntil(
+          env.NYE_ROOM.getByName("cmi-2026")
+            .changed(area)
+            .catch(() => undefined),
+        );
+      }
+    }
+    return response;
   } catch (error) {
     if (error instanceof z.ZodError) return apiError(422, "INVALID", "请检查字段长度和格式。");
     if (isHttpError(error)) return apiError(error.status, error.code, error.message);

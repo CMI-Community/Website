@@ -1,73 +1,159 @@
-import { useEffect, useRef, useState } from "react";
-import { PaperPlaneTilt, Waveform, Microphone, ChatCircleText } from "@phosphor-icons/react/ssr";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { PaperPlaneTilt, Microphone, Play, Pause } from "@phosphor-icons/react/ssr";
+import { Badge, actionText } from "./FireLog";
 import { tint } from "./sugar";
 import { call, type LiveBoard } from "./board";
-import { topics, followUps, voiceUrl, type Entry } from "./live-model";
+import { topics, followUps, voiceUrl, type Entry, type FireItem } from "./live-model";
 import { allWords } from "./words";
 import { absolute, getName, isMessage, promptLabel, rooms } from "./participation-log";
 import { Modal, Controls } from "./Participation";
 import { Recorder, Clip } from "./Recorder";
 type Props = { zh: boolean; live: LiveBoard };
 
-// Show at most three voices. Never queue an old wall as if it had just been posted.
-export function Sparks({ zh, live, open }: { zh: boolean; live: LiveBoard; open?: () => void }) {
-  const pending = useRef<Entry[]>([]);
-  const [slots, set] = useState<{ row: Entry; lane: number }[]>([]);
-  const seen = useRef(new Set<number>()),
-    ready = useRef(false),
-    lane = useRef(0);
+// Keep the latest cards in the sky until a newer contribution replaces them.
+// Long posts turn a few complete lines at a time, even on an unattended TV.
+function FloatingNote({ row, zh, lane }: { row: FireItem; zh: boolean; lane: number }) {
+  const [playing, play] = useState(false),
+    [failed, fail] = useState(false);
+  const player = useRef<HTMLAudioElement>(null);
+  const lines = useRef<HTMLSpanElement>(null);
+  const voice = row.kind === "voice" && !!row.ref;
+  const label = actionText(row, zh);
+  const title = label + (row.body ? " · " + row.body : "");
   useEffect(() => {
-    if (!live.board) return;
-    const publicRows = live.board.entries.filter((r) => r.visible && isMessage(r));
-    const incoming = publicRows
-      .filter((r) => !seen.current.has(r.id) && (ready.current || Date.now() - (r.published_ms ?? 0) < 30000))
-      .sort((a, b) => a.published_ms! - b.published_ms!);
-    seen.current = new Set(publicRows.map((x) => x.id));
-    ready.current = true;
-    pending.current = pending.current
-      .filter((r) => seen.current.has(r.id))
-      .concat(incoming)
-      .slice(-10);
-    set((list) => list.filter((x) => seen.current.has(x.row.id)));
-  }, [live.board]);
-  useEffect(() => {
+    const el = lines.current;
+    if (!el || !row.body) return;
     const next = () => {
-      if (document.hidden) {
-        pending.current = [];
-        set([]);
-        return;
-      }
-      const r = pending.current.shift(),
-        i = lane.current++ % 3;
-      set((list) => {
-        const kept = list.filter((x) => x.lane !== i);
-        if (r) kept.push({ row: r, lane: i });
-        return kept;
-      });
+      if (document.hidden || el.clientHeight === 0 || el.scrollHeight <= el.clientHeight + 1) return;
+      const height = parseFloat(getComputedStyle(el).lineHeight);
+      const step = Math.max(1, Math.floor((el.clientHeight + 1) / height)) * height;
+      el.scrollTop = el.scrollTop + el.clientHeight + 1 >= el.scrollHeight ? 0 : el.scrollTop + step;
     };
-    const timer = window.setInterval(next, 2650);
-    return () => clearInterval(timer);
-  }, []);
+    const t = window.setInterval(next, 6800);
+    return () => clearInterval(t);
+  }, [row.body]);
+  async function listen() {
+    const audio = player.current;
+    if (!audio) return;
+    if (!audio.paused) {
+      audio.pause();
+      return;
+    }
+    fail(false);
+    for (const other of audio.closest(".ny-sparks")?.querySelectorAll("audio") ?? []) {
+      if (other !== audio) (other as HTMLAudioElement).pause();
+    }
+    try {
+      await audio.play();
+    } catch {
+      fail(true);
+    }
+  }
+  const contents = (
+    <>
+      <Badge row={row} />
+      <span className="ny-speech" ref={lines}>
+        <strong>{label}</strong>
+        {row.body && <>　{row.body}</>}
+        {failed && (zh ? " · 点击重试" : " · Retry")}
+      </span>
+    </>
+  );
   return (
-    <div className="ny-sparks">
-      {slots.map(({ row, lane }) => (
-        <button
-          type="button"
-          className={"ny-spark ny-lane-" + lane}
-          onClick={open}
-          disabled={!open}
-          style={{ color: tint(row.id) }}
-          key={row.id}
-          title={row.body}
-          aria-label={zh ? "查看弹幕历史" : "Open message history"}
-        >
-          {row.kind === "voice" ? <Waveform weight="bold" /> : <ChatCircleText weight="fill" />}
-          <i aria-hidden="true" />{" "}
-          <span>
-            {row.author ? row.author + " · " : ""}
-            {row.body || (zh ? "一段语音" : "Voice note")}
-          </span>
-        </button>
+    <div
+      className={"ny-spark ny-lane-" + lane}
+      data-kind={row.kind}
+      data-playing={playing}
+      style={
+        {
+          color: tint(row.ref ?? row.id),
+          "--drift": ((row.id * 47) % 17) - 8 + "px",
+          "--spin": row.id % 2 ? 1 : -1,
+        } as CSSProperties
+      }
+    >
+      {voice ? (
+        <>
+          <button
+            type="button"
+            className="ny-voice-note"
+            aria-label={(playing ? (zh ? "暂停 " : "Pause ") : zh ? "播放 " : "Play ") + title}
+            onClick={listen}
+          >
+            {contents}
+            {playing ? <Pause weight="fill" /> : <Play weight="fill" />}
+          </button>
+          <audio
+            ref={player}
+            src={voiceUrl(row.ref!)}
+            preload="none"
+            onPlay={() => play(true)}
+            onPause={() => play(false)}
+            onEnded={() => play(false)}
+            onError={() => fail(true)}
+          />
+        </>
+      ) : (
+        contents
+      )}
+    </div>
+  );
+}
+export function Sparks({ zh, live, compact = false }: Props & { compact?: boolean }) {
+  const fire = live.board?.fire;
+  const rows =
+    fire?.recent ??
+    (live.board?.entries ?? [])
+      .filter((r) => r.visible && isMessage(r))
+      .map((r) => ({ ...r, ref: r.id, at: r.created_ms }));
+  const list = rows.slice(0, 3).reverse();
+  const sky = useRef<HTMLDivElement>(null);
+  const order = list.map((row) => row.id).join(",");
+  useEffect(() => {
+    const el = sky.current;
+    if (!el || compact) return;
+    // Keep as many complete cards as fit. Never let an older card cover the question.
+    function fit() {
+      if (!el) return;
+      const cards = [...el.querySelectorAll<HTMLElement>(".ny-spark")].reverse();
+      let used = 0;
+      const gap = parseFloat(getComputedStyle(el).rowGap) || 0;
+      for (const [i, card] of cards.entries()) {
+        used += card.offsetHeight + (i ? gap : 0);
+        const hide = i > 0 && used > el.clientHeight + 1;
+        card.style.visibility = hide ? "hidden" : "";
+        card.inert = hide;
+      }
+    }
+    const observer = new ResizeObserver(fit);
+    observer.observe(el);
+    for (const item of el.children) observer.observe(item);
+    fit();
+    return () => observer.disconnect();
+  }, [order, compact]);
+  if (compact)
+    return (
+      <div className="ny-sparks" aria-hidden>
+        {list.map((row, i) => (
+          <button
+            type="button"
+            disabled
+            className={"ny-spark ny-lane-" + i}
+            style={{ color: tint(row.ref ?? row.id) }}
+            key={row.id}
+          >
+            <i />
+            <span>
+              {actionText(row, zh)} {row.body}
+            </span>
+          </button>
+        ))}
+      </div>
+    );
+  return (
+    <div className="ny-sparks ny-floating" ref={sky} aria-live="polite" aria-relevant="additions">
+      {list.map((row, i) => (
+        <FloatingNote row={row} zh={zh} key={row.id} lane={list.length - 1 - i} />
       ))}
     </div>
   );
@@ -84,7 +170,7 @@ export async function messages(pages: number) {
   }
   return { entries, more };
 }
-export function History({ zh, live }: { zh: boolean; live: LiveBoard }) {
+export function History({ zh, live, sent }: Props & { sent: number }) {
   const panel = useRef<HTMLDivElement>(null);
   const [pages, load] = useState(0),
     [older, store] = useState<Page>();
@@ -93,7 +179,7 @@ export function History({ zh, live }: { zh: boolean; live: LiveBoard }) {
     [loading, busy] = useState(false);
   const lastHeight = useRef(0),
     bottom = useRef(true);
-  const fresh = live.board?.entries.filter(isMessage) || [];
+  const fresh = live.board?.entries.filter((r) => r.visible && isMessage(r)) || [];
   const rows = [...new Map([...(older?.entries || []), ...fresh].map((r) => [r.id, r])).values()].sort(
     (a, b) => a.created_ms - b.created_ms || a.id - b.id,
   );
@@ -116,7 +202,7 @@ export function History({ zh, live }: { zh: boolean; live: LiveBoard }) {
     return () => {
       on = false;
     };
-  }, [live.board, pages]);
+  }, [live.snapshot, pages]);
   useEffect(() => {
     const el = panel.current!;
     if (lastHeight.current && older) {
@@ -124,6 +210,22 @@ export function History({ zh, live }: { zh: boolean; live: LiveBoard }) {
       lastHeight.current = 0;
     } else if (bottom.current) el.scrollTop = el.scrollHeight;
   }, [older, live.board]);
+  const delivered = sent !== 0 && rows.some((row) => row.id === sent);
+  useEffect(() => {
+    if (!delivered) return;
+    const el = panel.current!;
+    lastHeight.current = 0;
+    bottom.current = true;
+    const show = () => {
+      const row = el.querySelector<HTMLElement>('[data-sent="true"]');
+      if (!row) return;
+      el.scrollTop = el.scrollHeight;
+      row.focus({ preventScroll: true });
+      row.scrollIntoView({ block: "nearest", behavior: "instant" });
+    };
+    const id = window.requestAnimationFrame(show);
+    return () => cancelAnimationFrame(id);
+  }, [sent, delivered]);
   return (
     <div className="ny-history">
       <div
@@ -136,7 +238,7 @@ export function History({ zh, live }: { zh: boolean; live: LiveBoard }) {
           back(bottom.current);
         }}
       >
-        {(older?.more ?? fresh.filter((r) => r.visible).length >= 60) && (
+        {(live.room.more || (older?.more ?? fresh.filter((r) => r.kind === "voice").length >= 60)) && (
           <button
             type="button"
             className="ny-earlier"
@@ -144,7 +246,12 @@ export function History({ zh, live }: { zh: boolean; live: LiveBoard }) {
             onClick={() => {
               lastHeight.current = panel.current!.scrollHeight;
               busy(true);
-              load((n) => n + 1);
+              if (live.room.more)
+                void live.room
+                  .earlier()
+                  .catch(() => fail(true))
+                  .finally(() => busy(false));
+              if (older?.more ?? fresh.filter((r) => r.kind === "voice").length >= 60) load((n) => n + 1);
             }}
           >
             {zh ? "查看更早消息" : "Earlier messages"}
@@ -155,7 +262,7 @@ export function History({ zh, live }: { zh: boolean; live: LiveBoard }) {
           <p>{zh ? "还没有人发言。你在哪里，和谁一起跨年？" : "Where are you celebrating tonight?"}</p>
         )}
         {rows.map((r) => (
-          <article key={r.id}>
+          <article key={r.id} data-sent={r.id === sent} tabIndex={-1}>
             <div>
               <strong>{r.author || (zh ? "匿名" : "Anonymous")}</strong>{" "}
               <time dateTime={new Date(r.created_ms).toISOString()} title={absolute(r.created_ms) + " UTC+7"}>
@@ -212,27 +319,19 @@ export function Conversation({
     wait(true);
     show("");
     try {
-      const shared = await live.submit(
+      const posted = await live.submit(
         {
           kind: file ? "voice" : "chat",
           author: name.trim(),
-          body: text.replace(/[\r\n\t]+/g, " ").trim(),
+          body: text.replace(/\r\n?/g, "\n").replace(/\t/g, " ").trim(),
           detail: topic,
         },
         file,
       );
       write("");
       keep(undefined);
-      animate((n) => n + 1);
-      show(
-        shared
-          ? zh
-            ? "已发送，上墙后可在上方回听。"
-            : "Posted. See history above."
-          : zh
-            ? "已送审，目前仅你和管理员可见。"
-            : "Sent for review. Private until approved.",
-      );
+      animate(posted.id);
+      show(zh ? "已发送，可以在上面回看。" : "Posted. See history above.");
     } catch (e) {
       keep(file);
       show(e instanceof Error ? e.message : "请重试");
@@ -248,10 +347,8 @@ export function Conversation({
         if (!busy) close();
       }}
     >
-      <History live={live} zh={zh} />
-      <small>
-        {zh ? "清迈时间 · 可向上翻阅，语音点开才播放。" : "Chiang Mai time · Scroll back. Tap to listen."}
-      </small>
+      <History live={live} zh={zh} sent={sent} />
+      <small>{zh ? "清迈时间 · 向上翻看" : "Chiang Mai time · Scroll back"}</small>
       {readOnly ? null : !live.board?.open ? (
         <p>{zh ? "当前只可回看。" : "Read only."}</p>
       ) : (
@@ -261,45 +358,7 @@ export function Conversation({
             if (!recording) void send(failed);
           }}
         >
-          <select
-            aria-label={zh ? "参与环节" : "Topic"}
-            value={topic}
-            disabled={recording || busy}
-            onChange={(e) => select(e.target.value)}
-          >
-            {live.board.topic && (
-              <option value={live.board.topic}>
-                {zh ? "正在聊 · " : "On air · "}
-                {promptLabel(live.board.topic, zh, live.board.entries)}
-              </option>
-            )}
-            {rooms.map(([key, cn, en]) => (
-              <option key={key} value={key}>
-                {zh ? cn : en}
-              </option>
-            ))}
-            <optgroup label={zh ? "年度关键词" : "Yearbook"}>
-              {allWords(live.board?.entries).map((w) => (
-                <option key={w.id} value={"word-" + w.id}>
-                  {w.title[zh ? 0 : 1]}
-                </option>
-              ))}
-              {topic.startsWith("word-") && topic.split("-").length === 3 && (
-                <option value={topic}>{promptLabel(topic, zh, live.board?.entries)}</option>
-              )}
-            </optgroup>
-            <optgroup label={zh ? "篝火夜聊" : "Prompts"}>
-              {options
-                .filter((k) => k !== live.board?.topic)
-                .map((k) => (
-                  <option key={k} value={k}>
-                    {k.length > 6 ? "　↳ " : ""}
-                    {promptLabel(k, zh)}
-                  </option>
-                ))}
-            </optgroup>
-          </select>
-          <div className="ny-say">
+          <div className="ny-sender">
             <input
               name="nickname"
               aria-label={zh ? "本次署名" : "Name"}
@@ -309,23 +368,92 @@ export function Conversation({
               placeholder={zh ? "匿名" : "Name"}
               onChange={(e) => sign(e.target.value)}
             />
-            <input
+            <select
+              aria-label={zh ? "参与环节" : "Topic"}
+              value={topic}
+              disabled={recording || busy}
+              onChange={(e) => select(e.target.value)}
+            >
+              {live.board.topic && (
+                <option value={live.board.topic}>
+                  {zh ? "正在聊 · " : "On air · "}
+                  {promptLabel(live.board.topic, zh, live.board.entries)}
+                </option>
+              )}
+              {rooms.map(([key, cn, en]) => (
+                <option key={key} value={key}>
+                  {zh ? cn : en}
+                </option>
+              ))}
+              <optgroup label={zh ? "年度关键词" : "Yearbook"}>
+                {allWords(live.board?.entries).map((w) => (
+                  <option key={w.id} value={"word-" + w.id}>
+                    {w.title[zh ? 0 : 1]}
+                  </option>
+                ))}
+                {topic.startsWith("word-") && topic.split("-").length === 3 && (
+                  <option value={topic}>{promptLabel(topic, zh, live.board?.entries)}</option>
+                )}
+              </optgroup>
+              <optgroup label={zh ? "篝火夜聊" : "Prompts"}>
+                {options
+                  .filter((k) => k !== live.board?.topic)
+                  .map((k) => (
+                    <option key={k} value={k}>
+                      {k.length > 6 ? "　↳ " : ""}
+                      {promptLabel(k, zh)}
+                    </option>
+                  ))}
+              </optgroup>
+            </select>
+          </div>
+          <div className="ny-say" data-recording={recording}>
+            <textarea
               name="chat"
-              maxLength={120}
+              maxLength={500}
+              rows={3}
               aria-label={zh ? "发弹幕" : "Message"}
-              placeholder={zh ? "写一句弹幕或语音配文" : "Message or voice caption"}
+              placeholder={zh ? "想对火边的人说点什么？" : "What would you like to tell us?"}
               value={text}
               disabled={busy || recording}
-              onChange={(e) => write(e.target.value)}
+              onChange={(e) => {
+                write(e.target.value);
+                show("");
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.nativeEvent.isComposing && (e.metaKey || e.ctrlKey)) {
+                  e.preventDefault();
+                  if (!recording) void send(failed);
+                }
+              }}
             />
-            <button
-              type="submit"
-              className="ny-action"
-              disabled={busy || recording || !consent || (!text.trim() && !failed)}
-            >
-              <PaperPlaneTilt weight="fill" />
-              {zh ? (failed ? "重试" : "发送") : "Send"}
-            </button>
+            <div className="ny-say-controls">
+              {failed ? (
+                <div className="ny-clip">
+                  <Clip file={failed} />
+                  <button type="button" onClick={() => keep(undefined)}>
+                    {zh ? "删除录音" : "Discard"}
+                  </button>
+                </div>
+              ) : (
+                <Recorder
+                  zh={zh}
+                  send
+                  onBusy={mic}
+                  disabled={busy || !consent}
+                  receive={(clip) => void send(clip)}
+                />
+              )}
+              {!failed && !recording && <small className="ny-limit">{text.length} / 500</small>}
+              <button
+                type="submit"
+                className="ny-action"
+                disabled={busy || recording || !consent || (!text.trim() && !failed)}
+              >
+                <PaperPlaneTilt weight="fill" />
+                {zh ? (failed ? "重试" : "发送") : "Send"}
+              </button>
+            </div>
           </div>
           <label className="ny-consent">
             <input
@@ -335,28 +463,10 @@ export function Conversation({
               onChange={(e) => allow(e.target.checked)}
             />
             <span>
-              {zh
-                ? "同意公开本次对话的文字、语音和署名，供活动投屏和回看。"
-                : "Share this conversation, audio & credit for display and review."}{" "}
-              {live.board.direct ? (zh ? "现场直接上墙。" : "Live.") : zh ? "审核后展示。" : "Moderated."}
+              {zh ? "同意公开文字、语音和昵称。" : "Share my words, audio and name publicly."}{" "}
+              {zh ? "发出即上墙。" : "Posted immediately."}
             </span>
           </label>
-          {failed ? (
-            <div className="ny-clip">
-              <Clip file={failed} />
-              <button type="button" onClick={() => keep(undefined)}>
-                {zh ? "删除录音" : "Discard"}
-              </button>
-            </div>
-          ) : (
-            <Recorder
-              zh={zh}
-              send
-              onBusy={mic}
-              disabled={busy || !consent}
-              receive={(clip) => void send(clip)}
-            />
-          )}
           {sent > 0 && (
             <span key={sent} className="ny-biu" aria-hidden>
               <Microphone weight="fill" /> ✦

@@ -6,11 +6,13 @@ Last updated: 2026-12-31 04:13 Asia/Bangkok
 
 ## Now — 跨年现场版
 
-- [官网 #63](https://github.com/CMI-Community/Website/issues/63) · [ADR 0028](./adr/0028-new-year-live.md) · [跨年现场](../app/modules/new-year/Hall.tsx) · [互动接口](../workers/new-year.ts)。基于 v0.17.0，准备按清迈时间在 12 月 31 日全天使用。管理员现场码支持直接上墙，公开入口先审核。信件保存在浏览器。
+- [官网 #63](https://github.com/CMI-Community/Website/issues/63) · [ADR 0028](./adr/0028-new-year-live.md) · [跨年现场](../app/modules/new-year/Hall.tsx) · [互动接口](../workers/new-year.ts)。基于 v0.17.0，准备按清迈时间在 12 月 31 日全天使用。现场及线上投稿均直接上墙，现场码可协作勾选他人的采购。私人信件保存在浏览器，可选择向篝火发送仅含公开昵称的写信动态。
+- 文字弹幕经 WebSocket 发送到 [活动房间](../workers/new-year-room.ts)，使用休眠接口与房间自带 SQLite 保存，避开 D1 读写。发言者可撤回，管理员可以导出完整公开时间线。照片和 Logo 在浏览器端压至 500 KB 以内。
+- 九屏使用同一组 [品牌与时钟](../app/modules/new-year/Stage.tsx)。清迈午夜切换双语迎新和正计时。新增年初数字游民大会、野火计划、NOMADAY Market 与食天然四组回忆。年度片单收到结束通知才切换，哔哩哔哩可能需手动点「下一部」。
 - 篝火新增[烤棉花糖](../app/modules/new-year/Roast.tsx)和[手绘年度关键词](../app/modules/new-year/KeywordWall.tsx)。匿名串数使用 0017 中的独立票据表，分享图包含本机串数。
-- VERIFIED 原文时间点、两册漫画入口与七条视频的来源。预发布和正式站按 [0017](../migrations/0017_new_year_2026.sql) 和 [0018](../migrations/0018_new_year_collections.sql) 迁移。新增 [幸福瞬间与 Logo 创作](../app/modules/new-year/CollectionPage.tsx)，两处创作入口投稿到同一专题墙，修正首页湖面和帽尖裁切。UNKNOWN 实体投屏、微信扫码和真实直播。发布状态以版本记录为准。
+- VERIFIED 原文时间点、两册漫画入口与七条视频的来源。预发布和正式站按 [0017](../migrations/0017_new_year_2026.sql)、[0018](../migrations/0018_new_year_collections.sql) 和 [0019](../migrations/0019_new_year_fire.sql) 迁移。新增 [幸福瞬间与 Logo 创作](../app/modules/new-year/CollectionPage.tsx)，两处创作入口投稿到同一专题墙，修正首页湖面和帽尖裁切。UNKNOWN 实体投屏、微信扫码和真实直播。发布状态以版本记录为准。
 
-- VERIFIED 隔离环境以测试音频演练现场语音、弹幕审核、年度关键词同步、录播与转写对照、两个时钟和个人分享图。接入只读电台开播状态。原始录播和私人信件不上行。共同名单仅统计公开署名和匿名浏览器，不能推断真实独立人数。
+- VERIFIED 隔离环境以测试音频演练现场语音、弹幕直发、年度关键词同步、录播与转写对照、两个时钟和个人分享图。篝火播放条接入院子频道和开播时钟。公屏汇总公开投稿，按贡献续火，可在飘散与历史列表间切换。原始录播和私人信件不上行。共同名单仅统计公开署名和匿名浏览器，不能推断真实独立人数。
 
 ## Snapshot — CMI Radio
 

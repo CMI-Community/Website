@@ -21,12 +21,10 @@ function Preview({ file }: { file: File }) {
 
 export function MemoryUpload({
   zh,
-  direct,
   close,
   refresh,
 }: {
   zh: boolean;
-  direct: boolean;
   close: () => void;
   refresh: () => void;
 }) {
@@ -189,8 +187,8 @@ export function MemoryUpload({
                     ? "已上墙"
                     : "On the wall"
                   : zh
-                    ? "已保存 · 待审核"
-                    : "Saved · in review"}
+                    ? "已保存 · 未公开"
+                    : "Saved · Private"}
               </b>
             ) : (
               !busy && (
@@ -251,8 +249,7 @@ export function MemoryUpload({
           </button>
         ) : left.length ? (
           <button type="submit" className="ny-action">
-            {direct ? (zh ? "保存并上墙" : "Save & share") : zh ? "保存并送审" : "Submit for review"} ·{" "}
-            {left.length}
+            {zh ? "保存并上墙" : "Save & share"} · {left.length}
           </button>
         ) : (
           !!done && (

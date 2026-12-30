@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRoom } from "./room-client";
+import { withChat, chatFloor } from "./room";
 import { track } from "./participation-log";
 import { service, type Board, type NewEntry } from "./live-model";
 
@@ -30,8 +32,13 @@ export async function call<T>(subpath: string, admin: boolean, value?: unknown, 
   return data as T;
 }
 
+// Only the action, chosen public nickname and a random local receipt leave this device.
+export async function announce(kind: "letter" | "footprint", receipt: string, author: string) {
+  await call("/signal", false, { kind, receipt, author });
+  window.dispatchEvent(new Event("cmi:new-fire"));
+}
 export function useBoard(admin: boolean, screen: boolean) {
-  const [board, setBoard] = useState<Board>();
+  const [snapshot, setBoard] = useState<Board>();
   const [sync, setSync] = useState<"waiting" | "ok" | "error">("waiting");
   const [notice, setNotice] = useState("");
   const version = useRef(0);
@@ -47,17 +54,15 @@ export function useBoard(admin: boolean, screen: boolean) {
       if (n === version.current) setSync("error");
     }
   }, [admin]);
+  const room = useRoom(!!snapshot, refresh);
+  const board = useMemo(
+    () => snapshot && withChat(snapshot, room.entries, room.total),
+    [snapshot, room.entries, room.total],
+  );
   useEffect(() => {
-    let active = true,
-      timeout = 0;
-    async function loop() {
-      if (document.hidden || !active) return;
-      await refresh();
-      if (active) timeout = window.setTimeout(wake, screen ? 4000 : 7000);
-    }
+    let active = true;
     function wake() {
-      clearTimeout(timeout);
-      if (active) void loop();
+      if (active && !document.hidden) void refresh();
     }
     async function start() {
       const match = /^#onsite=([a-f0-9-]{36})$/.exec(location.hash);
@@ -71,9 +76,9 @@ export function useBoard(admin: boolean, screen: boolean) {
         );
         try {
           await call("/scan", false, { code: match[1] });
-          setNotice("已加入现场，确认公开后即可上墙。");
+          setNotice("已加入现场，可以和大家一起勾选买到的食材了。");
         } catch {
-          setNotice("现场码已过期或网络中断。请重新扫码，也可以先投稿。");
+          setNotice("现场码已刷新。你仍可以直接投稿。");
         }
         document.getElementById("photos")?.scrollIntoView();
       }
@@ -82,65 +87,39 @@ export function useBoard(admin: boolean, screen: boolean) {
     const begin = window.setTimeout(start, 0);
     document.addEventListener("visibilitychange", wake);
     window.addEventListener("online", wake);
+    window.addEventListener("cmi:new-fire", wake);
     return () => {
       active = false;
       clearTimeout(begin);
-      clearTimeout(timeout);
       document.removeEventListener("visibilitychange", wake);
       window.removeEventListener("online", wake);
+      window.removeEventListener("cmi:new-fire", wake);
     };
   }, [screen, refresh]);
   async function submit(value: NewEntry, photo?: Blob) {
-    const result = await call<{ visible: number; id: number }>("", admin, value, photo);
+    const result =
+      value.kind === "chat"
+        ? await room.say(value)
+        : await call<{ visible: number; id: number }>("", admin, value, photo);
     track("day:" + result.id, {
       kind: value.kind,
       name: value.author,
       ...(value.kind === "voice" || value.kind === "chat" ? { body: value.body, room: value.detail } : {}),
     });
-    await refresh();
-    return !!result.visible;
+    if (value.kind !== "chat") await refresh();
+    return result;
   }
   async function edit(id: number, action: "remove" | "approve" | "list" | "buy") {
     try {
       await call("/edit", admin, { action, id });
       if (action === "remove") track("day:" + id);
-      await refresh();
+      if (id < chatFloor) await refresh();
     } catch (e) {
       setNotice(e instanceof Error ? e.message : "操作失败，请再试一次。");
     }
   }
-  return { board, sync, submit, edit, notice, setNotice, admin };
+  return { board, snapshot, room, sync, submit, edit, notice, setNotice, admin, refresh };
 }
 export type LiveBoard = ReturnType<typeof useBoard>;
 
-// Re-encode a browser-decoded still onto an opaque canvas, dropping the original metadata.
-export async function resizePhoto(file: File, archive = false) {
-  if (file.size > 30 * 1024 * 1024 || !/^image\/(jpeg|png|webp|heic|heif|avif)$/i.test(file.type))
-    throw Error("请选 30 MB 内的照片。 · Choose a photo under 30 MB.");
-  const image = new Image();
-  image.src = URL.createObjectURL(file);
-  try {
-    await image.decode();
-    if (image.naturalWidth * image.naturalHeight > 65000000) throw Error();
-    const canvas = document.createElement("canvas");
-    const ctx = canvas.getContext("2d", { alpha: false });
-    if (!ctx) throw Error();
-    for (const size of archive ? [2560, 2048, 1600, 1280] : [1600, 1280, 1024]) {
-      const k = Math.min(1, size / Math.max(image.naturalWidth, image.naturalHeight));
-      canvas.width = Math.max(1, Math.round(image.naturalWidth * k));
-      canvas.height = Math.max(1, Math.round(image.naturalHeight * k));
-      ctx.fillStyle = "#fffbef";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-      const blob = await new Promise<Blob | null>((done) =>
-        canvas.toBlob(done, "image/jpeg", archive ? 0.92 : 0.84),
-      );
-      if (blob && blob.size <= (archive ? 3000000 : 1000000)) return blob;
-    }
-    throw Error();
-  } catch {
-    throw Error("无法处理这张照片，请换一张 JPG 或截图。 · Try a JPG or a screenshot.");
-  } finally {
-    URL.revokeObjectURL(image.src);
-  }
-}
+export { resizePhoto } from "./photo";

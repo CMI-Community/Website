@@ -51,10 +51,8 @@ export function useCollection(
   useEffect(() => {
     if (!path) return;
     let dead = false,
-      version = 0,
-      timer = 0;
+      version = 0;
     async function refresh() {
-      clearTimeout(timer);
       if (dead || document.hidden) return;
       const current = ++version;
       try {
@@ -64,14 +62,14 @@ export function useCollection(
         if (!dead && current === version)
           set((prev) => ({ path, failed: true, page: prev?.path === path ? prev.page : undefined }));
       }
-      if (!dead && current === version) timer = window.setTimeout(refresh, tv ? 4000 : 7000);
     }
     void refresh();
     document.addEventListener("visibilitychange", refresh);
     window.addEventListener("online", refresh);
+    window.addEventListener("nye:gallery", refresh);
     return () => {
       dead = true;
-      clearTimeout(timer);
+      window.removeEventListener("nye:gallery", refresh);
       document.removeEventListener("visibilitychange", refresh);
       window.removeEventListener("online", refresh);
     };

@@ -31,7 +31,7 @@ try {
     result.flatMap((entry) => entry.results ?? []).map((row) => row.name).filter(Boolean),
   );
   const required = [
-    "nye_wall", "nye_air", "nye_roasts", "nye_pass", "nye_budget", "nye_collections", "nye_pictures",
+    "nye_wall", "nye_air", "nye_roasts", "nye_fire", "nye_pass", "nye_budget", "nye_collections", "nye_pictures",
     "public_counts",
     "auth_users",
     "auth_sessions",

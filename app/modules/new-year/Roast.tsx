@@ -118,8 +118,7 @@ export function Roast({ zh, live }: Props) {
       <button type="button" className="ny-roast-entry" disabled={!hydrated} onClick={() => open(true)}>
         <SweetStick />
         <span>{zh ? "烤棉花糖" : "Roast a skewer"}</span>
-        <small>
-          {zh ? "今晚 " : "All "}
+        <small aria-label={zh ? "今晚共烤了 " + total + " 串" : "Tonight: " + total}>
           <b>{total}</b>
           {zh ? " 串" : ""}
         </small>
@@ -210,7 +209,7 @@ function Cook({ live, zh, total }: Props & { total: number }) {
           {zh ? " 串" : ""}
         </span>
       </div>
-      <Sparks live={live} zh={zh} />
+      <Sparks live={live} zh={zh} compact />
       <button
         type="button"
         ref={point}

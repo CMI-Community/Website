@@ -66,13 +66,34 @@ export function KeywordWall({
         </div>
         <div className="ny-word-list">
           {words
-            .filter((w) => !w.achievement)
+            .filter((w) => !w.achievement && !w.souvenir && w.id !== "cross")
             .map((w) => (
               <button type="button" key={w.id} data-keepsake={w.id} onClick={() => pick(w.id)}>
                 <span>{w.title[lang]}</span>
               </button>
             ))}
         </div>
+      </div>
+      <button type="button" className="ny-cross" onClick={() => pick("cross")}>
+        <svg aria-hidden viewBox="0 0 88 64" fill="none" strokeWidth="2">
+          <ellipse cx="32" cy="32" rx="25" ry="24" stroke="#ffbf83" />
+          <ellipse cx="56" cy="32" rx="25" ry="24" stroke="#92dcc7" />
+          <path d="M44 11Q44 31 26 32Q44 33 44 53Q44 33 62 32Q44 31 44 11" fill="#ffe8a5" />
+        </svg>
+        <span>{words.find((w) => w.id === "cross")?.title[lang]}</span>
+        <StarFour weight="fill" />
+      </button>
+      <div className="ny-souvenirs">
+        {words
+          .filter((w) => w.souvenir)
+          .map((w) => (
+            <button type="button" key={w.id} onClick={() => pick(w.id)} data-souvenir={w.id}>
+              <span>
+                <Keepsake name={w.id} />
+                <strong>{w.title[lang]}</strong>
+              </span>
+            </button>
+          ))}
       </div>
       {!!extras.length && (
         <div className="ny-word-list ny-more-words">
@@ -110,21 +131,13 @@ export function KeywordWall({
               wait(true);
               say("");
               try {
-                const direct = await live.submit({
+                await live.submit({
                   kind: "keyword",
                   body: get("word"),
                   author: get("name"),
                   detail: get("question"),
                 });
-                say(
-                  direct
-                    ? zh
-                      ? "已经上墙。"
-                      : "Added."
-                    : zh
-                      ? "已送审，通过后就能一起聊。"
-                      : "Awaiting review.",
-                );
+                say(zh ? "已经上墙。" : "Added.");
                 open(false);
               } catch (err) {
                 say(err instanceof Error ? err.message : "请重试");
@@ -153,7 +166,7 @@ export function KeywordWall({
             </label>
             {info && <p role="alert">{info}</p>}
             <button type="submit" disabled={busy} className="ny-action">
-              {live.board?.direct ? (zh ? "上墙" : "Post") : zh ? "送交审核" : "Submit for review"}
+              {zh ? "上墙" : "Post"}
             </button>
           </form>
         </Modal>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { ArrowLeft, ArrowUp, Check, PaintBrush, Sparkle, UploadSimple, X } from "@phosphor-icons/react/ssr";
 import { contribute, collectionUrl } from "../../new-year/collections";
 import { getName } from "../../new-year/participation-log";
+import { compactJpeg } from "../../new-year/photo";
 import { call } from "../../new-year/board";
 import type { mount } from "../glass/mount";
 import { api, offsite, upload, errorText } from "./community-api";
@@ -209,8 +210,8 @@ function Publish({
               ? "这件作品已登上跨年 Logo 创作墙。"
               : "Your Logo is on the New Year wall."
             : zh
-              ? "作品已保存。审核通过后会出现在创作墙上，你现在就可以查看自己的投稿。"
-              : "Saved for review. See your entry now, or visit the public wall after approval."}
+              ? "作品已保存，可在「我的投稿」里查看。"
+              : "Saved. Find it in My entries."}
         </p>
         <a
           className="gc-button gc-solid"
@@ -237,10 +238,7 @@ function Publish({
               throw Error(
                 zh ? "征集已暂停，作品仍保留在本机。" : "Submissions paused. Your local draft remains.",
               );
-            const blob = await new Promise<Blob | null>((resolve) =>
-              artwork.current!.toBlob(resolve, "image/jpeg", 0.95),
-            );
-            if (!blob) throw Error(zh ? "暂时无法导出，请重试。" : "Could not export. Please retry.");
+            const blob = await compactJpeg(artwork.current!, true);
             submission.current ||= crypto.randomUUID();
             const saved = await contribute(
               "logo",
@@ -297,8 +295,8 @@ function Publish({
           <input type="checkbox" required />
           <span>
             {zh
-              ? "同意将上方作品和配文保存到跨年专题，展示在官网和大屏。署名会列入共同参与名单。现场扫码后直接展示，普通投稿先审核。"
-              : "Save this image and text to the New Year wall for public display with name credit. On-site entries appear immediately. Other submissions are reviewed."}
+              ? "同意将上方作品和配文保存到跨年专题，展示在官网和大屏。署名会列入共同参与名单。提交后直接上墙。"
+              : "Save this image and text to the New Year wall for public display with name credit. Your work appears immediately."}
           </span>
         </label>
       ) : (

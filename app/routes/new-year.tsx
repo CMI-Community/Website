@@ -15,6 +15,7 @@ import { requireAdminPage } from "../modules/activities/admin.server";
 import { Stage } from "../modules/new-year/Stage";
 import { Hall, HostDesk } from "../modules/new-year/Hall";
 import { CollectionPage } from "../modules/new-year/CollectionPage";
+import "../modules/new-year/objects.css";
 import { screens } from "../modules/new-year/live-model";
 
 export function meta({ location }: Route.MetaArgs) {

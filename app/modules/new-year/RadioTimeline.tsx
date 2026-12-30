@@ -1,7 +1,9 @@
 import { useEffect, useState, useRef, type ChangeEvent } from "react";
 import { call, type LiveBoard } from "./board";
-import { voiceUrl, type Entry } from "./live-model";
-import { absolute } from "./participation-log";
+import { pictureUrl, voiceUrl, type FireItem, type Entry } from "./live-model";
+import { fileUrl } from "./collections";
+import { asFireItem, type Chat } from "./room";
+import { absolute, promptLabel } from "./participation-log";
 import { downloadFile } from "./letters";
 import { Controls } from "./Participation";
 import { messages } from "./Messages";
@@ -40,13 +42,97 @@ async function peaks(file: File) {
   }
   return bins;
 }
+async function pages<T extends { id: number }>(endpoint: string) {
+  const entries: T[] = [];
+  let before = 0;
+  for (;;) {
+    const page = await call<{ entries: T[]; more: boolean }>(
+      endpoint + (before ? "?before=" + before : ""),
+      false,
+    );
+    entries.push(...page.entries);
+    if (!page.more || !page.entries.length) return entries;
+    before = page.entries[page.entries.length - 1].id;
+  }
+}
+
+// Export in the host's browser. Media stays behind the usual visibility checks.
+function ExportNight({ live }: { live: LiveBoard }) {
+  const [busy, wait] = useState(false),
+    [status, say] = useState("");
+  async function save() {
+    wait(true);
+    say("");
+    try {
+      const [stream, chat, { markers }] = await Promise.all([
+        pages<FireItem>("/stream"),
+        pages<Chat>("/chat"),
+        call<{ markers: Mark[] }>("/markers", true),
+      ]);
+      const entries = [...stream, ...chat.map(asFireItem)].sort((a, b) => a.at - b.at || a.id - b.id);
+      const events = entries.map((r) => {
+        const media = r.ref
+          ? r.kind === "voice"
+            ? voiceUrl(r.ref)
+            : r.kind === "photo"
+              ? pictureUrl(r.ref)
+              : r.kind === "memory" || r.kind === "logo"
+                ? fileUrl(r.ref)
+                : undefined
+          : undefined;
+        const item =
+          r.kind === "grocery"
+            ? live.snapshot?.entries.find((i) => i.kind === "grocery" && i.id === r.ref)
+            : undefined;
+        return {
+          id: r.id,
+          kind: r.kind,
+          at: r.at,
+          localTime: absolute(r.at),
+          author: r.author,
+          body: r.body,
+          detail: r.detail,
+          topic:
+            r.kind === "chat" || r.kind === "voice"
+              ? promptLabel(r.detail, true, live.snapshot?.entries)
+              : undefined,
+          media: media ? new URL(media, location.origin).href : undefined,
+          bought: item?.bought,
+          priceSatang: item?.price,
+        };
+      });
+      const data = { zone: "Asia/Bangkok", timeUnit: "ms", exportedAt: Date.now(), events, markers };
+      downloadFile(
+        new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
+        "CMI-2026-public-timeline.json",
+      );
+      say("已导出 " + events.length + " 条公开动态和 " + markers.length + " 个话题标记。");
+    } catch {
+      say("没有读完全部记录，请稍后重试。");
+    } finally {
+      wait(false);
+    }
+  }
+  return (
+    <>
+      <button type="button" className="ny-link" disabled={busy || !live.snapshot} onClick={save}>
+        {busy ? "正在整理…" : "导出全场公开记录 JSON"}
+      </button>
+      {status && <span role="status">{status}</span>}
+    </>
+  );
+}
+
 export function RadioTimeline({ live }: { live: LiveBoard }) {
   const [opened, toggle] = useState(false);
   return (
     <div className="ny-timeline">
-      <button type="button" className="ny-action" aria-expanded={opened} onClick={() => toggle(!opened)}>
-        {opened ? "收起录播对照" : "电台录播 · 弹幕时间轴"}
-      </button>
+      <div className="ny-tools">
+        <button type="button" className="ny-action" aria-expanded={opened} onClick={() => toggle(!opened)}>
+          {opened ? "收起录播对照" : "电台录播 · 弹幕时间轴"}
+        </button>
+        <ExportNight live={live} />
+      </div>
       {opened && <Review live={live} />}
     </div>
   );
@@ -83,7 +169,7 @@ function Review({ live }: { live: LiveBoard }) {
     base = when(start),
     hasStart = Number.isFinite(base);
   const cues = cueSheet(
-    messagesList,
+    [...new Map([...messagesList, ...live.room.entries].map((row) => [row.id, row])).values()],
     marks,
     hasStart ? base : 0,
     Math.round(delay * 1000),
@@ -96,30 +182,41 @@ function Review({ live }: { live: LiveBoard }) {
     (c.topic + c.body + c.name).toLowerCase().includes(filter.trim().toLowerCase()),
   );
   useEffect(() => {
-    let active = true,
-      timer = 0;
+    let active = true;
+    let revision = 0;
+    const withdrawn = new Set<number>();
+    const withdraw = (event: Event) => {
+      withdrawn.add((event as CustomEvent<number>).detail);
+      store((rows) => rows.filter((row) => !withdrawn.has(row.id)));
+    };
     async function update() {
       try {
-        const [data, m] = await Promise.all([
+        const id = ++revision;
+        const [data, m, chat] = await Promise.all([
           messages(Infinity),
           call<{ markers: Mark[] }>("/markers", true),
+          pages<Chat>("/chat"),
         ]);
-        if (active) {
-          store(data.entries);
+        if (active && id === revision) {
+          store([...data.entries, ...chat].filter((row) => !withdrawn.has(row.id)));
           remember(m.markers);
           warn(false);
         }
       } catch {
         if (active) warn(true);
       }
-      if (active) timer = window.setTimeout(update, 14000);
     }
+    window.addEventListener("nye:voice", update);
+    window.addEventListener("nye:air", update);
+    window.addEventListener("nye:withdraw", withdraw);
     void update();
     return () => {
       active = false;
-      clearTimeout(timer);
+      window.removeEventListener("nye:voice", update);
+      window.removeEventListener("nye:air", update);
+      window.removeEventListener("nye:withdraw", withdraw);
     };
-  }, []);
+  }, [live.room.epoch]);
   useEffect(() => {
     let active = true;
     async function listen() {

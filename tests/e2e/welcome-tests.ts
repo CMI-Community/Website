@@ -8,6 +8,7 @@ export function defineWelcomeTests(waytoagiUrl: string) {
   test("New Year invitation links to the complete illustrated article and both books", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.clock.setFixedTime(new Date("2026-12-30T10:00:00+07:00"));
+    await page.route("**/api/v1/nye", route => route.fulfill({json:{entries:[],open:true,onsite:false,direct:true,roasts:0}}));
     const pages: string[] = [];
     page.on("request", req => { if (/books\/\d-\d+\.webp/.test(req.url())) pages.push(req.url()); });
     await page.goto("/?lang=zh", { waitUntil: "domcontentloaded" });
@@ -19,10 +20,18 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     await expect(page.locator("#schedule li").nth(4)).toContainText("20:26");
     await page.locator('.ny-dock a[href="#fire"]').click();
     await expect(page.locator("#fire .ny-camp-body > h3")).toBeInViewport();
-    await expect(page.locator("#fire .ny-question")).toContainText("哪一刻");
+    await expect(page.locator("#fire .ny-question")).toContainText("这一年，你过得好吗？");
     await page.locator(".ny-question button").first().click();
-    await expect(page.locator("#fire .ny-question")).toContainText("感动");
-    await expect(page.locator("#fire .ny-camp-body > h3")).toHaveText("赛博篝火夜聊");
+    await expect(page.locator("#fire .ny-question")).toContainText("生活真好");
+    await expect(page.locator("#fire .ny-camp-body > h3")).toHaveText("聊聊你的 2026 和 2027");
+    await expect(page.locator("#fire .ny-tuner")).toContainText("赛博篝火夜聊");
+    await expect(page.locator(".ny-topic-nav [data-main=true]")).toHaveCount(3);
+    await page.locator(".ny-modes button").last().click();
+    await expect(page.locator(".ny-camp .ny-ledger")).toBeVisible();
+    await page.locator(".ny-modes button").first().click();
+    await expect(page.locator(".ny-topic-nav button")).toHaveCount(6);
+    await expect(page.locator("#words .ny-cross")).toContainText("我与 CMI 交汇的瞬间");
+    await expect(page.locator("#words .ny-souvenirs button")).toHaveCount(4);
     await page.locator(".ny-roast-entry").click();
     const grill = page.locator(".ny-grill");
     await expect(grill).toHaveAttribute("data-phase", "idle");
@@ -39,13 +48,16 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     await page.locator(".ny-follow button").last().click();
     await expect(page.locator(".ny-prompt")).toContainText("坐在火边");
     await page.locator(".ny-prompt").click();
-    await expect(page.locator(".ny-prompt")).toContainText("感动");
+    await expect(page.locator(".ny-prompt")).toContainText("生活真好");
     await expect(page.locator(".ny-milestones button")).toHaveCount(6);
     await page.locator(".ny-milestones button").first().click();
     await expect(page.locator(".ny-prompt")).toContainText("有人出摊");
     await expect(page.locator(".ny-follow button")).toHaveCount(3);
     await page.locator(".ny-bubble").click();
     await expect(page.locator("dialog.ny-chat")).toBeVisible();
+    await expect(page.locator(".ny-say textarea[name=chat]")).toHaveAttribute("rows", "3");
+    await expect(page.locator(".ny-say-controls .ny-hold")).toBeVisible();
+    await expect(page.locator(".ny-say-controls .ny-action")).toBeVisible();
     await page.locator(".ny-chat header button").click();
     await page.locator(".nye-entry a").last().click();
     await expect(page.locator(".nye-article img")).toHaveCount(14);
@@ -72,6 +84,51 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     await expect(image).toHaveAttribute("src", /2-18\.webp$/);
     await page.getByRole("link", { name: "回专页" }).click();
     await expect(page.locator(".nye-shelf h2")).toBeInViewport();
+  });
+
+  test("New Year screens keep the brand and count forward at Chiang Mai midnight", async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2026-12-31T23:59:59+07:00"));
+    await page.goto("/new-year/2026?screen=schedule");
+    const clock=page.locator(".ny-party-clock");
+    await expect(clock.locator("time")).toHaveText("00:00:01");
+    await page.clock.setFixedTime(new Date("2027-01-01T00:00:00+07:00"));
+    await expect(clock).toContainText("Welcome to 2027");
+    await expect(clock.locator("time")).toHaveText("+00:00:00");
+    await page.clock.setFixedTime(new Date("2027-01-01T01:03:02+07:00"));
+    const tabs=page.locator(".ny-scene-tabs>button");
+    await expect(tabs).toHaveCount(9);
+    for(const tab of await tabs.all()){
+      await tab.click();
+      await expect(tab).toHaveAttribute("aria-pressed","true");
+      await expect(page.locator(".ny-signature img")).toBeVisible();
+      await expect(page.locator(".ny-signature")).toContainText("CMI Community");
+      await expect(clock.locator("img")).toBeVisible();
+      await expect(clock.locator("time")).toHaveText("+01:03:02");
+    }
+  });
+
+  test("the programme moves once on an end signal from its own player", async ({ page })=>{
+    await page.route(/^https:\/\/(www\.youtube-nocookie\.com|player\.bilibili\.com)\//, route=>route.fulfill({contentType:"text/html",body:"<body>Test player</body>"}));
+    await page.goto("/new-year/2026?screen=cinema");
+    await expect(page.locator(".ny-projection iframe")).toHaveCount(0);
+    await expect(page.locator(".ny-party-clock")).toBeVisible();
+    await page.locator(".ny-marquee").click();
+    const player=page.frameLocator(".ny-projection iframe").locator("body");
+    const entries=page.locator(".ny-projection li button");
+    await expect(player).toHaveText("Test player");
+    await player.evaluate(()=>parent.postMessage({event:"onStateChange",info:2},"*"));
+    await expect(entries.nth(0)).toHaveAttribute("aria-pressed","true");
+    await player.evaluate(()=>{for(let i=0;i<2;i++)parent.postMessage({event:"onStateChange",info:0},"*")});
+    await expect(entries.nth(1)).toHaveAttribute("aria-pressed","true");
+    const toggle=page.locator(".ny-sequence [role=switch]");
+    await toggle.click();
+    await player.evaluate(()=>parent.postMessage({type:"ended"},"*"));
+    await expect(entries.nth(1)).toHaveAttribute("aria-pressed","true");
+    await toggle.click();
+    await player.evaluate(()=>parent.postMessage({type:"ended"},"*"));
+    await expect(entries.nth(2)).toHaveAttribute("aria-pressed","true");
+    await entries.last().click();
+    await expect(page.locator(".ny-skip")).toHaveCount(0);
   });
 
   test("the New Year galleries separate private drafts from the public screens", async ({page})=>{

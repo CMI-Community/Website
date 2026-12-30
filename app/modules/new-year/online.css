@@ -11,10 +11,6 @@
 .ny-hall .ny-bubble{position:fixed;right:clamp(12px,2.6vw,40px);bottom:calc(18px + env(safe-area-inset-bottom));z-index:26;display:flex;align-items:center;gap:9px;color:#fff8e6;background:#aa3824;box-shadow:0 5px 25px #381d073b;border:2px solid #ffe7b9;padding:13px 20px;font-weight:750;border-radius:40px}
 .ny-bubble svg{font-size:24px}
 .nye-issue audio{max-width:100%;width:330px;height:43px;vertical-align:middle}
-.ny-fire-actions{position:absolute;bottom:1%;left:69%;transform:translateX(-50%);display:flex;gap:1.6em;align-items:center;justify-content:center;color:#ffe3a4;white-space:nowrap;font-size:clamp(13px,1.1vw,30px);font-weight:700;z-index:2;text-shadow:0 2px 4px #070f29}
-.ny-fire-actions :is(button,a){display:inline-flex;align-items:center;min-height:40px;gap:.45em;justify-content:center;color:inherit}
-.ny-fire-actions svg{font-size:1.4em}
-.ny-fire-actions :is(button,a):hover{text-decoration:underline}
 .ny-sparks{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .ny-sparks .ny-spark{position:absolute;display:flex;min-width:0;max-width:31%;gap:.53em;align-items:center;font-weight:650;color:#fff3d7;pointer-events:auto;background:#0c183bda;box-shadow:0 2px 25px #ff9e3938,inset 0 0 0 1px #ffd68563;border-radius:2em;padding:.57em 1.1em;font-size:clamp(14px,1.34vw,36px);animation:ny-spark-rise 7.7s ease-in-out both}
 .ny-spark span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
