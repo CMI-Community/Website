@@ -1,14 +1,13 @@
 # CMI 官网 Project Workpad
 
-Last updated: 2026-12-30 11:37 Asia/Bangkok
+Last updated: 2026-12-30 11:59 Asia/Bangkok
 
 这是本项目唯一动态工作台。它只保存可操作的当前状态和链接，不复制 Issue、PR、日志或聊天全文。
 
-## Now — 2026 跨年特辑（候选）
+## Snapshot — 2026 跨年特辑
 
-- VERIFIED（本地）[首页 #63](https://github.com/CMI-Community/Website/issues/63) · [节日首屏](../app/modules/new-year/Festival.tsx) · [跨年专页](../app/routes/new-year.tsx)。中英文首页共用临时装饰，专页收录中文邀请函配图 14 张、上篇 20 页和下篇 19 页。[阅读器](../app/modules/new-year/Comics.tsx) 按页加载，首页不预取漫画内页。无数据库改动，待预发布与正式站核验。
-- VERIFIED（本地）[显示时段](../app/modules/new-year/season.ts) 按清迈时间从 2026 年 12 月 27 日开始，2027 年 1 月 1 日零点换成新年祝福并结束报名引导，1 月 2 日零点撤下首页装饰。专页继续保留原海报。原倒计时仍按访客本地时间运行。
-- VERIFIED [日期与素材检查](../tests/new-year.test.ts) · [首页及阅读流程](../tests/e2e/welcome-tests.ts)。跨年及关联交互 18 项通过。默认时限下部分全站检查超时，延长时限分步复核后单元测试 185 通过、2 项缺 Swift 样本跳过，浏览器测试 98 通过、4 项按设备跳过。构建、打包预演和截图清单检查通过。UNKNOWN 真机微信显示与实际入群状态。
+- VERIFIED [v0.16.1](./releases/v0.16.1.md) · [首页 #63](https://github.com/CMI-Community/Website/issues/63) · [主站 #121](https://github.com/CMI-Community/Website/pull/121) · [正式部署 8950357378](https://github.com/CMI-Community/Website/actions/runs/52682906313/job/163041070159)。中英文节日首页和[跨年专页](https://cmi.community/new-year/2026)随 `eb27eef` 一起上线，含 14 张配图和两册 39 页漫画。无数据库变更，回退点为 v0.16.0。
+- VERIFIED [节日时段](../app/modules/new-year/season.ts)按清迈时间在元旦零点切换祝福，1 月 2 日零点恢复原首页，专页继续保留。[素材检查](../tests/new-year.test.ts) · [阅读流程](../tests/e2e/welcome-tests.ts)。正式站双语桌面与手机尺寸点击验证通过，61 个静态文件逐一核对。UNKNOWN 实体手机、微信和实际入群。全站归档见 [GitHub Release](https://github.com/CMI-Community/Website/releases/tag/v0.16.1)。
 
 ## Snapshot — 社区地图与独立地点
 
