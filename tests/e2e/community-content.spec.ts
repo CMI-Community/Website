@@ -744,6 +744,9 @@ test("map visitors find a shop, vote once, post, and an editor can update the pl
     const vote = await other.request.post(route + "/vote", { headers, data: {} });
     expect(await vote.json()).toEqual({ votes: before.votes + Number(!before.voted), voted: true });
     const comment = "<em>" + suffix + "</em>";
+    // A returning voter can see an already-pressed vote on the server-rendered page.
+    // Wait for the detail page to hydrate before editing the controlled field.
+    await expect(page.locator(".cm-language a").first()).toHaveAttribute("href", /^https?:/);
     await page.getByLabel("留言内容").fill(comment);
     await page.getByRole("button", { name: "发布留言" }).click();
     await expect(page.locator("#comments article").first()).toContainText(comment);

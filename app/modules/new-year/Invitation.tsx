@@ -48,7 +48,7 @@ export function Invitation({ closed }: { closed: boolean }) {
       {c.body.map(block => <Paragraph key={block} block={block}/>)}
     </section>)}
     <section id="join">
-      <h2>{closed ? "入园须知 · 活动已结束" : "入园须知"}</h2>
+      <h2>{closed ? "现场须知 · 活动已结束" : "现场须知"}</h2>
       {!closed && <a className="nye-skip" href="#poster">直接看报名二维码 <ArrowDown size={16}/></a>}
       <Picture n={12}/>
       <a className="nye-maplink" rel="noopener noreferrer" target="_blank"

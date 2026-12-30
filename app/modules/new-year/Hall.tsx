@@ -172,22 +172,49 @@ export function Hall({
         <div className="nye-jacket">
           <div className="nye-editorial">
             <div className="nye-kicker">
-              <StarFour weight="fill" />
-              CMI STUDIO<span>2026.12.31</span>
+              <time dateTime="2026-12-31">2026.12.31</time>
+              <StarFour weight="fill" aria-hidden />
+              <span>{zh ? "清迈现场 · 线上同步" : "Chiang Mai · Online"}</span>
             </div>
             <h1>
               {zh ? (
                 <>
-                  跨年<span>一日幼稚园</span>
+                  <em>CMI</em> 社区跨年庆典
                 </>
               ) : (
                 <>
-                  New Year’s Eve<span>Recess for grown-ups</span>
+                  CMI New Year’s
+                  <br />
+                  Celebration
                 </>
               )}
             </h1>
+            <p className="nye-salute">
+              {zh
+                ? now < bells
+                  ? "2026，感谢有你"
+                  : "2027，元旦快乐"
+                : now < bells
+                  ? "Thank you for sharing 2026 with us"
+                  : "Happy New Year, 2027"}
+              <StarFour weight="fill" aria-hidden />
+            </p>
             <p className="nye-lead">
-              {zh ? "装了一年大人，今晚终于可以露馅了。" : "We’ve acted like grown-ups all year. Let’s play!"}
+              {now < bells ? (
+                zh ? (
+                  <>
+                    这一年，辛苦了。无论你在清迈还是远方，
+                    <br />
+                    今晚，我们一起迎接 2027 年元旦。
+                  </>
+                ) : (
+                  "Join us in Chiang Mai or from afar as we welcome 2027 together."
+                )
+              ) : zh ? (
+                "感谢你与我们一起跨年。愿新的一年，我们还有许多相聚的日子。"
+              ) : (
+                "Thank you for seeing in the new year with us. Here’s to more time together."
+              )}
             </p>
             <div className="nye-entry">
               <a href={screenUrl(zh, "schedule")}>
@@ -200,14 +227,15 @@ export function Hall({
               </a>
             </div>
             <div className="ny-address">
-              {zh ? "清迈时间 10:00 至次日零点" : "10 am to midnight in Chiang Mai"}　·　
+              {zh ? "清迈时间 10:00 至午夜" : "10 am to midnight in Chiang Mai"}
+              {" · "}
               <a href={article + "#join"}>
                 {closed
                   ? zh
-                    ? "入园须知 · 已结束"
+                    ? "现场活动已结束"
                     : "Event ended"
                   : zh
-                    ? "入园须知与报名"
+                    ? "现场报名与须知"
                     : "Details & sign-up"}{" "}
                 <ArrowUpRight />
               </a>
@@ -331,7 +359,7 @@ export function Hall({
           {zh ? "回到漫画" : "Back to books"}
         </a>
         <a className="ny-link" href={article}>
-          {zh ? "第二页 · 跨年邀请函全文" : "Page 2 · Full invitation"} <ArrowRight />
+          {zh ? "第二页 · 跨年邀请函" : "Page 2 · Invitation"} <ArrowRight />
         </a>
       </footer>
     </main>

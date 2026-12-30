@@ -7,6 +7,7 @@ Last updated: 2026-12-31 04:13 Asia/Bangkok
 ## Now — 跨年现场版
 
 - [官网 #63](https://github.com/CMI-Community/Website/issues/63) · [ADR 0028](./adr/0028-new-year-live.md) · [跨年现场](../app/modules/new-year/Hall.tsx) · [互动接口](../workers/new-year.ts)。基于 v0.17.0，准备按清迈时间在 12 月 31 日全天使用。现场及线上投稿均直接上墙，现场码可协作勾选他人的采购。私人信件保存在浏览器，可选择向篝火发送仅含公开昵称的写信动态。
+- 首页整幅烟花插画与金色入场券共用一个庆典入口。专页问候「2026，感谢有你」，两册漫画留在首屏。更新邀请函开场、分享标题及大屏日程，原活动安排与报名图保留。
 - 文字弹幕经 WebSocket 发送到 [活动房间](../workers/new-year-room.ts)，使用休眠接口与房间自带 SQLite 保存，避开 D1 读写。发言者可撤回，管理员可以导出完整公开时间线。照片和 Logo 在浏览器端压至 500 KB 以内。
 - 九屏使用同一组 [品牌与时钟](../app/modules/new-year/Stage.tsx)。清迈午夜切换双语迎新和正计时。新增年初数字游民大会、野火计划、NOMADAY Market 与食天然四组回忆。年度片单收到结束通知才切换，哔哩哔哩可能需手动点「下一部」。
 - 篝火新增[烤棉花糖](../app/modules/new-year/Roast.tsx)和[手绘年度关键词](../app/modules/new-year/KeywordWall.tsx)。匿名串数使用 0017 中的独立票据表，分享图包含本机串数。

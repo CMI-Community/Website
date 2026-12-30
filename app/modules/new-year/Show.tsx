@@ -50,7 +50,15 @@ export function Agenda({
   return (
     <div className="ny-times">
       <div className="ny-tools ny-bar">
-        <h2>{zh ? "今天怎么过" : "Our day together"}</h2>
+        <h2>
+          {tv
+            ? zh
+              ? "CMI 社区跨年庆典"
+              : "CMI New Year’s Celebration"
+            : zh
+              ? "庆典日程"
+              : "Celebration schedule"}
+        </h2>
         <div className="ny-tools">
           <span className="ny-local">
             <i />

@@ -2,7 +2,7 @@ import { ArrowLeft, CaretRight } from "@phosphor-icons/react/ssr";
 import { isProgram, programEntryUrl, programUrl, programs, type Language, type Program } from "./programs";
 
 const labels = {
-  newYear: ["2026 跨年特辑", "New Year’s Eve 2026"],
+  newYear: ["2026 跨年庆典", "New Year’s Celebration"],
   place: ["地点", "Place"], search: ["全站搜索", "Search"],
   map: ["地图", "Map"],
   versions: ["版本记录", "Version history"],

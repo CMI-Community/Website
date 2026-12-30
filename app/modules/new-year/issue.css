@@ -30,20 +30,27 @@
 }
 .nye-kicker,.nye-entry,.nye-entry a,.nye-facts>div,.nye-shelf h2,.nye-book-cta,.nye-byline,
 .nye-skip,.nye-maplink,.nye-top,.nye-index,.nye-index a,.nye-article #schedule a{display:flex;align-items:center}
-.nye-kicker{font-size:clamp(12px,1vw,16px);letter-spacing:.16em;color:#9a411f;font-weight:800;gap:.8em}
-.nye-kicker svg{color:var(--red);font-size:1.28em}
-.nye-kicker span{border-left:1px solid #ce9265;padding-left:1em;line-height:1.2}
+.nye-editorial{min-width:0;container-type:inline-size}
+.nye-kicker{gap:.95em;color:#903918;font-size:clamp(12px,2.75cqw,16px);font-weight:700;line-height:1.5;letter-spacing:.09em}
+.nye-kicker time{font-variant-numeric:tabular-nums;letter-spacing:.16em}
+.nye-kicker svg{color:#cc8128;font-size:1.1em}
+.nye-kicker:lang(en){letter-spacing:.04em}
 .nye-editorial h1{
-  font-size:clamp(38px,5.05vw,80px);font-weight:850;line-height:1.11;
-  margin:.36em 0 .41em;letter-spacing:-.06em;transform:rotate(-3deg);transform-origin:left bottom
+  margin:.32em 0 .42em;font:780 11.35cqw/1.18 "Songti SC","STSong","Noto Serif CJK SC","SimSun",serif;
+  letter-spacing:.012em;color:#102041
 }
-.nye-editorial h1 span{
-  position:relative;display:inline-block;color:var(--red);margin-left:.05em;
-  background:linear-gradient(176deg,transparent 75%,#ffd564 76% 88%, transparent 89%)
+.nye-editorial h1 em{font:italic 520 1.1em/.86 "CMI Display",Georgia,serif;letter-spacing:-.055em;margin-right:.05em}
+.nye-editorial:lang(en) h1{font:530 13.4cqw/.98 "NYE Newsreader",Georgia,serif;letter-spacing:-.04em;margin:.35em 0 .26em}
+.nye-salute{display:flex;align-items:center;font:700 clamp(19px,5cqw,32px)/1.4 "Songti SC","STSong","Noto Serif CJK SC","SimSun",serif;color:#a43620;letter-spacing:.06em}
+.nye-salute:lang(en){letter-spacing:0;font:italic clamp(16px,4.9cqw,29px)/1.28 Georgia,serif}
+.nye-salute svg{margin-left:.7em;font-size:.52em;color:#c57c24}
+.nye-salute:after{content:"";width:19%;height:1px;background:linear-gradient(90deg,#bd7426,transparent)}
+.nye-salute:lang(en):after{width:8%}
+.nye-lead{max-width:26em;margin-top:.48em;font-size:clamp(14px,3.12cqw,19px);line-height:1.72;font-weight:530;text-wrap:pretty;color:#38425a}
+@media(prefers-reduced-motion:no-preference){
+  .nye-salute svg,.nye-kicker svg{animation:nye-glint 3.4s ease-in-out infinite alternate}
+  .nye-salute svg{animation-delay:-2s}
 }
-.nye-editorial:lang(en) h1{font-family:"NYE Newsreader",Georgia,serif;line-height:1.05;font-size:clamp(42px,4.9vw,75px)}
-.nye-editorial:lang(en) h1 span{display:block;width:fit-content;font-size:.72em;letter-spacing:-.045em;font-style:italic;font-family:Georgia,serif}
-.nye-lead{font-size:clamp(16px,1.46vw,22px);line-height:1.6;font-weight:650;letter-spacing:.02em}
 .nye-facts{margin-top:clamp(20px,2.4vw,38px);font-size:clamp(14px,1.18vw,18px);font-weight:640}
 .nye-facts>div{gap:9px;margin-top:7px}
 .nye-facts svg{color:#b14320;flex:none;font-size:1.14em}
@@ -141,9 +148,6 @@
 }
 @media(max-width:950px){
   .nye-jacket{width:90%;gap:3%}
-  .nye-editorial h1{font-size:5.52vw}
-  .nye-editorial:lang(en) h1{font-size:5.2vw}
-  .nye-lead{font-size:15px}
   .nye-entry{gap:18px}
   .nye-entry a{font-size:14px}
   .nye-entry a:first-child{padding:.7em 1.25em}
@@ -152,11 +156,15 @@
   .nye-issue{--tab:49px}
   .nye-issue .cm-trail-inner{min-height:43px}
   .nye-jacket{grid-template-columns:1fr;text-align:center;gap:34px;padding:26px 0 17px}
-  .nye-editorial h1{font-size:min(11.15vw,62px);margin:.44em 0 .27em;transform-origin:50% 50%}
-  .nye-editorial:lang(en) h1{font-size:clamp(37px,8vw,56px)}
-  .nye-lead{font-size:clamp(14px,4.1vw,20px)}
-  .nye-kicker,.nye-entry,.nye-facts>div{justify-content:center}
-  .nye-kicker{font-size:12px}
+  .nye-kicker,.nye-entry,.nye-facts>div,.nye-salute{justify-content:center}
+  .nye-editorial h1{font-size:min(11.35cqw,58px);margin:.29em 0 .32em}
+  .nye-editorial:lang(en) h1{font-size:min(12cqw,54px)}
+  .nye-kicker{font-size:clamp(10px,3.36cqw,14px)}
+  .nye-salute{font-size:clamp(18px,5.5cqw,24px)}
+  .nye-salute svg{display:none}
+  .nye-salute:before,.nye-salute:after{content:"";height:1px;width:8%;margin:0 .5em;background:#c57c2494}
+  .nye-salute:lang(en){font-size:clamp(14px,4.55cqw,21px)}
+  .nye-lead{font-size:clamp(13px,3.93cqw,17px);line-height:1.63;text-wrap:balance;margin:.28em auto 0}
   .nye-entry{margin-top:16px;gap:24px}
   .nye-entry a{font-size:15px}
   .nye-facts{margin-top:14px}

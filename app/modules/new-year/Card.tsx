@@ -87,7 +87,7 @@ function draw(
       "#843624",
       900,
     );
-  const q = quote || (zh ? "明年再长大，今晚先胡闹！" : "Grow up tomorrow. Play tonight!");
+  const q = quote || (zh ? "2026，感谢有你。" : "Thank you for sharing 2026 with us.");
   type("“" + q + "”", 90, 1143, 42, navy, 904);
   g.fillStyle = cream;
   g.fillRect(66, 1277, 210, 210);

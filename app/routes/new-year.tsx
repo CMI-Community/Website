@@ -26,8 +26,8 @@ export function meta({ location }: Route.MetaArgs) {
       ? book.title
       : book.en
     : zh
-      ? "明年再长大，今晚先胡闹！清迈 2026 跨年一日幼稚园"
-      : "New Year’s Eve 2026 in Chiang Mai";
+      ? "CMI 社区跨年庆典 · 2026 → 2027"
+      : "CMI New Year’s Celebration · 2026 → 2027";
   const params = new URLSearchParams(location.search);
   const paper = params.get("page") === "letter";
   const page = params.get("page");
@@ -44,8 +44,8 @@ export function meta({ location }: Route.MetaArgs) {
   const title =
     section + (paper ? (zh ? "跨年邀请函 · " : "Invitation · ") : "") + headline + " · CMI Community";
   const description = zh
-    ? "12 月 31 日，从一起买菜、包饺子，到围坐篝火迎接 2027 年。读 CMI 社区的跨年邀请函和上下两篇漫画。"
-    : "From the market to the campfire on 31 December at CMI Studio. Explore the invitation and both chapters of our comic in Chinese.";
+    ? "2026，感谢有你。12 月 31 日，清迈现场与线上同步。分享这一年的幸福瞬间，围坐篝火夜聊，一起迎接 2027 年元旦。"
+    : "Join CMI in Chiang Mai or online on 31 December. Share a memory from 2026 and gather by the fire to welcome 2027 together.";
   const canonical =
     "https://cmi.community" +
     eventPath +
@@ -56,7 +56,7 @@ export function meta({ location }: Route.MetaArgs) {
     { name: "description", content: description },
     { tagName: "link", rel: "canonical", href: canonical },
     { property: "og:title", content: title },
-    { property: "og:type", content: "article" },
+    { property: "og:type", content: paper || book ? "article" : "website" },
     { property: "og:description", content: description },
     { property: "og:url", content: canonical },
     {
