@@ -31,6 +31,8 @@ export function plan(eventPath) {
       view("footer", "首页页脚", ".cm-footer", pair, "scroll"),
     ] },
     page("/", "english", "英文首页", '#home[lang="en"] #cm-title', main),
+    page("/new-year/2026", "new-year-2026", "清迈跨年特辑", ".nye-issue h1", pair, "viewport"),
+    page("/new-year/2026?lang=en", "new-year-2026-en", "New Year’s Eve 2026", ".nye-issue h1", pair, "viewport"),
     page("/blog", "blog", "博客", ".blog-shell .cm-collection-intro, .blog-index-intro", main),
     page("/tools", "site-tools", "官网工具目录", ".cm-directory .project", main),
     page("/b/2", "article", "文章", ".blog-prose", primary),

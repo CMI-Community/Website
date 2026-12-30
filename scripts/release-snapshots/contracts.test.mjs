@@ -65,6 +65,8 @@ test("freeze distinct cases at phone and desktop widths with a strict read bound
   const pages = plan("/events/" + "b".repeat(36));
   const { cases } = matrix(pages);
   assert.equal(new Set(cases.map(c => c.id)).size, cases.length);
+  assert.deepEqual(cases.filter(c => c.route.startsWith("/new-year/")).map(c => c.route),
+    ["/new-year/2026", "/new-year/2026?lang=en"]);
   for (const page of pages) assert.ok(allowed(page.url, "GET"));
   for (const c of cases) assert.ok(c.viewports.length >= 2);
   const workshop = pages.find(p => p.views.some(v => v.id === "workshop"));
@@ -143,7 +145,7 @@ test("visitor notes use the actual change range, safe titles and a page that exi
 test("every public route family must be considered by the capture catalogue",()=>{
   const routes=readFileSync(new URL("../../app/routes.ts",import.meta.url),"utf8");
   const publicRoutes=Array.from(routes.matchAll(/route\("([^"]+)"/g),m=>m[1]).filter(path=>!path.startsWith("admin/"));
-  const mapped=["map","map/:id","search","tools","versions","events/:id","series","series/:slug","blog","b/:shortId","archive/posters",
+  const mapped=["map","map/:id","search","tools","versions","new-year/2026","events/:id","series","series/:slug","blog","b/:shortId","archive/posters",
     "programs/:slug","project/*","en/project/*","th/project/*","privacy","contact","cooperation"];
   const aliases=["blog/:slug","en/*"];
   assert.deepEqual(publicRoutes.filter(path=>![...mapped,...aliases].includes(path)),[]);

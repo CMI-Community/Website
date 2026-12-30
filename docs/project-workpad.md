@@ -1,10 +1,16 @@
 # CMI 官网 Project Workpad
 
-Last updated: 2026-12-30 10:57 Asia/Bangkok
+Last updated: 2026-12-30 11:37 Asia/Bangkok
 
 这是本项目唯一动态工作台。它只保存可操作的当前状态和链接，不复制 Issue、PR、日志或聊天全文。
 
-## Now — 社区地图与独立地点
+## Now — 2026 跨年特辑（候选）
+
+- VERIFIED（本地）[首页 #63](https://github.com/CMI-Community/Website/issues/63) · [节日首屏](../app/modules/new-year/Festival.tsx) · [跨年专页](../app/routes/new-year.tsx)。中英文首页共用临时装饰，专页收录中文邀请函配图 14 张、上篇 20 页和下篇 19 页。[阅读器](../app/modules/new-year/Comics.tsx) 按页加载，首页不预取漫画内页。无数据库改动，待预发布与正式站核验。
+- VERIFIED（本地）[显示时段](../app/modules/new-year/season.ts) 按清迈时间从 2026 年 12 月 27 日开始，2027 年 1 月 1 日零点换成新年祝福并结束报名引导，1 月 2 日零点撤下首页装饰。专页继续保留原海报。原倒计时仍按访客本地时间运行。
+- VERIFIED [日期与素材检查](../tests/new-year.test.ts) · [首页及阅读流程](../tests/e2e/welcome-tests.ts)。跨年及关联交互 18 项通过。默认时限下部分全站检查超时，延长时限分步复核后单元测试 185 通过、2 项缺 Swift 样本跳过，浏览器测试 98 通过、4 项按设备跳过。构建、打包预演和截图清单检查通过。UNKNOWN 真机微信显示与实际入群状态。
+
+## Snapshot — 社区地图与独立地点
 
 - VERIFIED [v0.16.0](./releases/v0.16.0.md) · [首页 #63](https://github.com/CMI-Community/Website/issues/63) · [主站 #119](https://github.com/CMI-Community/Website/pull/119) · [正式部署 8949396505](https://github.com/CMI-Community/Website/actions/runs/52674550584)。生产运行提交 `389de54`。0014 至 0016 已应用，保留 133 个地点，CMI Studio 关联 22 条活动。回退点为 v0.15.2。
 - [地点管理](https://cmi.community/admin/places) · [ADR 0026](./adr/0026-community-places.md) · [地点验证](../tests/places.test.ts) · [浏览器回归](../tests/e2e/community-content.spec.ts)。推荐理由和初遇时间交由社区编辑填写。88 个参考位置中 85 个来自开放数据匹配，另 45 个地点坐标待核。
