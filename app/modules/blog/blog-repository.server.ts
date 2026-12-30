@@ -74,6 +74,11 @@ function firstParagraph(body: BlogDocument) {
   return letters.length > 170 ? letters.slice(0, 170).join("") + "…" : paragraph;
 }
 
+// Search only published revisions. Skip the image data used for full article cards.
+export async function publicBlogSearchEntries(db: D1Database) {
+  return (await db.prepare(`SELECT ${SUMMARY} ${PUBLISHED} ${NEWEST}`).all<BlogSummary>()).results;
+}
+
 export async function listPublicBlogPosts(db: D1Database, limit: number, offset: number): Promise<BlogListingItem[]> {
   const { results } = await db.prepare(`SELECT ${SUMMARY}, ${LEAD_IMAGES}, r.id AS revisionId,
     CASE WHEN r.summary='' OR COALESCE(r.cover_image_id,r.hero_image_id) IS NULL THEN r.body_json END AS bodyJson

@@ -88,7 +88,7 @@ async function paintImages(p, fullPage) {
 async function shoot(p, row, viewport, fullPage, { fallback = false, section } = {}) {
   const name = "images/" + row.caseId + "-" + viewport.id + (fullPage ? "-full" : "") + ".png";
   const options = { fullPage, animations: "disabled", timeout: 35000,
-    mask: [p.locator(".cm-copy input:visible")], maskColor: "#dddcd8" };
+    mask: [p.locator(".cm-copy input:visible"),p.locator(".place-discussion article:visible")], maskColor: "#dddcd8" };
   if (!fallback) {
     const count = await paintImages(p, fullPage);
     // A first compositor pass lets Chromium paint dense galleries and content

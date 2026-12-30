@@ -16,3 +16,9 @@ INTEGRATION_KEY_EPOCH=
 # Optional poster + text autofill. Secret stays in the server environment.
 OPENAI_API_KEY=
 EVENT_AUTOFILL_MODEL=gpt-5.4-mini
+
+# Optional community map settings, independent of glass and activity AI budgets.
+PLACE_VOTE_SECRET=
+PLACE_AI_KEY=
+MAPS_BROWSER_KEY=
+MAPS_MAP_ID=

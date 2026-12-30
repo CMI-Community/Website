@@ -464,7 +464,7 @@ export function defineWelcomeTests(waytoagiUrl: string) {
         await expect(page.locator(".cm-nav-map")).toHaveAttribute("aria-current", "page");
         await expect(page.locator(".places-save a")).toHaveAttribute("href", "https://maps.app.goo.gl/Fd9xLMAEsUwrQQ9q8?g_st=i");
         await expect(page.locator(".places-save a")).toHaveAttribute("rel", /noopener/);
-        await expect(page.locator(".places-save")).toContainText(zh ? "保存列表" : "Save list");
+        await expect(page.locator(".places-save")).not.toContainText(zh ? "保存列表" : "Save list");
         await expect(page.locator(".places-tools input")).toBeDisabled();
         await expect(page.locator(".places-tools button:enabled")).toHaveCount(0);
         await expect(page.locator(".place-photo img")).toHaveCount(133);

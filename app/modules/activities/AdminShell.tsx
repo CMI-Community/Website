@@ -20,6 +20,7 @@ export function AdminShell({
           <a href="/admin/events">活动</a>
           <a href="/admin/studio">编辑中心</a>
           <a href="/admin/inbox">采集箱</a>
+          <a href="/admin/places">地点</a>
           <a href="/admin/photos">照片</a>
           <a href="/admin/series">系列栏目</a>
           <a href="/admin/blog">博客文章</a>

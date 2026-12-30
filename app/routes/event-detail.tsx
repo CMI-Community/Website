@@ -1,3 +1,4 @@
+import { linkedPlaces } from "../modules/places/store.server";
 import { Navigation } from "../modules/welcome/Navigation";
 import { useReadingLinks } from "../modules/welcome/reading-links";
 import { linkWindow } from "../modules/welcome/interaction";
@@ -27,7 +28,7 @@ export async function loader({ params, context }: Route.LoaderArgs) {
   const { env } = context.get(cloudflareContext);
   const event = await getPublicEvent(env.DB, params.id!);
   if (!event) throw data("活动不存在或尚未公开。", { status: 404 });
-  return { event, blogs: await listEventBlogPosts(env.DB, { kind: "managed", id: event.id }) };
+  return { event, locations: await linkedPlaces(env.DB,"event",event.id), blogs: await listEventBlogPosts(env.DB, { kind: "managed", id: event.id }) };
 }
 export default function EventDetail({ loaderData }: Route.ComponentProps) {
   const { event, blogs } = loaderData;
@@ -44,6 +45,7 @@ export default function EventDetail({ loaderData }: Route.ComponentProps) {
           {event.timeLabel && <> · {event.timeLabel}</>}
         </p>
         {event.location && <p>地点：{event.location}</p>}
+        {loaderData.locations.length>0&&<p>{en?"On the map":"社区地图"} · {loaderData.locations.map(p=><a key={p.id} href={link("/map/"+p.id)}>{p.title} ↗ </a>)}</p>}
         <p className="public-event__summary">{event.summary}</p>
         <img
           src={event.poster.url}

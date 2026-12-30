@@ -17,6 +17,7 @@
     "AUTH_EMAIL_FROM": "CMI Community <community@auth.cmiswap.com>"
   },
   "ratelimits": [
+    {"name": "PLACE_TRAFFIC", "namespace_id": "608416", "simple": {"limit": 90, "period": 60}},
     {"name": "GLASS_READ", "namespace_id": "608410", "simple": {"limit": 90, "period": 60}},
     {"name": "GLASS_CHANGE", "namespace_id": "608411", "simple": {"limit": 18, "period": 60}},
     {"name": "GLASS_STYLE", "namespace_id": "608412", "simple": {"limit": 4, "period": 60}},
@@ -61,6 +62,7 @@
         }
       ],
       "ratelimits": [
+        {"name": "PLACE_TRAFFIC", "namespace_id": "608426", "simple": {"limit": 90, "period": 60}},
         {"name": "GLASS_READ", "namespace_id": "608420", "simple": {"limit": 90, "period": 60}},
         {"name": "GLASS_CHANGE", "namespace_id": "608421", "simple": {"limit": 18, "period": 60}},
         {"name": "GLASS_STYLE", "namespace_id": "608422", "simple": {"limit": 4, "period": 60}},
@@ -109,6 +111,7 @@
         }
       ],
       "ratelimits": [
+        {"name": "PLACE_TRAFFIC", "namespace_id": "608436", "simple": {"limit": 90, "period": 60}},
         {"name": "GLASS_READ", "namespace_id": "608430", "simple": {"limit": 90, "period": 60}},
         {"name": "GLASS_CHANGE", "namespace_id": "608431", "simple": {"limit": 18, "period": 60}},
         {"name": "GLASS_STYLE", "namespace_id": "608432", "simple": {"limit": 4, "period": 60}},
