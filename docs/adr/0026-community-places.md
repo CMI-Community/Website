@@ -1,6 +1,6 @@
 # ADR 0026 社区地点、搜索与访客互动
 
-- 状态：Proposed
+- 状态：Accepted
 - 日期：2026-12-29
 - 关联 Issue：[首页与地图 #63](https://github.com/CMI-Community/Website/issues/63)
 
