@@ -46,6 +46,7 @@ try {
     "project_archive_entries",
     "project_archive_media",
     "audit_logs",
+    "community_places", "place_votes", "place_limits", "place_messages", "place_links",
     "glass_items",
     "glass_upvotes",
     "glass_quotas",

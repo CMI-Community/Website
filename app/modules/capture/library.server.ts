@@ -1,4 +1,3 @@
-import places from "../places/places.json";
 import type { Manifest } from "./contract";
 import { captureCatalog, containersFor } from "./catalog.server";
 import { clipKey, initialRefs, type Note, type ClipView, type LinkOption } from "./library";
@@ -6,19 +5,20 @@ import { z } from "zod";
 import { HttpError } from "../../../workers/lib/http";
 
 export async function siteOptions(env:CloudflareEnv, supplemental=false):Promise<LinkOption[]> {
- const [cat,photos,blogs,entries,locations]=await Promise.all([
+ const [cat,photos,blogs,entries,locations,places]=await Promise.all([
   supplemental?env.DB.prepare("SELECT DISTINCT type FROM content_entries ORDER BY type").all<{type:string}>().then(rows=>({series:[],events:[],categories:[],containers:containersFor(rows.results)})):captureCatalog(env),
   supplemental?Promise.resolve({results:[]}):env.DB.prepare("SELECT id,alt,status FROM community_photos ORDER BY created_at DESC").all<{id:string;alt:string;status:string}>(),
   supplemental?Promise.resolve({results:[]}):env.DB.prepare("SELECT id, json_extract(draft_json,'$.title') title FROM blog_posts ORDER BY updated_at DESC").all<{id:string;title:string}>(),
   env.DB.prepare("SELECT id,type,title,summary FROM content_entries WHERE type!='event' OR NOT EXISTS (SELECT 1 FROM event_details WHERE content_id=content_entries.id) ORDER BY updated_at DESC").all<{id:string;type:string;title:string;summary:string}>(),
-  env.DB.prepare("SELECT DISTINCT trim(location) place FROM event_details WHERE trim(location)!='' ORDER BY place").all<{place:string}>()
+  env.DB.prepare("SELECT DISTINCT trim(location) place FROM event_details WHERE trim(location)!='' ORDER BY place").all<{place:string}>(),
+  env.DB.prepare("SELECT id,title FROM community_places ORDER BY id").all<{id:number;title:string}>()
  ]);
  const series=new Map(cat.series.map(x=>[x.id,x.name]));
  return [
   ...cat.series.map(s=>({key:"series:"+s.id,kind:"栏目",title:s.name})),
   ...cat.events.map(e=>({key:"event:"+e.id,kind:"活动",title:e.name,detail:[e.date,e.category,series.get(e.seriesId??"")].filter(Boolean).join(" · ")})),
   ...photos.results.map(p=>({key:"photo:"+p.id,kind:"照片",title:p.alt||"未命名照片",detail:p.status==="published"?"图库 · 已公开":"图库 · 未公开",image:"/api/v1/admin/photos/"+encodeURIComponent(p.id)+"/image"})),
-  ...places.map(p=>({key:"place:"+p.id,kind:"地点",title:p.title,detail:"清迈地图",href:"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(p.title)+"&query_place_id="+encodeURIComponent(p.placeId||"")})),
+  ...places.results.map(p=>({key:"place:"+p.id,kind:"地点",title:p.title,detail:"清迈地图",href:"https://cmi.community/map/"+p.id})),
   ...locations.results.map(p=>({key:"location:"+p.place,kind:"地点",title:p.place,detail:"活动地点"})),
   ...blogs.results.map(p=>({key:"blog:"+p.id,kind:"博客",title:p.title||"未命名文章"})),
   ...entries.results.map(p=>({key:"entry:"+p.id,kind:cat.containers.find(x=>x.id===p.type)?.name??p.type,title:p.title,detail:p.summary||""})),

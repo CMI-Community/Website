@@ -1,3 +1,4 @@
+import { linkedPlaces } from "../modules/places/store.server";
 import { linkWindow } from "../modules/welcome/interaction";
 import { useReadingLinks } from "../modules/welcome/reading-links";
 import { data, isRouteErrorResponse, useRouteError } from "react-router";
@@ -22,15 +23,16 @@ export async function loader({ context, params }: Route.LoaderArgs) {
   const { env } = context.get(cloudflareContext);
   const series = await getSeries(env.DB, params.slug!, true);
   if (!series) throw data("栏目不存在或尚未公开。", { status: 404 });
-  const [photos, events, archive] = await Promise.all([
+  const [photos, events, archive, locations] = await Promise.all([
     listPhotos(env.DB, true), listSeriesEvents(env.DB, series.id),
     listSeriesArchiveEvents(env, series.id).then(events => ({ available: true as const, events })).catch(() => ({ available: false as const, events: [] })),
+    linkedPlaces(env.DB, "series", series.id),
   ]);
   const blogs = await listSeriesBlogPosts(env.DB, series.id, [
     ...events.map(event => ({ kind: "managed" as const, id: event.id })),
     ...archive.events.map(event => ({ kind: "archive" as const, id: event.id })),
   ]);
-  return { series, photos: photos.filter(photo => photo.seriesId === series.id), events, archiveEvents: archive.events, archiveAvailable: archive.available, blogs };
+  return { series, locations, photos: photos.filter(photo => photo.seriesId === series.id), events, archiveEvents: archive.events, archiveAvailable: archive.available, blogs };
 }
 
 export default function SeriesDetail({ loaderData }: Route.ComponentProps) {
@@ -44,7 +46,8 @@ export default function SeriesDetail({ loaderData }: Route.ComponentProps) {
     </nav>
     <div className="community-series__intro community-series__intro--detail">
       {series.logoUrl && <img src={series.logoUrl} alt={`${series.name} Logo`} className="community-series__logo" />}
-      <div><p className="event-admin__eyebrow">COMMUNITY SERIES</p><h1>{series.name}</h1>{series.description && <p className="community-series__description">{series.description}</p>}</div>
+      <div><p className="event-admin__eyebrow">COMMUNITY SERIES</p><h1>{series.name}</h1>{series.description && <p className="community-series__description">{series.description}</p>}
+        {loaderData.locations.length>0&&<p>{en?"On the map":"社区地图"} · {loaderData.locations.map(p=><a key={p.id} href={link("/map/"+p.id)}>{p.title} ↗ </a>)}</p>}</div>
     </div>
     <section id="series-events" className="community-series__section"><h2>{en ? "Events" : "系列活动"}</h2>
       {!loaderData.archiveAvailable && <p className="community-series__empty" role="status">历史活动暂时无法加载，请稍后刷新。</p>}

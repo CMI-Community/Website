@@ -3,6 +3,9 @@ import { index, layout, route, type RouteConfig } from "@react-router/dev/routes
 export default [
   index("routes/home.tsx"),
   route("map", "routes/map.tsx"),
+  route("map/:id", "routes/place.tsx"),
+  route("search", "routes/search.tsx"),
+  route("admin/places", "routes/admin-places.tsx"),
   route("tools", "routes/tools.tsx"),
   route("versions", "routes/versions.tsx"),
   route("programs/:slug", "routes/program.tsx"),

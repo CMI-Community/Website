@@ -716,3 +716,113 @@ test("private Studio loads the real editor, saves references, and checks revisio
  expect(options.some((o:{kind:string;href?:string;text?:string})=>o.kind==="活动"&&o.href?.startsWith("https://")&&o.text)).toBeTruthy();
  await expect(page.getByRole("textbox",{name:"正文",exact:true}).or(page.locator('[contenteditable=true][aria-label="正文"]')).first()).toBeVisible({timeout:20000});
 });
+
+test("map visitors find a shop, vote once, post, and an editor can update the place and hide a comment", async ({
+  page,
+  context,
+  browser,
+  request,
+}) => {
+  test.setTimeout(90000);
+  const suffix = randomUUID().slice(0, 7);
+  const route = origin + "/api/v1/places/118";
+  const before = (await (await request.get(route)).json()).place;
+  expect((await request.post(origin + "/api/v1/admin/places/118", { headers, data: {} })).status()).toBe(401);
+  await page.goto("/map");
+  await page.getByRole("searchbox").fill("燕窝");
+  await expect(page.locator(".place-name")).toHaveCount(1);
+  await page.locator(".place-info").click();
+  await expect(page).toHaveURL(/\/map\/118$/);
+  await expect(page.locator("meta[property='og:url']")).toHaveAttribute(
+    "content",
+    "https://cmi.community/map/118",
+  );
+  if (!before.voted) await page.locator(".place-like").click();
+  await expect(page.locator(".place-like")).toHaveAttribute("aria-pressed", "true");
+  const other = await browser.newContext({ baseURL: origin });
+  try {
+    const vote = await other.request.post(route + "/vote", { headers, data: {} });
+    expect(await vote.json()).toEqual({ votes: before.votes + Number(!before.voted), voted: true });
+    const comment = "<em>" + suffix + "</em>";
+    await page.getByLabel("留言内容").fill(comment);
+    await page.getByRole("button", { name: "发布留言" }).click();
+    await expect(page.locator("#comments article").first()).toContainText(comment);
+    await expect(page.locator("#comments article em")).toHaveCount(0);
+    await expect(page.locator("#comments article").first()).toContainText("匿名");
+    const guest = await other.newPage();
+    await guest.goto("/map?q=bird+nest");
+    await expect(guest.locator("#place-118 .place-actions a").first()).toContainText(
+      String(before.comments + 1),
+    );
+    await signIn(context);
+    await page.goto("/admin/places?id=118");
+    const linked = page.locator(".place-options label").filter({ hasText: "牛来" }).first().locator("input");
+    await linked.check();
+    await page.getByText("从本机手记读入这一处").click();
+    await page.getByLabel("选择手记文件").setInputFiles({
+      name: "local-draft.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify({
+        format: "cmi-place-notes/1",
+        rows: [{id:118,title:before.title,met:"合成日期",recommendation:"合成验收 " + suffix}],
+      })),
+    });
+    await expect(page.getByLabel("我们为什么推荐")).toHaveValue(before.recommendation);
+    await page.getByRole("button",{name:"填入当前表单"}).click();
+    await expect(page.getByLabel(/初遇时间/)).toHaveValue("合成日期");
+    await expect(page.getByLabel("我们为什么推荐")).toHaveValue("合成验收 " + suffix);
+    expect((await (await request.get(route)).json()).place.recommendation).toBe(before.recommendation);
+    await page.getByRole("button", { name: "保存地点" }).click();
+    await expect(page.getByRole("status")).toContainText("已保存");
+    await guest.goto("/search?q=" + suffix);
+    await expect(guest.locator("main a[href='/map/118']")).toHaveCount(1);
+    await page
+      .locator("article")
+      .filter({ hasText: comment })
+      .getByRole("button", { name: "隐藏留言" })
+      .click();
+    await expect(page.locator("article").filter({ hasText: comment })).toContainText("恢复展示");
+    await guest.goto("/map/118");
+    await expect(guest.locator(".place-story")).toContainText(suffix);
+    await expect(guest.locator("#comments")).not.toContainText(comment);
+    await expect(guest.locator(".place-links")).toContainText("牛来");
+    await linked.uncheck();
+    await page.getByLabel("我们为什么推荐").fill(before.recommendation);
+    await page.getByLabel(/初遇时间/).fill(before.met);
+    await page.getByRole("button", { name: "保存地点" }).click();
+    await expect(page.getByRole("status")).toContainText("已保存");
+  } finally {
+    await other.close();
+  }
+});
+
+test("place links, tag filtering, interactive pins and manual sharing work on narrow screens", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "share", { value: undefined });
+    Object.defineProperty(navigator, "clipboard", { value: undefined });
+  });
+  // No requests to external map services during automated regression.
+  await page.route("https://tile.openstreetmap.org/**", (r) => r.abort());
+  await page.goto("/map?q=shampoo");
+  await expect(page.locator("#place-82")).toBeVisible();
+  await expect(page.locator(".cm-language a[lang=en]")).toHaveAttribute("href", /q=shampoo/);
+  await page.locator("#place-82 .place-tags button").first().click();
+  await expect(page.locator(".places-summary button")).toBeVisible();
+  await expect(page.getByRole("searchbox")).toHaveValue("");
+  await page.locator(".places-summary button").click();
+  await page.getByRole("searchbox").fill("燕窝");
+  await page.locator(".place-toggle button").last().click();
+  await expect(page.locator(".cmi-pin")).toHaveCount(1);
+  await page.locator(".cmi-pin").click();
+  await expect(page.locator(".place-info")).toHaveAttribute("href", "/map/118");
+  await page.locator(".place-share button").first().click();
+  await expect(page.getByLabel("复制链接")).toHaveValue(origin + "/map/118");
+  await page.locator(".place-info").click();
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/map/118?lang=en");
+  await expect(page.locator("main h1")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});

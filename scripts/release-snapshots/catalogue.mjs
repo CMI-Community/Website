@@ -18,7 +18,7 @@ function href(a) {
 // Resolve published records only. Never follow free-form links from posts, events,
 // sign-up URLs or translated content, and never invoke a translation endpoint.
 export function indexLinks(html, kind) {
-  const match = kind === "series" ? /^\/series\/[a-zA-Z0-9_-]+$/ : /^\/b\/[1-9]\d*$/;
+  const match = kind === "place" ? /^\/map\/[1-9]\d{0,12}$/ : kind === "series" ? /^\/series\/[a-zA-Z0-9_-]+$/ : /^\/b\/[1-9]\d*$/;
   const anchors = nodes(parse(html), "a");
   const records = new Map();
   for (const a of anchors) {
@@ -59,7 +59,16 @@ export async function catalogue(live, load = get) {
   const events = JSON.parse(data).events;
   if (!Array.isArray(events)) throw new Error("Missing public event list");
   const pages = plan(live.event || "/").filter(g => !["event", "article", "detail"].includes(g.views[0].id));
-  if (live.map) pages.push(detail("/map", "map", "社区地图", ".cm-places h1", "viewport"));
+  if (live.map) {
+    pages.push(detail("/map", "map", "社区地图", ".cm-places h1", "viewport"));
+    const entries = await read("/map", "place");
+    if (entries.records.size) {
+      pages.push(detail("/search", "search", "全站搜索", ".site-search h1", "viewport"));
+      for (const [path,title] of entries.records) {
+        pages.push(detail(path,"place-"+path.slice(5),"地点 · "+title,".place-cover h1","viewport"));
+      }
+    }
+  }
   if (live.versions) pages.push(detail("/versions", "versions", "版本记录", ".cm-versions h1", "viewport"));
   const posts = new Map(blog.records);
   let next = blog;
@@ -97,7 +106,7 @@ export async function catalogue(live, load = get) {
   for (const g of [...pages]) {
     const v = g.views[0];
     if (["blog", "series", "site-tools", "market", "kitchen", "talk", "natural", "dojo-archive", "cooperation",
-      "group", "contact", "printing", "partnership", "privacy", "versions", "map"].includes(v.id)) {
+      "group", "contact", "printing", "partnership", "privacy", "versions", "map", "search"].includes(v.id)) {
       const u = new URL(g.url);
       u.searchParams.set("lang", "en");
       pages.push(detail(u.pathname + u.search, v.id + "-en", v.title + " · EN", v.selector, "viewport"));

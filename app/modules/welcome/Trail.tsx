@@ -2,6 +2,7 @@ import { ArrowLeft, CaretRight } from "@phosphor-icons/react/ssr";
 import { isProgram, programEntryUrl, programUrl, programs, type Language, type Program } from "./programs";
 
 const labels = {
+  place: ["地点", "Place"], search: ["全站搜索", "Search"],
   map: ["地图", "Map"],
   versions: ["版本记录", "Version history"],
   blog: ["博客", "Blog"], article: ["文章", "Article"], tools: ["工具", "Tools"],
@@ -33,6 +34,7 @@ export function Trail({ current, lang, standalone, parentProgram, parentSeries, 
   const path = (route: string) => site(route) + (zh ? "" : "?lang=en");
   const crumbs = [{ name: zh ? "首页" : "Home", href: home }];
   const add = (key: Section, href: string) => crumbs.push({ name: label(key), href });
+  if (current === "place") add("map", path("/map"));
   if (current === "article") add("blog", path("/blog"));
   if (current === "detail") add("series", path("/series"));
   if (current === "ukiyo-e" || current === "shaodian") add("tools", path("/tools"));

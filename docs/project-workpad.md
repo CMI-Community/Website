@@ -1,10 +1,17 @@
 # CMI 官网 Project Workpad
 
-Last updated: 2026-12-29 21:47 Asia/Bangkok
+Last updated: 2026-12-30 10:27 Asia/Bangkok
 
 这是本项目唯一动态工作台。它只保存可操作的当前状态和链接，不复制 Issue、PR、日志或聊天全文。
 
-## Now — 活动图片加载与联系统计
+## Now — 社区地图与独立地点
+
+- VERIFIED（本地）[首页 #63](https://github.com/CMI-Community/Website/issues/63) · [ADR 0026](./adr/0026-community-places.md)。本地新增 0014 至 0016，保留 133 个地点编号，接入地点编辑、关联、检索和匿名互动。拟发布 v0.16.0，回退点 v0.15.2。
+- [地点验证](../tests/places.test.ts) · [浏览器回归](../tests/e2e/community-content.spec.ts)。88 个参考位置中 85 个来自开放数据匹配，另 45 个地点待核，原地图入口全部保留。推荐内容需由社区填写。Google 地图、商家详情及后台模型实调待独立配置验证。
+
+- 完整检查通过，单元测试 183 通过，2 项缺 Swift 样本跳过。全站端到端 94 通过，4 项按设备跳过。手记导入和补充坐标后，另用独立库复测桌面及手机地点流程共 6 项通过。133 处中英文独立页均核过分享信息、导航和留言区。未做真实手机、社交应用抓取或远程部署验证。
+
+## Snapshot — 活动图片加载与联系统计
 
 - VERIFIED [v0.15.2](./releases/v0.15.2.md) · [首页 #63](https://github.com/CMI-Community/Website/issues/63) · [主站 #117](https://github.com/CMI-Community/Website/pull/117) · [部署 8933496710](https://github.com/CMI-Community/Website/actions/runs/52543839772)。主站和两条独立活动链接已发布并复核。未上线聚合入口。
 - [ADR 0025](./adr/0025-public-counts.md) · [只读汇总](../scripts/public-counts-report.sql) · [隐私说明](https://cmi.community/privacy)。按站点和流量类型分开看，联系浏览和报名点击均不表示报名完成。

@@ -20,6 +20,11 @@ interface CloudflareEnv {
   /** Isolated budget. Never fall back to private admin / blog credentials. */
   GLASS_OPENAI_API_KEY?: string;
   GLASS_VOTE_SECRET?: string;
+  PLACE_VOTE_SECRET?: string;
+  PLACE_AI_KEY?: string;
+  // Browser credential. Restrict by referrer and enabled Maps APIs.
+  MAPS_BROWSER_KEY?: string;
+  MAPS_MAP_ID?: string;
   BLOG_TRANSLATION_DAILY_LIMIT?: string;
   BLOG_WECHAT_IMPORT_ENABLED?: string;
 }

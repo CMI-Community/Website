@@ -48,6 +48,7 @@ export function Navigation({ lang, current, standalone = false, search, ...trail
     <a href={home + "#photo-museum"}>{zh ? "照片馆" : "Photos"}</a>
     <a href={home + "#event-museum"}>{zh ? "海报馆" : "Posters"}</a>
     <a href={content("/blog")} aria-current={current === "blog" || current === "article" ? "page" : undefined}>{zh ? "博客" : "Blog"}</a>
+    <a href={content("/search")} aria-current={current === "search" ? "page" : undefined}>{zh ? "搜索" : "Search"}</a>
     <a href={content("/tools")}
       aria-current={current === "tools" ? "page" : undefined}>{zh ? "工具" : "Tools"}</a>
   </>;
@@ -81,7 +82,7 @@ export function Navigation({ lang, current, standalone = false, search, ...trail
               </a>
             </div>
           </details>
-          <a className="cm-nav-map" href={content("/map")} aria-current={current === "map" ? "page" : undefined}>
+          <a className="cm-nav-map" href={content("/map")} aria-current={current === "map" || current === "place" ? "page" : undefined}>
             {zh ? "地图" : "Map"}
           </a>
           <div className="cm-wide-links">{moreLinks}</div>

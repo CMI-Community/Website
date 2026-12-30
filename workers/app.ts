@@ -1,4 +1,5 @@
 import { countPublicAction } from "./public-counts";
+import { placesApi } from "./places-api";
 import { handleStudio } from "./studio";
 import { createRequestHandler, RouterContextProvider } from "react-router";
 import { cloudflareContext } from "../app/shared/cloudflare-context";
@@ -132,6 +133,8 @@ export default {
 
     const url = new URL(request.url);
     if (url.pathname === "/api/v1/public-counts") return withApiHeaders(await countPublicAction(request, env));
+    if (/^\/api\/v1\/(admin\/)?places(?:\/|$)/.test(url.pathname))
+      return withApiHeaders(await placesApi(request,env,ctx));
     if (url.pathname==="/admin/studio" || url.pathname.startsWith("/api/v1/admin/studio/")) return withApiHeaders(await handleStudio(request,env,ctx));
     if (url.pathname.startsWith("/api/glass/")) return withApiHeaders(await glassApi(request, env));
     if (url.pathname === "/api/release-visuals") return acceptRelease(request, env);

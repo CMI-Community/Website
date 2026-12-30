@@ -11,6 +11,7 @@ const sha = "a".repeat(40);
 test("discover only published series, paginated stories and events, with no offsite link traversal", async () => {
   const marker = '<script src="/assets/manifest-test.js"></script>';
   const inputs = {
+    "/map": '<a href="/map/118"><h2>清迈甜品</h2></a><a href="/map/118#comments">留言</a><a href="/map/../admin">skip</a>',
     "/blog": '<a href="/b/22"><h2>散文</h2></a><a href="/blog?page=2">下一页</a>',
     "/blog?page=2": '<a href="/b/23">文字</a><a href="/admin/blog">private</a>',
     "/series": '<a href="/series/my-group"><h2>读书会</h2></a><a href="https://other.example.com/series/test">skip</a><a href="/series/../admin">skip</a>',
@@ -18,7 +19,7 @@ test("discover only published series, paginated stories and events, with no offs
   };
   const load = async path => path.startsWith("/api") ? inputs[path] : marker + inputs[path];
   const result = matrix(await catalogue({manifest:"manifest-test.js",versions:true,map:true},load)).cases;
-  for(const path of ["/b/22","/b/23","/series/my-group","/events/short-slug","/blog?page=2","/versions","/map","/map?lang=en"]) {
+  for(const path of ["/b/22","/b/23","/series/my-group","/events/short-slug","/blog?page=2","/versions","/map","/map?lang=en","/map/118","/search","/search?lang=en"]) {
     assert.deepEqual(result.find(c=>c.route===path).viewports,["mobile-390","desktop-1280"]);
   }
   assert.equal(result.some(c=>/private|\/admin|\/series\/test/.test(c.route)),false);
@@ -33,7 +34,7 @@ test("discover only published series, paginated stories and events, with no offs
 
 test("unreviewed windows, individual photographs and admin paths stay out of previews",()=>{
   for(const id of ["wechat","photo-open","admin","../../file","new-private-page"])assert.equal(previewKey(id),false);
-  for(const id of ["home","versions","map","map-en","article-22","series-7da7a17f7ceab1ac"])assert.ok(previewKey(id));
+  for(const id of ["home","versions","map","map-en","search","place-118","article-22","series-7da7a17f7ceab1ac"])assert.ok(previewKey(id));
 });
 const deploy = { environment: "production", id: 4, sha };
 const status = { state: "success", log_url: "https://github.com/CMI-Community/Website/actions/runs/12/job/17" };
@@ -142,7 +143,7 @@ test("visitor notes use the actual change range, safe titles and a page that exi
 test("every public route family must be considered by the capture catalogue",()=>{
   const routes=readFileSync(new URL("../../app/routes.ts",import.meta.url),"utf8");
   const publicRoutes=Array.from(routes.matchAll(/route\("([^"]+)"/g),m=>m[1]).filter(path=>!path.startsWith("admin/"));
-  const mapped=["map","tools","versions","events/:id","series","series/:slug","blog","b/:shortId","archive/posters",
+  const mapped=["map","map/:id","search","tools","versions","events/:id","series","series/:slug","blog","b/:shortId","archive/posters",
     "programs/:slug","project/*","en/project/*","th/project/*","privacy","contact","cooperation"];
   const aliases=["blog/:slug","en/*"];
   assert.deepEqual(publicRoutes.filter(path=>![...mapped,...aliases].includes(path)),[]);
