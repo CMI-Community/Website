@@ -6,13 +6,14 @@ import { asFireItem } from "./room";
 import { fileUrl } from "./collections";
 import { absolute, promptLabel } from "./participation-log";
 import { Lantern } from "./Participation";
+import { Captured } from "./PhotoDate";
 import { Toy } from "./Toys";
 
 const verbs: Record<FireItem["kind"], [string, string]> = {
   chat: ["说", "said"],
   voice: ["发来一段语音", "sent a voice note"],
   wish: ["放飞了一盏天灯", "lit a lantern"],
-  photo: ["拍下了今天", "shared a photo"],
+  photo: ["分享了一张照片", "shared a photo"],
   memory: ["留下了幸福瞬间", "shared a memory"],
   logo: ["画了一枚 CMI Logo", "made a CMI Logo"],
   keyword: ["提起了", "remembered"],
@@ -262,6 +263,7 @@ export function FireLog({ zh, live, display = false }: { zh: boolean; live: Live
                 {absolute(r.at).slice(5, 19)}
               </time>
               {r.body && <p>{r.body}</p>}
+              <Captured zh={zh} value={r.taken_at} />
               {!!r.detail && (
                 <small>
                   {["voice", "chat"].includes(r.kind)

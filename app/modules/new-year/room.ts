@@ -4,9 +4,10 @@ import { fireMaxMs } from "./live-model";
 // SQLite row ids and the room message ids occupy separate ranges.
 export const chatFloor = 1_000_000_000_000_000;
 export type Chat = Entry & { kind: "chat" };
-export type Change = "board" | "gallery" | "air" | "voice";
+export type Change = "board" | "letters" | "gallery" | "air" | "voice";
 export type RoomEvent =
-  | { type: "seed"; entries: Chat[]; more: boolean; total: number }
+  | { type: "seed"; entries: Chat[]; more: boolean; total: number; hearts: number }
+  | { type: "hearts"; hearts: number; receipt?: string }
   | { type: "post"; row: Chat; receipt?: string; total: number }
   | { type: "withdraw"; id: number; total: number }
   | { type: "changed"; area: Change }

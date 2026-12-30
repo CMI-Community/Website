@@ -1,5 +1,3 @@
-import content from "./invitation.json";
-
 export const service = "/api/v1/nye";
 export const night = Date.parse("2026-12-31T00:00:00+07:00");
 export const bells = night + 86400000;
@@ -9,18 +7,22 @@ export function localClock(t: number) {
   const d = new Date(t + 7 * 3600000);
   return two(d.getUTCHours()) + ":" + two(d.getUTCMinutes());
 }
-export const schedule = content.chapters.map(({ id, summary, time }, i) => {
-  const minutes = [600, 780, 960, 1080, 1226, 1440][i];
-  return {
-    id,
-    summary,
-    time: ["10:00", time, time, time, time, "00:00"][i],
-    at: night + minutes * 60000,
-    en: ["Market run", "Start cooking", "Group games", "Dinner & dancing", "Fire & letters", "Hello, 2027!"][
-      i
-    ],
-    target: ["basket", "basket", "photos", "photos", "fire", "clock"][i],
-  };
+// Times are always defined on 31 December in Chiang Mai. Switching city only
+// changes the labels, never the instant used for the countdown or current slot.
+export function eventClock(at: number, beijing: boolean) {
+  return localClock(at + (beijing ? 3600000 : 0));
+}
+export const schedule = [
+  { id: "market", minutes: 600, summary: "早市采购", en: "Market run", target: "basket" },
+  { id: "kitchen", minutes: 780, summary: "一起做饭", en: "Cooking together", target: "basket" },
+  { id: "games", minutes: 960, summary: "草地游戏", en: "Garden games", target: "photos" },
+  { id: "dinner", minutes: 1080, summary: "跨年聚餐", en: "New Year’s dinner", target: "photos" },
+  { id: "radio", minutes: 1140, summary: "全站广播", en: "Radio goes live", target: "fire" },
+  { id: "fire", minutes: 1170, summary: "围炉夜话，篝火故事会", en: "Fireside stories", target: "fire" },
+  { id: "midnight", minutes: 1440, summary: "迎接 2027", en: "Welcome 2027", target: "clock" },
+].map(({ minutes, ...slot }) => {
+  const at = night + minutes * 60000;
+  return { ...slot, at, time: localClock(at) };
 });
 export function moment(now: number) {
   const next = schedule.findIndex((item) => item.at > now);
@@ -37,6 +39,7 @@ export function partyClock(now: number) {
 }
 
 export type Entry = {
+  taken_at?: string | null;
   id: number;
   kind: "wish" | "photo" | "grocery" | "voice" | "chat" | "sign" | "keyword";
   author: string;
@@ -51,6 +54,7 @@ export type Entry = {
   mine: number;
 };
 export type FireItem = {
+  taken_at?: string | null;
   id: number;
   kind: Entry["kind"] | "memory" | "logo" | "letter" | "footprint" | "roast";
   at: number;
@@ -77,14 +81,15 @@ export type Board = {
   topic?: string;
   fire?: FireState;
 };
-export const lighting = night + (20 * 60 + 26) * 60000;
+export const lighting = schedule.find((slot) => slot.id === "fire")!.at;
 export const fireMaxMs = 30 * 60000;
 export type NewEntry = Pick<Entry, "kind" | "body" | "author"> &
-  Partial<Pick<Entry, "detail" | "price" | "bought">>;
+  Partial<Pick<Entry, "detail" | "price" | "bought" | "taken_at">>;
 export const voiceUrl = (id: number, admin = false) => service + "/voice/" + id + (admin ? "?manage=1" : "");
 export const pictureUrl = (id: number, admin = false) =>
   service + "/photo/" + id + (admin ? "?manage=1" : "");
 export const screens = [
+  "welcome",
   "schedule",
   "photos",
   "basket",
@@ -97,6 +102,7 @@ export const screens = [
 ] as const;
 export type Scene = (typeof screens)[number];
 export const labels: Record<Scene, [string, string]> = {
+  welcome: ["庆典开屏", "Welcome"],
   schedule: ["全天日程", "Schedule"],
   photos: ["现场相册", "Photos"],
   basket: ["采购篮", "Groceries"],

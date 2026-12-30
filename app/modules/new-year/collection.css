@@ -95,3 +95,19 @@
 .ny-stage .ny-keepsake .ny-turn{justify-content:center;color:#ffda88;font-weight:700}
 .ny-stage .ny-keepsake figure{animation:ny-in .52s ease}
 @media(prefers-reduced-motion:reduce){.ny-stage .ny-keepsake figure{animation:none}}
+
+.nye-issue .ny-photo-date{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:6px 12px;align-items:end}
+.nye-issue .ny-photo-date label{display:grid;min-width:0;gap:6px;font-size:14px;line-height:1.42}
+.nye-issue .ny-photo-date input{min-width:0;width:100%;font-size:16px;min-height:44px;padding:8px;box-sizing:border-box}
+.ny-photo-date input:disabled{opacity:.58}
+.nye-issue .ny-photo-date button{font-size:13px;justify-self:start;grid-column:1/-1}
+.ny-captured{font-variant-numeric:tabular-nums;font-weight:540;white-space:normal;overflow-wrap:anywhere}
+.ny-album .ny-captured,.ny-lightbox .ny-captured,.ny-ledger .ny-captured{display:block;font-size:.92em;line-height:1.45;margin-top:.25em}
+@media(max-width:400px){.nye-issue .ny-photo-date{grid-template-columns:minmax(0,1fr)}}
+
+.ny-paper-spread figcaption small:has(.ny-captured){display:block}
+.ny-paper-spread small .ny-captured{display:inline;font-size:inherit;white-space:nowrap}
+@media(max-width:740px){
+ .ny-paper-spread figcaption small:has(.ny-captured) span{display:none}
+ .ny-paper-spread figcaption small:has(.ny-captured){font-size:clamp(10px,2.58vw,13px);letter-spacing:-.025em}
+}

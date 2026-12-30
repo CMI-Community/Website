@@ -2,7 +2,7 @@ import { DurableObject } from "cloudflare:workers";
 import { ChatStore } from "./new-year-chat";
 import type { Change, RoomEvent } from "../app/modules/new-year/room";
 
-type Session = { owner: string; since: number; count: number };
+type Session = { owner: string; since: number; count: number; cheers?: number };
 
 // One hibernating room per event. Only connection metadata is attached to
 // a socket. Each new instance opens the same private SQLite conversation.
@@ -59,7 +59,31 @@ export class NewYearRoom extends DurableObject<CloudflareEnv> {
       s = ws.deserializeAttachment() as Session;
     if (now - s.since >= 60_000) {
       s.count = 0;
+      s.cheers = 0;
       s.since = now;
+    }
+    let data;
+    try {
+      data = JSON.parse(raw);
+    } catch {
+      data = null;
+    }
+    if (data?.type === "cheer") {
+      s.cheers = (s.cheers ?? 0) + 1;
+      if (s.cheers > 90) {
+        ws.close(1008, "Slow down");
+        return;
+      }
+      ws.serializeAttachment(s);
+      const result = this.ctx.storage.transactionSync(() => this.chat.cheer(data, now));
+      if (!result) {
+        ws.close(1008, "Invalid reaction");
+        return;
+      }
+      const { hearts, receipt, added } = result;
+      this.emit(ws, { type: "hearts", hearts, receipt });
+      if (added) this.broadcast({ type: "hearts", hearts }, ws);
+      return;
     }
     if (++s.count > 24) {
       this.emit(ws, { type: "error", message: "先歇一会儿，稍后再发。" });

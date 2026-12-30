@@ -52,12 +52,37 @@ function photoMeta(req: Request): unknown {
   }
 }
 const required = (n: number) => text(n).refine((v) => !!v.replace(/[\s\p{Cf}]/gu, ""));
+const captureDate = z
+  .string()
+  .max(16)
+  .refine(
+    (value) =>
+      /^\d{4}-\d\d-\d\d(?:T(?:[01]\d|2[0-3]):[0-5]\d)?$/.test(value) &&
+      z.iso.date().safeParse(value.slice(0, 10)).success &&
+      !value.startsWith("0000-"),
+  )
+  .optional();
+const publicLetter = z.strictObject({
+  receipt: z.string().uuid(),
+  publish: z.literal(true),
+  author,
+  year: z.enum(["2026", "2027"]),
+  body: z
+    .string()
+    .max(10000)
+    .trim()
+    .refine(
+      (v) =>
+        !!v.replace(/[\s\p{Cf}]/gu, "") &&
+        !/[\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(v.replace(/[\n\t]/g, "")),
+    ),
+});
 const submission = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("voice"), author, body: message, detail: room }),
   z.strictObject({ kind: z.literal("keyword"), author, body: required(24), detail: text(64) }),
   z.strictObject({ kind: z.literal("sign"), author: required(24), body: z.literal("") }),
   z.strictObject({ kind: z.literal("wish"), author, body: required(100) }),
-  z.strictObject({ kind: z.literal("photo"), author, body: text(56) }),
+  z.strictObject({ kind: z.literal("photo"), author, body: text(56), taken_at: captureDate }),
   z.strictObject({
     kind: z.literal("grocery"),
     author,
@@ -75,9 +100,9 @@ function fail(status: number, msg: string): never {
   throw new HttpError(status, "NYE", msg);
 }
 
-async function data(req: Request) {
+async function data(req: Request, size = 4096) {
   if (req.headers.get("content-type")?.split(";")[0] !== "application/json") fail(415, "请使用 JSON。");
-  const bytes = await readBounded(req.body, 4096);
+  const bytes = await readBounded(req.body, size);
   try {
     return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) as unknown;
   } catch {
@@ -151,7 +176,7 @@ function cookie(req: Request, name: string) {
   return token && uuid.test(token) ? token : "";
 }
 const projection =
-  "id,kind,author,body,detail,price,created,created_ms,published_ms,bought,visible,owner=? AS mine";
+  "id,kind,author,body,detail,price,created,created_ms,published_ms,taken_at,bought,visible,owner=? AS mine";
 async function handle(req: Request, env: CloudflareEnv, ctx: ExecutionContext) {
   const url = new URL(req.url),
     path = url.pathname.slice(service.length);
@@ -208,6 +233,23 @@ async function handle(req: Request, env: CloudflareEnv, ctx: ExecutionContext) {
     return reply({
       markers: (await db.prepare("SELECT topic,at FROM nye_air ORDER BY at,id").all()).results,
     });
+  }
+  if (!write && path === "/letters") {
+    if (!(await env.PLACE_TRAFFIC.limit({ key: "nye/letters/" + ip + "/" + owner })).success)
+      fail(429, "请稍后再试。");
+    const before = z.coerce
+      .number()
+      .int()
+      .positive()
+      .safe()
+      .parse(url.searchParams.get("before") ?? Number.MAX_SAFE_INTEGER);
+    const { results } = await db
+      .prepare(
+        "SELECT id,author,letter_body AS body,letter_year AS year,at_ms AS at,owner=? AS mine FROM nye_fire WHERE visible=1 AND letter_body IS NOT NULL AND id<? ORDER BY id DESC LIMIT 7",
+      )
+      .bind(owner, before)
+      .all();
+    return reply({ entries: results.slice(0, 6), more: results.length > 6 });
   }
   if (!write && path === "/stream") {
     if (!(await env.PLACE_TRAFFIC.limit({ key: "nye/stream/" + ip + "/" + owner })).success)
@@ -327,7 +369,7 @@ async function handle(req: Request, env: CloudflareEnv, ctx: ExecutionContext) {
         .bind(kind, ...binding),
       db
         .prepare(
-          "SELECT id,author,body,created,state,owner=? AS mine FROM nye_pictures WHERE kind=? AND " +
+          "SELECT id,author,body,created,taken_at,state,owner=? AS mine FROM nye_pictures WHERE kind=? AND " +
             access +
             " AND id<? ORDER BY id DESC LIMIT 13",
         )
@@ -380,7 +422,13 @@ async function handle(req: Request, env: CloudflareEnv, ctx: ExecutionContext) {
     if (path !== "/gallery") fail(404, "没有此入口。");
     if (req.headers.get("content-type") !== "image/jpeg") fail(415, "请上传图片。");
     const value = z
-      .strictObject({ kind: collectionKind, author, body: text(180), submission: z.string().uuid() })
+      .strictObject({
+        kind: collectionKind,
+        author,
+        body: text(180),
+        submission: z.string().uuid(),
+        taken_at: captureDate,
+      })
       .parse(photoMeta(req));
     const { kind, submission } = value;
     const find = () =>
@@ -402,9 +450,18 @@ async function handle(req: Request, env: CloudflareEnv, ctx: ExecutionContext) {
       const [inserted] = await db.batch([
         db
           .prepare(
-            "INSERT INTO nye_pictures(kind,owner,submission,object_key,author,body,state) SELECT ?,?,?,?,?,?,'public' FROM nye_collections WHERE kind=? AND accepting=1 ON CONFLICT(owner,submission) DO NOTHING RETURNING id,state",
+            "INSERT INTO nye_pictures(kind,owner,submission,object_key,author,body,taken_at,state) SELECT ?,?,?,?,?,?,?,'public' FROM nye_collections WHERE kind=? AND accepting=1 ON CONFLICT(owner,submission) DO NOTHING RETURNING id,state",
           )
-          .bind(kind, owner, submission, key, value.author, value.body, kind),
+          .bind(
+            kind,
+            owner,
+            submission,
+            key,
+            value.author,
+            value.body,
+            kind === "memory" ? (value.taken_at ?? null) : null,
+            kind,
+          ),
         fuel(db, now, kind, key),
       ]);
       const row = inserted.results[0];
@@ -523,6 +580,18 @@ async function handle(req: Request, env: CloudflareEnv, ctx: ExecutionContext) {
     return reply({ ok: true });
   }
   if (!open) fail(409, "本次现场互动未开放。");
+  if (path === "/letters") {
+    if (req.headers.get("x-nye-share") !== "public") fail(400, "请确认公开信件。");
+    const letter = publicLetter.parse(await data(req, 65536));
+    const key = await sha256("letter/" + owner + "/" + letter.receipt);
+    const [, result] = await db.batch<{ id: number; visible: number }>([
+      fuel(db, now, "letter", key, { owner, author: letter.author, body: letter.body, year: letter.year }),
+      db.prepare("SELECT id,visible FROM nye_fire WHERE receipt=? AND owner=?").bind(key, owner),
+    ]);
+    const row = result.results[0];
+    if (!row?.visible) fail(409, "这封公开信已经撤回。");
+    return reply({ id: row.id });
+  }
   if (path === "/signal") {
     if (req.headers.get("x-nye-share") !== "public") fail(400, "请确认公开展示。");
     const {
@@ -606,8 +675,8 @@ async function handle(req: Request, env: CloudflareEnv, ctx: ExecutionContext) {
     const [record] = await db.batch([
       db
         .prepare(
-          `INSERT INTO nye_wall (kind,author,body,detail,price,bought,owner,object_key,visible,created_ms,published_ms,created,fire_key)
-       VALUES (?,?,?,?,?,?,?,?,1,?,?,?,?) RETURNING id,visible`,
+          `INSERT INTO nye_wall (kind,author,body,detail,price,bought,owner,object_key,visible,created_ms,published_ms,created,fire_key,taken_at)
+       VALUES (?,?,?,?,?,?,?,?,1,?,?,?,?,?) RETURNING id,visible`,
         )
         .bind(
           input.kind,
@@ -622,6 +691,7 @@ async function handle(req: Request, env: CloudflareEnv, ctx: ExecutionContext) {
           now,
           Math.floor(now / 1000),
           link,
+          input.kind === "photo" ? (input.taken_at ?? null) : null,
         ),
       fuel(db, now, input.kind, link),
     ]);
@@ -640,13 +710,16 @@ export async function newYearApi(req: Request, env: CloudflareEnv, ctx: Executio
     if (req.method === "POST" && response.ok && !response.headers.has("X-Room-Ack")) {
       const path = new URL(req.url).pathname.slice(service.length);
       if (!["/scan", "/ticket"].includes(path)) {
-        const area: Change = path.startsWith("/gallery")
-          ? "gallery"
-          : path === "/air"
-            ? "air"
-            : path === "/edit" || req.headers.get("content-type") === "audio/wav"
-              ? "voice"
-              : "board";
+        const area: Change =
+          path === "/letters" || path === "/signal/hide"
+            ? "letters"
+            : path.startsWith("/gallery")
+              ? "gallery"
+              : path === "/air"
+                ? "air"
+                : path === "/edit" || req.headers.get("content-type") === "audio/wav"
+                  ? "voice"
+                  : "board";
         ctx.waitUntil(
           env.NYE_ROOM.getByName("cmi-2026")
             .changed(area)

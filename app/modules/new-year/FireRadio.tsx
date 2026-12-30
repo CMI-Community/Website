@@ -1,7 +1,6 @@
-import { useEffect, useRef, useState } from "react";
-import { ArrowSquareOut, Pause, Play, ArrowClockwise } from "@phosphor-icons/react/ssr";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { Pause, Play, ArrowClockwise, Waveform } from "@phosphor-icons/react/ssr";
 import { radioStart } from "./timeline";
-import { Toy } from "./Toys";
 
 type Show = { key: string; state: string; id?: string; title?: string; started?: number };
 type Engine = {
@@ -58,197 +57,262 @@ function Elapsed({ started, zh }: { started?: number; zh: boolean }) {
   return <time aria-label={(zh ? "已开播 " : "On air for ") + time}>{time}</time>;
 }
 
-export function FireRadio({ zh, radio }: { zh: boolean; radio: boolean }) {
-  const [show, setShow] = useState<Show>({ key: "talk", state: radio ? "loading" : "offline" });
-  const [mode, setMode] = useState<"idle" | "loading" | "listening" | "retry">("idle");
-  const audio = useRef<HTMLAudioElement>(null);
-  const session = useRef<{ id: string; engine?: Engine } | undefined>(undefined);
-  const playing = mode === "listening" || mode === "loading";
-  const live = show.state === "live" && !!show.id;
-  const url = (radio ? "" : "https://cmi.community") + "/radio?ch=talk";
-  function stop(retry = false) {
-    teardown(session, audio.current);
-    setMode(retry ? "retry" : "idle");
-  }
+type Mode = "idle" | "loading" | "listening" | "retry" | "blocked";
+const Channel = createContext<{ show: Show; mode: Mode; toggle: () => void }>({
+  show: { key: "talk", state: "offline" },
+  mode: "idle",
+  toggle: () => {},
+});
+export const useChannel = () => useContext(Channel);
+const pauseKey = "cmi:2026:radioPaused";
+
+// Keep the stream outside the scene. Switching between the wall, fire and
+// schedule never remounts the player, nor does opening the sound controls.
+export function RadioProvider({ enabled, children }: { enabled: boolean; children: ReactNode }) {
+  const [show, setShow] = useState<Show>({ key: "talk", state: enabled ? "loading" : "offline" });
+  const [mode, setMode] = useState<Mode>("idle");
+  const element = useRef<HTMLAudioElement>(null);
+  const control = useRef<() => void>(() => {});
   useEffect(() => {
-    if (!radio) return;
-    const element = audio.current;
-    let disposed = false,
-      timer = 0,
+    if (!enabled || !element.current) return;
+    const audio = element.current;
+    const ref: { current: { id: string; engine?: Engine } | undefined } = { current: undefined };
+    let channel: Show | undefined,
+      disposed = false,
       checking = false,
-      visible = !("IntersectionObserver" in window);
-    // The radio runs independently. Check once on arrival, then only while
-    // the player is near the viewport or an audio session needs monitoring.
-    const interested = () => !!session.current || (visible && !document.hidden);
-    function reconsider() {
-      clearTimeout(timer);
-      if (interested()) void poll();
+      timer = 0,
+      timeout = 0,
+      declined = "",
+      blocked = "";
+    try {
+      declined = sessionStorage.getItem(pauseKey) || "";
+    } catch {
+      /* private tab */
     }
-    async function poll() {
+    const halt = (next: Mode = "idle") => {
+      clearTimeout(timeout);
+      teardown(ref, audio);
+      if (!disposed) setMode(next);
+    };
+    function manualPause() {
+      declined = channel?.id || "";
+      try {
+        sessionStorage.setItem(pauseKey, declined);
+      } catch {
+        /* session only */
+      }
+      halt();
+    }
+    async function start(id: string) {
+      if (disposed || ref.current || !id) return;
+      const ticket: { id: string; engine?: Engine } = { id };
+      ref.current = ticket;
+      setMode("loading");
+      timed();
+      const path = "/radio/live/talk/" + encodeURIComponent(id) + "/index.m3u8";
+      try {
+        if (audio.canPlayType("application/vnd.apple.mpegurl")) audio.src = path;
+        else {
+          const Player = await loadPlayer();
+          if (ref.current !== ticket) return;
+          if (!Player.isSupported()) throw Error();
+          const engine = (ticket.engine = new Player({
+            liveSyncDurationCount: 3,
+            enableWorker: false,
+            backBufferLength: 12,
+            lowLatencyMode: false,
+          }));
+          engine.on(Player.Events.ERROR, (_, e) => {
+            if (e.fatal && ref.current === ticket) halt("retry");
+          });
+          engine.loadSource(path);
+          engine.attachMedia(audio);
+        }
+        await audio.play();
+      } catch (e) {
+        if (ref.current !== ticket) return;
+        if (e instanceof DOMException && e.name === "NotAllowedError") {
+          blocked = id;
+          halt("blocked");
+        } else halt("retry");
+      }
+    }
+    function timed() {
+      clearTimeout(timeout);
+      timeout = window.setTimeout(() => {
+        if (ref.current) halt("retry");
+      }, 22000);
+    }
+    function playing() {
+      if (ref.current) {
+        clearTimeout(timeout);
+        setMode("listening");
+      }
+    }
+    function waiting() {
+      if (ref.current) {
+        setMode("loading");
+        timed();
+      }
+    }
+    function paused() {
+      if (ref.current && audio.paused && !audio.ended && !audio.error && audio.currentTime > 0) manualPause();
+    }
+    function failed() {
+      if (ref.current && (audio.ended || audio.error)) halt("retry");
+    }
+    control.current = () => {
+      if (ref.current) return manualPause();
+      if (channel?.state !== "live" || !channel.id) return;
+      declined = blocked = "";
+      try {
+        sessionStorage.removeItem(pauseKey);
+      } catch {
+        /* session only */
+      }
+      void start(channel.id);
+    };
+    function refresh() {
+      clearTimeout(timer);
+      if (!document.hidden || ref.current) void check();
+    }
+    async function check() {
       if (checking || disposed) return;
       checking = true;
-      let channel: Show | undefined;
+      let info: Show | undefined;
       try {
         const res = await fetch("/radio/now", { cache: "no-store", signal: AbortSignal.timeout(6000) });
-        if (res.ok) channel = ((await res.json()) as Show[]).find((c) => c.key === "talk");
+        if (res.ok) info = ((await res.json()) as Show[]).find((c) => c.key === "talk");
       } catch {
-        /* A brief status lookup failure shouldn't interrupt audio. */
+        /* Keep playing across status outages. */
       }
       checking = false;
       if (disposed) return;
-      if (channel && channel.state !== "error") {
-        if (session.current && channel.id !== session.current.id) stop();
-        setShow(channel);
-        if (channel.state === "live" && !element?.canPlayType("application/vnd.apple.mpegurl"))
-          void loadPlayer().catch(() => {});
-      } else if (!session.current) setShow({ key: "talk", state: "error" });
-      if (!interested()) return;
-      const interval = channel?.state === "offline" ? 20000 : channel?.state === "live" ? 12000 : 6000;
-      timer = window.setTimeout(reconsider, interval + Math.random() * 1500);
+      if (info && info.state !== "error") {
+        if (info.state === "offline" || (info.id && channel?.id && info.id !== channel.id)) {
+          blocked = "";
+          halt();
+        }
+        channel = info;
+        setShow(info);
+        if (info.state === "live" && info.id && info.id !== declined && info.id !== blocked)
+          void start(info.id);
+      } else if (!channel) setShow({ key: "talk", state: "error" });
+      const delay = info?.state === "offline" ? 20000 : info?.state === "live" ? 12000 : 6000;
+      timer = window.setTimeout(refresh, delay + Math.random() * 1500);
     }
-    const observer = visible
-      ? undefined
-      : new IntersectionObserver(
-          ([entry]) => {
-            if (entry.isIntersecting === visible) return;
-            visible = entry.isIntersecting;
-            reconsider();
-          },
-          { rootMargin: "100px" },
-        );
-    if (element?.parentElement) observer?.observe(element.parentElement);
-    document.addEventListener("visibilitychange", reconsider);
-    window.addEventListener("online", reconsider);
-    void poll();
+    const events = { playing, waiting, pause: paused, ended: failed, error: failed };
+    for (const [key, fn] of Object.entries(events)) audio.addEventListener(key, fn);
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("online", refresh);
+    void check();
     return () => {
       disposed = true;
-      observer?.disconnect();
-      document.removeEventListener("visibilitychange", reconsider);
-      window.removeEventListener("online", reconsider);
       clearTimeout(timer);
-      teardown(session, element);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("online", refresh);
+      for (const [key, fn] of Object.entries(events)) audio.removeEventListener(key, fn);
+      halt();
     };
-  }, [radio]);
-  async function toggle() {
-    if (session.current) {
-      stop();
-      return;
-    }
-    const element = audio.current;
-    if (!live || !show.id || !element) return;
-    const ticket: { id: string; engine?: Engine } = { id: show.id };
-    session.current = ticket;
-    setMode("loading");
-    const path = "/radio/live/talk/" + encodeURIComponent(show.id) + "/index.m3u8";
-    try {
-      if (element.canPlayType("application/vnd.apple.mpegurl")) element.src = path;
-      else {
-        const Player = await loadPlayer();
-        if (session.current !== ticket) return;
-        if (!Player.isSupported()) throw Error();
-        const engine = (ticket.engine = new Player({
-          liveSyncDurationCount: 3,
-          enableWorker: false,
-          backBufferLength: 12,
-          lowLatencyMode: false,
-        }));
-        engine.on(Player.Events.ERROR, (_, e) => {
-          if (e.fatal && session.current === ticket) stop(true);
-        });
-        engine.loadSource(path);
-        engine.attachMedia(element);
-      }
-      await element.play();
-    } catch {
-      if (session.current === ticket) stop(true);
-    }
-  }
-  const title = show.title || (zh ? "赛博篝火夜聊" : "Cyber campfire");
-  const status = live
-    ? zh
-      ? "正在直播"
-      : "Live"
-    : show.state === "interrupted"
-      ? zh
-        ? "信号中断"
-        : "Interrupted"
-      : show.state === "buffering"
-        ? zh
-          ? "准备开播"
-          : "Starting"
-        : show.state === "error"
-          ? zh
-            ? "正在重连"
-            : "Reconnecting"
-          : show.state === "loading"
-            ? zh
-              ? "连接中"
-              : "Connecting"
-            : zh
-              ? "未开播"
-              : "Off air";
-  const action = playing
-    ? zh
-      ? "暂停收听"
-      : "Pause"
-    : mode === "retry"
-      ? zh
-        ? "重试收听"
-        : "Retry"
-      : zh
-        ? "收听直播"
-        : "Play live";
+  }, [enabled]);
   return (
-    <div className="ny-tuner" data-state={show.state} data-mode={mode} role="group" aria-label="CMI Radio">
-      <audio
-        ref={audio}
-        preload="none"
-        onPlaying={() => {
-          if (session.current) setMode("listening");
-        }}
-        onWaiting={() => {
-          if (session.current) setMode("loading");
-        }}
-        onPause={(e) => {
-          if (session.current && e.currentTarget.paused && e.currentTarget.currentTime > 0) stop();
-        }}
-        onEnded={() => stop()}
-        onError={(e) => {
-          if (session.current && e.currentTarget.error) stop(true);
-        }}
-      />
-      <a className="ny-now" href={url} target="_blank" rel="noreferrer" title={title + " · CMI Radio"}>
-        <Toy name="radio" />
-        <span>
-          <small role="status">
-            <i />
-            {status} <b>CMI RADIO</b>
-          </small>
-          <strong>{title}</strong>
-        </span>
-      </a>
-      {show.started && <Elapsed started={show.started} zh={zh} />}
-      {live || playing ? (
-        <button
-          type="button"
-          className="ny-listen"
-          aria-label={action}
-          title={action}
-          onClick={() => void toggle()}
-        >
-          {playing ? <Pause weight="fill" /> : mode === "retry" ? <ArrowClockwise /> : <Play weight="fill" />}
-        </button>
-      ) : (
-        <a
-          href={url}
-          target="_blank"
-          rel="noreferrer"
-          className="ny-listen"
-          aria-label={zh ? "打开社区电台" : "Open CMI Radio"}
-        >
-          <ArrowSquareOut />
-        </a>
-      )}
+    <Channel.Provider value={{ show, mode, toggle: () => control.current() }}>
+      <audio ref={element} data-radio="talk" preload="none" />
+      {children}
+    </Channel.Provider>
+  );
+}
+
+export function FireRadio({
+  zh,
+  floating = false,
+  liveOnly = false,
+}: {
+  zh: boolean;
+  floating?: boolean;
+  liveOnly?: boolean;
+}) {
+  const { show, mode, toggle } = useChannel();
+  const live = show.state === "live" && !!show.id;
+  const playing = mode === "listening" || mode === "loading";
+  const [inView, set] = useState(false);
+  useEffect(() => {
+    if (!floating || !live || typeof IntersectionObserver === "undefined") return;
+    const target = document.querySelector(".px-inline .px-radio");
+    if (!target) return;
+    const observer = new IntersectionObserver(([e]) => set(e.isIntersecting), {
+      rootMargin: "-130px 0px 0px",
+    });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [floating, live]);
+  if ((floating && inView) || ((floating || liveOnly) && !live && !playing)) return null;
+  const title = show.title || (zh ? "赛博篝火夜聊" : "Cyber campfire");
+  const status =
+    mode === "blocked"
+      ? zh
+        ? "点此收听"
+        : "Tap to listen"
+      : mode === "retry"
+        ? zh
+          ? "重试"
+          : "Retry"
+        : mode === "loading"
+          ? zh
+            ? "连接中"
+            : "Tuning"
+          : live
+            ? zh
+              ? "直播"
+              : "LIVE"
+            : show.state === "interrupted"
+              ? zh
+                ? "信号中断"
+                : "Interrupted"
+              : show.state === "buffering"
+                ? zh
+                  ? "准备开播"
+                  : "Starting"
+                : show.state === "error"
+                  ? zh
+                    ? "重连中"
+                    : "Retrying"
+                  : zh
+                    ? "未开播"
+                    : "Off air";
+  const action = playing ? (zh ? "暂停收听" : "Pause") : live ? (zh ? "收听直播" : "Play live") : status;
+  return (
+    <div
+      className={"px-radio" + (floating ? " px-floating" : "")}
+      data-state={show.state}
+      data-mode={mode}
+      data-playing={playing}
+    >
+      <button
+        type="button"
+        onClick={toggle}
+        disabled={!live && !playing}
+        aria-label={action + " · " + title}
+        title={title + " · " + action}
+      >
+        <i aria-hidden="true" />
+        <b>CMI RADIO</b>
+        <span role="status">{status}</span>
+        {playing && <Waveform weight="bold" />}
+        {live || playing ? (
+          playing ? (
+            <Pause weight="fill" />
+          ) : mode === "retry" ? (
+            <ArrowClockwise />
+          ) : (
+            <Play weight="fill" />
+          )
+        ) : null}
+      </button>
+      <div className="px-broadcast-info">
+        {title}
+        {show.started && <Elapsed started={show.started} zh={zh} />}
+      </div>
     </div>
   );
 }

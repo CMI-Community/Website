@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState, useEffect } from "react";
-import { Microphone, Stop } from "@phosphor-icons/react/ssr";
+import { Microphone, Stop, Waveform } from "@phosphor-icons/react/ssr";
 import { maxSeconds, rate, packVoice, validVoice } from "./audio";
 
 async function wave(parts: Blob[]) {
@@ -24,16 +24,24 @@ export function Clip({ file }: { file: Blob }) {
   }, [file]);
   return <audio ref={ref} controls preload="metadata" />;
 }
-type Recording = { recorder?: MediaRecorder; cancelled: boolean; stop?: () => void; started?: number };
+type Recording = {
+  recorder?: MediaRecorder;
+  cancelled: boolean;
+  stop?: () => void;
+  started?: number;
+  cancelOnRelease?: boolean;
+};
 export function Recorder({
   zh,
   send,
+  inline = false,
   disabled,
   receive,
   onBusy,
 }: {
   zh: boolean;
   send?: boolean;
+  inline?: boolean;
   disabled?: boolean;
   receive: (file: Blob) => void;
   onBusy: (active: boolean) => void;
@@ -42,6 +50,16 @@ export function Recorder({
   const [state, status] = useState<"ready" | "ask" | "record" | "pack">("ready");
   const [seconds, tick] = useState(0),
     [error, say] = useState("");
+  const [sliding, slide] = useState(false);
+  function outside(e: React.PointerEvent<HTMLButtonElement>) {
+    const b = e.currentTarget.getBoundingClientRect();
+    return (
+      e.clientY < b.top - 12 ||
+      e.clientX < b.left - 12 ||
+      e.clientX > b.right + 12 ||
+      e.clientY > b.bottom + 12
+    );
+  }
   const stop = useCallback(
     (abort = false) => {
       const r = active.current;
@@ -80,6 +98,7 @@ export function Recorder({
     const r: Recording = { cancelled: false };
     active.current = r;
     status("ask");
+    slide(false);
     onBusy(true);
     say("");
     tick(0);
@@ -132,7 +151,7 @@ export function Recorder({
       timer = window.setInterval(() => {
         const s = Math.floor((performance.now() - r.started!) / 1000);
         tick(s);
-        if (s >= maxSeconds) stop();
+        if (s >= maxSeconds) stop(inline && !!r.cancelOnRelease);
       }, 160);
     } catch {
       failed(
@@ -145,15 +164,36 @@ export function Recorder({
   const recording = state === "record";
   return (
     <div className="ny-record">
+      {inline && recording && (
+        <div role="status" className="px-meter" data-cancel={sliding}>
+          <span>
+            <Microphone weight="fill" />
+            <Waveform size={32} weight="bold" />
+            <Waveform size={32} />
+            00:{String(seconds).padStart(2, "0")}
+          </span>
+          {sliding
+            ? zh
+              ? "松开取消"
+              : "Release to cancel"
+            : zh
+              ? "松开发送 · 上滑取消"
+              : "Release to send · Slide up to cancel"}
+        </div>
+      )}
       <button
         type="button"
         className="ny-hold"
         title={
-          send
+          inline
             ? zh
-              ? "按住说话，松开发送。也可点两次开始和结束，最长 20 秒。"
-              : "Hold and release, or tap twice. Up to 20 seconds."
-            : undefined
+              ? "按住说话，松开发送，上滑取消"
+              : "Hold to record. Release to send, slide up to cancel."
+            : send
+              ? zh
+                ? "按住说话，松开发送。也可点两次开始和结束，最长 20 秒。"
+                : "Hold and release, or tap twice. Up to 20 seconds."
+              : undefined
         }
         data-recording={recording}
         disabled={disabled || state === "pack"}
@@ -168,20 +208,30 @@ export function Recorder({
           e.currentTarget.setPointerCapture(e.pointerId);
           void begin();
         }}
+        onPointerMove={(e) => {
+          const r = active.current;
+          if (!inline || !r || !e.isPrimary || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
+          r.cancelOnRelease = outside(e);
+          slide(r.cancelOnRelease);
+        }}
         onPointerUp={(e) => {
           const r = active.current;
-          if (!e.isPrimary || !r?.started || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
-          const b = e.currentTarget.getBoundingClientRect();
-          if (
-            e.clientY < b.top - 12 ||
-            e.clientX < b.left - 12 ||
-            e.clientX > b.right + 12 ||
-            e.clientY > b.bottom + 12
-          )
-            stop(true);
+          if (!e.isPrimary || !r || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
+          if (!r.started) {
+            if (inline) stop(true);
+            return;
+          }
+          if (outside(e)) stop(true);
           else if (performance.now() - r.started > 380) stop();
+          else if (inline) {
+            stop(true);
+            say(zh ? "按住久一点，再松开发送" : "Hold longer to send");
+          }
         }}
         onPointerCancel={() => stop(true)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") stop(true);
+        }}
         onClick={(e) => {
           if (e.detail === 0) {
             if (recording) stop();
@@ -190,27 +240,31 @@ export function Recorder({
         }}
       >
         {recording ? <Stop weight="fill" /> : <Microphone weight="fill" />}
-        {send && recording
-          ? (zh ? "松开发送 " : "Release ") + seconds + " / 20 s"
-          : recording
-            ? (zh ? "松手或再点结束" : "Release or tap to finish") + " · " + seconds + " / 20 s"
-            : state === "ask"
-              ? zh
-                ? "请允许录音…"
-                : "Allow microphone…"
-              : state === "pack"
+        {inline && recording
+          ? zh
+            ? "按住说话"
+            : "Hold to talk"
+          : send && recording
+            ? (zh ? "松开发送 " : "Release ") + seconds + " / 20 s"
+            : recording
+              ? (zh ? "松手或再点结束" : "Release or tap to finish") + " · " + seconds + " / 20 s"
+              : state === "ask"
                 ? zh
-                  ? "处理中…"
-                  : "Processing…"
-                : send
+                  ? "请允许录音…"
+                  : "Allow microphone…"
+                : state === "pack"
                   ? zh
-                    ? "按住说话"
-                    : "Hold to talk"
-                  : zh
-                    ? "按住说，松手放进信里"
-                    : "Hold to add a voice note"}
+                    ? "处理中…"
+                    : "Processing…"
+                  : send
+                    ? zh
+                      ? "按住说话"
+                      : "Hold to talk"
+                    : zh
+                      ? "按住说，松手放进信里"
+                      : "Hold to add a voice note"}
       </button>
-      {state !== "ready" ? (
+      {inline ? null : state !== "ready" ? (
         <button type="button" className="ny-link" onClick={() => stop(true)}>
           {zh ? "取消录音" : "Cancel"}
         </button>

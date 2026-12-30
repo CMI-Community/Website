@@ -9,7 +9,7 @@ export function fuel(
   now: number,
   kind: FireItem["kind"],
   key: string,
-  marker?: { author: string; owner: string },
+  marker?: { author: string; owner: string; body?: string; year?: string },
 ) {
   const score = ["photo", "memory", "logo"].includes(kind)
     ? 3
@@ -26,8 +26,8 @@ export function fuel(
         : "";
   return db
     .prepare(
-      `INSERT OR IGNORE INTO nye_fire(kind,wall,picture,at_ms,receipt,author,owner,points,until_ms)
-  SELECT ?,${source === "wall" ? "id" : "NULL"},${source === "gallery" ? "id" : "NULL"},?,?,?,?,
+      `INSERT OR IGNORE INTO nye_fire(kind,wall,picture,at_ms,receipt,author,owner,letter_body,letter_year,points,until_ms)
+  SELECT ?,${source === "wall" ? "id" : "NULL"},${source === "gallery" ? "id" : "NULL"},?,?,?,?,?,?,
    coalesce((SELECT points FROM nye_fire ORDER BY id DESC LIMIT 1),0)+?,
    min(?,max(?,max(?,coalesce((SELECT until_ms FROM nye_fire ORDER BY id DESC LIMIT 1),0))+?))
   ${from}`,
@@ -38,6 +38,8 @@ export function fuel(
       source === "signal" ? key : null,
       marker?.author ?? "",
       marker?.owner ?? null,
+      marker?.body ?? null,
+      marker?.year ?? null,
       score,
       now + fireMaxMs,
       now + 5 * 60000,
@@ -62,7 +64,9 @@ export async function fireState(db: D1Database, now: number): Promise<FireState>
     db.prepare(
       "SELECT (SELECT COUNT(*) FROM nye_public_fire) AS total, (SELECT until_ms FROM nye_fire ORDER BY id DESC LIMIT 1) AS end, (SELECT points FROM nye_fire ORDER BY id DESC LIMIT 1) AS points",
     ),
-    db.prepare("SELECT * FROM nye_public_fire ORDER BY id DESC LIMIT 24"),
+    db.prepare(
+      "SELECT id,kind,at,ref,author,substr(body,1,180) AS body,detail,taken_at FROM nye_public_fire ORDER BY id DESC LIMIT 24",
+    ),
   ]);
   const { total, end, points } = state.results[0] as {
     total: number;

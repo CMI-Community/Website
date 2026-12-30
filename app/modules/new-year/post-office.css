@@ -1,0 +1,151 @@
+/* New Year's post office */
+.ny-post{
+ --post-ink:#163351;--chop:#a33c24;--script:"Songti SC","STSong","Noto Serif CJK SC",serif;
+ background-color:#101f3c;color:#fff5da;isolation:isolate;position:relative;overflow:hidden;
+ background-image:radial-gradient(ellipse at 77% 35%,#613b39,#15294c 53%,#0a1936 85%);
+}
+.ny-post::before{
+ content:"";position:absolute;inset:0;z-index:-2;
+ background:linear-gradient(90deg,#071730b5 0%,transparent 53%,#0c1d39a3),linear-gradient(#0716314a 15%,#081638da 55%,#0c193623),url(/new-year/2026/campfire.webp?v=2) center 55% / cover no-repeat
+}
+.ny-post::after{
+ content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+ background:linear-gradient(0deg,#06112ac9,transparent 22%),radial-gradient(circle at 14% 40%,#071437dd,transparent 49%)
+}
+.ny-post-grid{position:relative;display:grid;grid-template-columns:minmax(0,.78fr) minmax(0,1.12fr);align-items:start;gap:4.5vw;
+ width:min(87%,1390px);padding-block:clamp(46px,5vw,94px)}
+.ny-post-invite{padding-top:clamp(46px,6vw,120px);font-size:clamp(16px,1.36vw,23px);line-height:1.95;text-shadow:0 2px 8px #0006;text-wrap:pretty}
+.ny-post-invite h2{font:740 clamp(44px,4.5vw,82px)/1.28 var(--script);margin:.34em 0 .6em;color:#fff5dc;letter-spacing:.03em}
+.ny-post-invite h2:lang(en){font:italic 500 clamp(50px,5vw,92px)/1.05 "CMI Display",serif}
+.ny-post-invite>p{margin:0 0 .68em;max-width:25em}
+.ny-post-label,.ny-post button,.ny-open-letters h3{display:inline-flex;align-items:center;gap:.55em}
+.ny-post-label{font-weight:720;letter-spacing:.13em;font-size:.88em;color:#ffd182}
+.ny-post-label svg{font-size:1.6em}
+.ny-post-prompt{margin-top:2.1em;border-top:1px solid #ffdf9c6b;padding-top:1.32em;position:relative}
+.ny-post-prompt::before{content:"✦";position:absolute;right:0;top:0;transform:translateY(-50%);color:#ffd389;font-size:1.54em;line-height:1}
+.ny-post-prompt small{font-weight:600;font-size:.8em;color:#f3d8ae;letter-spacing:.04em}
+.ny-post-prompt p{font:570 1.12em/1.82 var(--script);margin:.32em 0 .55em;color:#fff2c6;max-width:22em}
+.ny-post-prompt button{font-size:.82em;font-weight:700;color:#ffd187;min-height:38px}
+.ny-hall #letter{scroll-margin-top:64px}
+.ny-desk-pad{scroll-margin-top:76px;min-width:0;container-type:inline-size;color:#fff4d6}
+.ny-post-controls,.ny-page-turn,.ny-mail-actions,.ny-local-actions,.ny-address-to,.ny-sign-line,.ny-dictation{display:flex;align-items:center;gap:1.1em;flex-wrap:wrap}
+.ny-post-controls,.ny-page-turn,.ny-sign-line{justify-content:space-between}
+.ny-post-controls{gap:.5em;margin-bottom:14px;font-weight:690;color:#fff5dc}
+.ny-address-to{gap:2px;background:#0a142ebf;border:1px solid #ffecbc68;border-radius:40px;padding:3px}
+.ny-address-to button{border-radius:40px;padding:.72em 1.26em;font-size:clamp(13px,2.44cqw,18px);font-weight:720;line-height:1.2}
+.ny-address-to button[aria-pressed=true]{color:#361d11;background:#ffdb95}
+.ny-post-controls select{max-width:40%;font-size:14px;background:#102246;border:1px solid #ffe7bf63;border-radius:20px;color:#fff4d6;padding:.65em 1em}
+.ny-paper{
+ position:relative;isolation:isolate;box-sizing:border-box;color:var(--post-ink);padding:5.1cqw 7.6cqw 3.5cqw;
+ background:radial-gradient(ellipse at 50% 30%,#fffef6,#fff3d9 96%);box-shadow:0 7px 25px #040f2a57,0 24px 60px #130d1838;
+ border-radius:3px;font-size:clamp(17px,3.13cqw,24px)
+}
+.ny-paper:before{content:"";position:absolute;inset:0 0 auto;height:1.1cqw;background:repeating-linear-gradient(122deg,#ae412a 0 2cqw,transparent 2cqw 4cqw,#28496a 4cqw 6cqw,transparent 6cqw 8cqw)}
+.ny-paper:after{content:"";position:absolute;inset:9px -4px -4px 10px;box-shadow:3px 4px #d9ba8b;pointer-events:none}
+.ny-paper header{position:relative;margin-bottom:5.6cqw}
+.ny-paper header>div:first-child{display:flex;align-items:center;gap:.35em;font:italic 520 5.55cqw/1.1 "CMI Display",Georgia,serif}
+.ny-paper header img{width:8.7cqw}
+.ny-paper header small{font:760 clamp(9px,1.97cqw,14px)/1.3 Manrope,sans-serif;letter-spacing:.12em;color:var(--chop)}
+.ny-postage{position:absolute;right:-1.5cqw;top:-1.2cqw;width:15cqw;height:17.6cqw;padding:1cqw;
+ transform:rotate(6deg);background:#a53d26;color:#fff2cb;text-align:center;
+ outline:.7cqw dotted #fff5df;outline-offset:-.3cqw;
+ box-shadow:0 1px 4px #0002}
+.ny-postage:before{content:"";display:block;width:100%;height:80%;background:url(/new-year/2026/campfire-md.webp?v=2) 95% center /cover}
+.ny-postage span{display:block;white-space:nowrap;font:700 1.75cqw/1.55 Georgia,serif;letter-spacing:.08em}
+.ny-postage i{position:absolute;top:4cqw;right:12.5cqw;border:.31cqw solid;border-radius:50%;width:16cqw;height:16cqw;box-shadow:inset 0 0 0 .45cqw #fff6db,inset 0 0 0 .61cqw currentColor;
+ display:grid;align-content:center;color:#925536;transform:rotate(-19deg);font:700 1.64cqw/1.7 Georgia,serif;opacity:.84;mix-blend-mode:multiply}
+.ny-postage b{display:block;border-block:1px solid;font-size:1.37em;line-height:1.4}
+.ny-paper label{font:700 1.23em/1.5 var(--script);display:block;margin-bottom:.6em}
+.nye-issue .ny-paper :is(input,textarea){appearance:none;max-width:100%;border:none;color:var(--post-ink);padding:0;border-radius:0;outline:none;box-shadow:none}
+.nye-issue .ny-paper textarea{width:100%;min-height:12em;resize:vertical;display:block;overflow-wrap:anywhere;field-sizing:content;max-height:60vh;
+ font:520 1em/2 var(--script);background:repeating-linear-gradient(transparent 0 calc(2em - 1px),#d9c9af calc(2em - 1px) 2em);caret-color:#b53e28}
+.nye-issue .ny-paper :is(input,textarea)::placeholder{color:#766757;opacity:1}
+.nye-issue .ny-paper :is(input,textarea):focus-visible{outline:1px dashed #aa754491;outline-offset:5px}
+.ny-sign-line{margin:1.05em 0 .45em;gap:.3em}
+.ny-sign-line span{font:italic .78em/1.35 Georgia,serif;color:var(--chop)}
+.nye-issue .ny-sign-line input{font:550 max(16px,.95em)/1.7 var(--script);background:transparent;width:50%;text-align:right;border-bottom:1px solid #cead87}
+.ny-dictation{font-size:clamp(13px,2.5cqw,17px);gap:.4em 1em;margin-top:1.2em}
+.ny-dictation button{border:1px solid #a74a3238;font-weight:740;color:#953019;border-radius:30px;min-height:40px;padding:.5em 1em;flex:none}
+.ny-dictation button[aria-pressed=true]{color:white;background:var(--chop)}
+.ny-dictation small{font-size:.81em;color:#725440;flex:1;line-height:1.55}
+.ny-voice-memo,.ny-mail-status,.ny-local-actions{font-size:clamp(13px,2.33cqw,16px);color:#fff0d1}
+.ny-voice-memo{margin:22px 0 0}
+.ny-voice-memo summary,.ny-open-letters summary{cursor:pointer;line-height:1.65}
+.ny-voice-memo .ny-record{padding:.82em 1em;background:#fff0d1;color:#112346;margin-top:.6em;border-radius:12px}
+.ny-voice-memo .ny-clip{display:flex;align-items:center;gap:16px;margin:.8em 0}
+.ny-mail-actions{margin-top:16px;font-size:clamp(14px,2.66cqw,18px);gap:.36em 1.25em;font-weight:740}
+.ny-mail-actions button,.ny-page-turn button,.ny-seal button,.ny-local-actions button,.ny-open-letters button{min-height:40px}
+.ny-mail-actions .ny-mail-main{padding:.91em 1.45em;background:linear-gradient(110deg,#ffe2a3,#ffc462);box-shadow:0 .18em #b76e32;border-radius:80px;color:#221a24}
+.ny-post button:disabled:not([aria-pressed=true]){opacity:.63}
+.ny-mail-status:not(:empty){margin-top:14px;line-height:1.6;font-weight:650}
+.ny-local-actions{gap:22px;margin-top:5px}
+.ny-seal{border-top:1px solid #ffc26880;margin-top:1em;padding-top:1em;line-height:1.72}
+.ny-seal button,.ny-open-letters button{margin:4px 20px 0 0;font-weight:730;color:#ffdc94}
+.ny-finished{width:100%;text-align:center}
+.ny-finished img{width:auto;max-height:62svh;max-width:100%;object-fit:contain;box-shadow:0 1em 3em #060b2085}
+.ny-page-turn{margin-top:9px;font-weight:670}
+.ny-open-letters{grid-column:1/-1;border-top:1px solid #ffd78d87;margin-top:15px;padding:30px 0 0}
+.ny-open-letters h3{font:680 clamp(24px,2.2vw,38px)/1.4 var(--script);margin:0 0 1em}
+.ny-open-letters details{border-top:1px solid #ffe6bd47}
+.ny-open-letters summary{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:1.5em;align-items:center;padding:18px 0}
+.ny-open-letters summary::after{content:"＋";color:#ffce72;font-size:1.33em}
+.ny-open-letters details[open] summary::after{content:"−"}
+.ny-open-letters summary b{color:#ffde92;overflow-wrap:anywhere}
+.ny-open-letters summary span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ny-open-letters summary time{font-size:.8em}
+.ny-open-letters article{max-width:45em;margin:0 auto 22px;background:#fff4dd;color:#122348;padding:1.6em clamp(22px,4vw,60px);font:510 18px/2 var(--script);box-shadow:0 9px 18px #0002}
+.ny-open-letters article p{white-space:pre-wrap;overflow-wrap:anywhere}
+.ny-open-letters article button{color:#a33822}
+.ny-stage-object a.ny-object .ny-toy{width:3.16em;height:2.68em}
+@media(max-width:850px){
+ .ny-post-grid{grid-template-columns:minmax(0,1fr);width:min(89%,620px);padding:36px 0 58px;gap:24px}
+ .ny-post-invite{font-size:15px;padding:0;line-height:1.7}
+ .ny-post-invite h2{font-size:clamp(32px,8.2vw,43px);margin:.32em 0 .4em}
+ .ny-post-invite>p{margin:0 0 .46em;max-width:none}
+ .ny-post-prompt{margin-top:1.22em;padding-top:.72em}
+ .ny-post-prompt p{margin:.14em 0;max-width:none;line-height:1.57}
+ .ny-post-prompt button{min-height:36px}
+ .ny-post-controls{margin-bottom:11px}
+ .ny-open-letters summary{grid-template-columns:1fr auto auto;gap:.45em;font-size:14px}
+ .ny-open-letters summary span{grid-column:1/-1;grid-row:2}
+ .ny-mail-actions{gap:.36em .9em}
+ .ny-stage-object a.ny-object .ny-toy{display:none}
+ .ny-post::before{background-position:71% 0;background-size:auto,auto,auto 710px}
+ .ny-post::after{background:linear-gradient(#061936b8,#08183542 430px,#07162d 712px)}
+}
+@media(min-width:851px) and (max-height:930px){
+ .ny-post-grid{padding-block:3.3vh 5.8vh}
+ .ny-post-invite{padding-top:5vh}
+ .ny-paper{font-size:clamp(16px,2.05vh,21px)}
+ .ny-paper header{margin-bottom:4cqw}
+ .ny-paper label{margin-bottom:.36em}
+ .ny-paper .ny-sign-line{margin-top:.6em}
+ .ny-dictation{margin-top:.87em}
+ .ny-voice-memo{margin-top:15px}
+ .ny-mail-actions{margin-top:10px}
+}
+@media(max-width:480px){
+ .ny-post-controls select{max-width:100%}
+ .ny-post-grid{padding-top:24px;gap:14px}
+ .ny-post-invite{font-size:14px}
+ .ny-post-prompt{margin-top:1em}
+ .ny-post-prompt p{font-size:1.06em}
+ .ny-post-invite h2{margin-bottom:.27em}
+ .ny-post-prompt small{font-size:13px}
+ .ny-paper{padding:7.6cqw 6cqw 5cqw}
+ .ny-paper header small{font-size:8px;letter-spacing:.08em}
+ .ny-paper header{margin-bottom:8cqw}
+ .ny-paper label{font-size:1.1em}
+ .ny-sign-line span{font-size:.68em}
+ .ny-dictation{flex-wrap:nowrap}
+ .ny-dictation button{padding:.44em .8em}
+ .ny-dictation small{font-size:11px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .ny-post-prompt p,.ny-finished img,.ny-open-letters article{animation:ny-post-arrive .54s ease-out both}
+ .ny-mail-actions button,.ny-post-prompt button,.ny-paper,.ny-postage{transition:transform .27s,box-shadow .26s}
+ .ny-mail-actions button:not(:disabled):hover,.ny-post-prompt button:hover{transform:translateY(-3px)}
+ .ny-paper:focus-within{transform:translateY(-3px);box-shadow:0 18px 52px #08122ce8}
+ .ny-paper:focus-within .ny-postage{transform:rotate(2deg)}
+ @keyframes ny-post-arrive{from{opacity:.32;transform:translateY(11px) rotate(-.6deg)}to{opacity:1;transform:none}}
+}

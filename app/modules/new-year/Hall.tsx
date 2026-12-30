@@ -12,18 +12,23 @@ import {
   TelevisionSimple,
   X,
 } from "@phosphor-icons/react/ssr";
+import { Share, Support, WelcomeNotes } from "./Celebration";
 import { RadioTimeline } from "./RadioTimeline";
+import { Captured } from "./PhotoDate";
 import { Online } from "./Online";
 import "./online.css";
 import { CollectionDesk, Invitations } from "./CollectionPage";
 import { Bookshelf } from "./Comics";
 import { eventPath } from "./season";
 import { useBoard } from "./board";
-import { Basket, Compose, Controls, Letter, Wall, Wishes } from "./Participation";
-import { Agenda, Camp, Cinema, screenUrl, ToScreen } from "./Show";
-import { useTime } from "./Stage";
+import { PostOffice } from "./PostOffice";
+import { Basket, Compose, Controls, Wall, Wishes } from "./Participation";
+import { PixelCamp } from "./PixelCamp";
+import { FireRadio } from "./FireRadio";
+import { Agenda, Cinema, screenUrl, ToScreen } from "./Show";
+import { PartyBrand, useTime } from "./Stage";
 import { FireLog } from "./FireLog";
-import { bells, labels, pictureUrl, voiceUrl, remaining, screens } from "./live-model";
+import { bells, eventClock, schedule, labels, pictureUrl, voiceUrl, remaining, screens } from "./live-model";
 
 export function HostDesk({ zh }: { zh: boolean }) {
   const live = useBoard(true, false);
@@ -115,6 +120,7 @@ export function HostDesk({ zh }: { zh: boolean }) {
                     　{row.visible ? "已公开" : "未公开"}　{row.author}
                   </small>
                   {row.body} {row.detail}
+                  <Captured zh={zh} value={row.taken_at} />
                   {row.kind === "grocery" && (
                     <span>
                       {" "}
@@ -132,21 +138,11 @@ export function HostDesk({ zh }: { zh: boolean }) {
   );
 }
 
-export function Hall({
-  zh,
-  closed,
-  initialNow,
-  radio,
-}: {
-  zh: boolean;
-  closed: boolean;
-  initialNow: number;
-  radio: boolean;
-}) {
+export function Hall({ zh, closed, initialNow }: { zh: boolean; closed: boolean; initialNow: number }) {
   const live = useBoard(false, false);
   const now = useTime(initialNow);
+  const [beijing, choose] = useState(false);
   const article = eventPath + "?page=letter" + (zh ? "" : "&lang=en");
-  const [letter, write] = useState(false);
   useEffect(() => {
     if (location.hash === "#comics") {
       const frame = requestAnimationFrame(() =>
@@ -216,8 +212,26 @@ export function Hall({
                 "Thank you for seeing in the new year with us. Here’s to more time together."
               )}
             </p>
+            <p className="ny-dedication">
+              {zh ? (
+                <>
+                  如果你曾在清迈客栈度过一段好时光，或是在某个瞬间喜欢上了 CMI，想请你回来坐坐。
+                  <strong>你在这里留下的照片、声音和故事，都会成为我们 2026 年回顾的一部分。</strong>
+                </>
+              ) : (
+                "If CMI has meant something to you, come sit with us again. The photos, voices and stories you share here will be part of our 2026 year in review."
+              )}
+            </p>
+            {now < bells && (
+              <a className="ny-brief" href="#fire">
+                {zh ? "全天更新 · " : "All day · "}
+                {zh ? (beijing ? "北京时间" : "清迈时间") : beijing ? "Beijing" : "Chiang Mai"}{" "}
+                {eventClock(schedule[4].at, beijing)} {zh ? "全站开播" : "radio"}
+                <ArrowRight aria-hidden />
+              </a>
+            )}
             <div className="nye-entry">
-              <a href={screenUrl(zh, "schedule")}>
+              <a href={screenUrl(zh, "welcome")}>
                 <TelevisionSimple />
                 {zh ? "打开大屏" : "TV mode"}
               </a>
@@ -225,6 +239,8 @@ export function Hall({
                 {zh ? "读邀请函" : "Invitation"}
                 <ArrowRight />
               </a>
+              <Support live={live} zh={zh} />
+              <Share zh={zh} />
             </div>
             <div className="ny-address">
               {zh ? "清迈时间 10:00 至午夜" : "10 am to midnight in Chiang Mai"}
@@ -243,6 +259,7 @@ export function Hall({
           </div>
           <Bookshelf zh={zh} />
         </div>
+        <WelcomeNotes zh={zh} now={now} beijing={beijing} />
       </div>
       <Online
         zh={zh}
@@ -250,24 +267,16 @@ export function Hall({
         dock={
           <nav className="ny-dock" aria-label={zh ? "参与跨年" : "Join in"}>
             <div className="ny-width">
-              {quick.map(([key, Icon, label]) =>
-                key === "letter" ? (
-                  <button key={key} onClick={() => write(true)}>
-                    <Icon weight="duotone" />
-                    {label}
-                  </button>
-                ) : (
-                  <a key={key} href={"#" + key}>
-                    <Icon weight="duotone" />
-                    {label}
-                  </a>
-                ),
-              )}
+              {quick.map(([key, Icon, label]) => (
+                <a key={key} href={"#" + key}>
+                  <Icon weight="duotone" />
+                  {label}
+                </a>
+              ))}
             </div>
           </nav>
         }
       />
-      {letter && <Letter zh={zh} close={() => write(false)} />}
       {live.notice && (
         <div className="ny-message" role="status">
           {live.notice}
@@ -282,11 +291,27 @@ export function Hall({
         </div>
       )}
       <section id="schedule" className="ny-width ny-section">
-        <Agenda now={now} zh={zh} />
+        <Agenda now={now} zh={zh} beijing={beijing} choose={choose} />
       </section>
       <Invitations zh={zh} live={live} />
       <section id="fire" className="ny-campsite">
-        <Camp zh={zh} radio={radio} live={live} />
+        <PixelCamp
+          zh={zh}
+          live={live}
+          inline
+          wrap={(room) => (
+            <div className="ny-stage px-inline" data-scene="fire">
+              <header className="ny-stage-head">
+                <PartyBrand zh={zh} now={now} scene="fire" />
+                <div className="ny-tools">
+                  <FireRadio zh={zh} />
+                  <ToScreen zh={zh} scene="fire" />
+                </div>
+              </header>
+              <div className="ny-stage-center">{room}</div>
+            </div>
+          )}
+        />
       </section>
       <section id="photos" className="ny-width ny-section ny-photos">
         <div className="ny-tools ny-bar">
@@ -318,6 +343,7 @@ export function Hall({
           <Basket zh={zh} live={live} />
         </div>
       </section>
+      <PostOffice zh={zh} live={live} />
       <section id="wishes" className="ny-night">
         <div className="ny-width ny-section">
           <div className="ny-tools ny-bar">
@@ -329,8 +355,8 @@ export function Hall({
           </div>
           <p>
             {zh
-              ? "放一盏灯，和大家分享祝福。也可以写封只留给自己的信。"
-              : "Share a lantern with everyone, or keep a letter just for yourself."}
+              ? "把新年的愿望写在灯上，让火边的朋友也看见。"
+              : "Light a lantern and share your wish with friends around the fire."}
           </p>
           <Wishes live={live} zh={zh} />
         </div>

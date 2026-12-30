@@ -3,9 +3,17 @@ import { Camera, Plus } from "@phosphor-icons/react/ssr";
 import { getName } from "./participation-log";
 import { Modal } from "./Participation";
 import { resizePhoto } from "./board";
+import { PhotoDate } from "./PhotoDate";
 import { contribute } from "./collections";
 
-type Slot = { file: File; id: string; body: string; status?: "sent" | "pending"; error?: string };
+type Slot = {
+  file: File;
+  taken?: string;
+  id: string;
+  body: string;
+  status?: "sent" | "pending";
+  error?: string;
+};
 function Preview({ file }: { file: File }) {
   const [url, show] = useState("");
   useEffect(() => {
@@ -68,7 +76,7 @@ export function MemoryUpload({
         for (;;) {
           if (stop.current) break;
           try {
-            const result = await contribute("memory", s.id, blob, author, s.body);
+            const result = await contribute("memory", s.id, blob, author, s.body, s.taken);
             change(s.id, { status: result.state === "public" ? "sent" : "pending" });
             complete++;
             break;
@@ -175,6 +183,12 @@ export function MemoryUpload({
                 onChange={(e) => change(item.id, { body: e.target.value })}
               />
             </label>
+            <PhotoDate
+              zh={zh}
+              disabled={busy || !!item.status}
+              value={item.taken}
+              onChange={(taken) => change(item.id, { taken })}
+            />
             {item.error && (
               <p className="ny-warning" role="alert">
                 {item.error}

@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { packVoice, validVoice, rate } from "../app/modules/new-year/audio";
 import { centre, fresh, toast, thread, tint, fireAt } from "../app/modules/new-year/sugar";
 import { playerUrl, filmEnded } from "../app/modules/new-year/film-events";
+import { linesOf } from "../app/modules/new-year/letterpress";
 import { ChatStore } from "../workers/new-year-chat";
 import { chatHistory, liveWindow, withChat } from "../app/modules/new-year/room";
 import { words } from "../app/modules/new-year/words";
@@ -22,6 +23,7 @@ import {
   night,
   remaining,
   partyClock,
+  eventClock,
   schedule,
   service,
   videoUrl,
@@ -49,6 +51,7 @@ function testWall() {
   db.exec(readFileSync("migrations/0017_new_year_2026.sql", "utf8"));
   db.exec(readFileSync("migrations/0018_new_year_collections.sql", "utf8"));
   db.exec(readFileSync("migrations/0019_new_year_fire.sql", "utf8"));
+  db.exec(readFileSync("migrations/0020_new_year_keepsakes.sql", "utf8"));
   const images = new Map<string, ArrayBuffer>();
   class Statement {
     constructor(
@@ -103,9 +106,15 @@ function testWall() {
       { waitUntil() {} } as unknown as ExecutionContext,
     );
   }
-  async function submit(cookie: string, photo: ArrayBuffer, submission: string) {
+  async function submit(
+    cookie: string,
+    photo: ArrayBuffer,
+    submission: string,
+    taken_at?: string,
+    day = false,
+  ) {
     return newYearApi(
-      new Request(origin + service + "/gallery", {
+      new Request(origin + service + (day ? "" : "/gallery"), {
         method: "POST",
         headers: {
           origin,
@@ -113,7 +122,13 @@ function testWall() {
           "content-type": "image/jpeg",
           "X-NYE-Share": "public",
           "X-NYE-Meta": encodeURIComponent(
-            JSON.stringify({ kind: "memory", author: "", body: "一起吃饭", submission }),
+            JSON.stringify({
+              kind: day ? "photo" : "memory",
+              author: "",
+              body: "一起吃饭",
+              submission: day ? undefined : submission,
+              taken_at,
+            }),
           ),
         },
         body: photo,
@@ -292,8 +307,25 @@ describe("the live New Year edition", () => {
     expect(await (await call("", "/roster")).json()).toEqual({ total: 1, names: [] });
     db.close();
   });
-  it("keeps all six programme boundaries on Chiang Mai time", () => {
-    expect(schedule.map((s) => s.time)).toEqual(["10:00", "13:00", "16:00", "18:00", "20:26", "00:00"]);
+  it("keeps all seven programme boundaries on Chiang Mai time in both zones", () => {
+    expect(schedule.map((s) => s.time)).toEqual([
+      "10:00",
+      "13:00",
+      "16:00",
+      "18:00",
+      "19:00",
+      "19:30",
+      "00:00",
+    ]);
+    expect(schedule.map((s) => eventClock(s.at, true))).toEqual([
+      "11:00",
+      "14:00",
+      "17:00",
+      "19:00",
+      "20:00",
+      "20:30",
+      "01:00",
+    ]);
     for (const [i, s] of schedule.entries()) {
       expect(moment(s.at - 1)).toBe(i - 1);
       expect(moment(s.at)).toBe(i);
@@ -305,9 +337,78 @@ describe("the live New Year edition", () => {
     expect(partyClock(bells + 3661999)).toBe("+01:01:01");
     expect(partyClock(finish)).toBe("+24:00:00");
   });
-  it("keeps one chronological fire without storing letter contents, caps the burn and relights after a pause", async () => {
+  it("keeps photo capture dates separate from the server clock on both walls and in the public timeline", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
-    const t = night + 1226 * 60000;
+    const t = night + 3600000;
+    vi.setSystemTime(t);
+    const { call, submit, images, db } = testWall();
+    const owner = (await call("")).headers.get("set-cookie")!.split(";")[0];
+    const jpg = cleanPhoto(
+      await sharp({ create: { width: 20, height: 20, channels: 3, background: "#eee" } })
+        .jpeg()
+        .toBuffer(),
+    );
+    for (const value of ["2026-02-29", "2026-01-31T24:12", "2026-08-30T04:20Z", "07/10/26"]) {
+      expect((await submit(owner, jpg, crypto.randomUUID(), value)).status).toBe(422);
+    }
+    expect(images.size).toBe(0);
+    const old = "2026-07-10T16:37";
+    expect((await submit(owner, jpg, crypto.randomUUID(), old, true)).status).toBe(201);
+    expect((await submit(owner, jpg, crypto.randomUUID(), "2025-12-31")).status).toBe(201);
+    expect(await (await call("")).json()).toMatchObject({ entries: [{ taken_at: old, created_ms: t }] });
+    expect(await (await call("", "/gallery?kind=memory")).json()).toMatchObject({
+      entries: [{ taken_at: "2025-12-31" }],
+    });
+    expect(await (await call("", "/stream")).json()).toMatchObject({
+      entries: [
+        { kind: "memory", taken_at: "2025-12-31", at: t },
+        { kind: "photo", taken_at: old, at: t },
+      ],
+    });
+    db.close();
+  });
+  it("requires explicit publication, preserves the full text once, and withdraws it from both audiences", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(night + 60000);
+    const { call, db } = testWall();
+    const owner = (await call("")).headers.get("set-cookie")!.split(";")[0];
+    const body = "明年见！\n\n" + "团聚".repeat(3000);
+    const letter = { receipt: crypto.randomUUID(), author: "CMI", year: "2027", body, publish: true };
+    for (const patch of [
+      { publish: false },
+      { publish: undefined },
+      { year: "2028" },
+      { body: "   " },
+      { body: "a".repeat(10001) },
+      { clips: [] },
+    ]) {
+      expect((await call(owner, "/letters", { ...letter, ...patch })).status).toBe(422);
+    }
+    expect(await (await call("", "/letters")).json()).toMatchObject({ entries: [] });
+    for (let i = 0; i < 2; i++)
+      expect(await (await call(owner, "/letters", letter)).json()).toEqual({ id: 1 });
+    expect(await (await call(owner, "/letters")).json()).toMatchObject({
+      more: false,
+      entries: [{ mine: 1, body, author: "CMI", year: "2027" }],
+    });
+    expect(await (await call("", "/stream")).json()).toMatchObject({
+      entries: [{ mine: 0, body, kind: "letter", detail: "2027" }],
+    });
+    expect((await call("", "/signal/hide", { id: 1 })).status).toBe(403);
+    expect((await call(owner, "/signal/hide", { id: 1 })).status).toBe(200);
+    for (const endpoint of ["/letters", "/stream"])
+      expect(await (await call("", endpoint)).json()).toMatchObject({ entries: [] });
+    expect((await call(owner, "/letters", letter)).status).toBe(409);
+    db.close();
+  });
+  it("preserves words, paragraph breaks and emoji in letter images", () => {
+    const measure = (s: string) => Array.from(s).length;
+    expect(linesOf("你好👋🏽\n\nCMI Friends", measure, 7)).toEqual(["你好👋🏽", "", "CMI ", "Friends"]);
+    expect(linesOf("🌏🤝共同在场", measure, 2).join("")).toBe("🌏🤝共同在场");
+  });
+  it("keeps one chronological fire without storing private letter contents, caps the burn and relights after a pause", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const t = night + 1170 * 60000;
     vi.setSystemTime(t);
     const { call, db } = testWall();
     const home = await call("");
@@ -361,6 +462,19 @@ describe("the live New Year edition", () => {
     expect(filmEnded(bili, { type: "ended", bvid: "other" })).toBe(false);
     for (const raw of ["bad", null, { event: "onStateChange", info: 0 }, { type: "pause" }])
       expect(filmEnded(bili, raw)).toBe(false);
+  });
+  it("persists repeated applause separately from messages and deduplicates retried batches", () => {
+    const { db, room, reopen } = testRoom();
+    const batch = { type: "cheer", count: 100, receipt: crypto.randomUUID() };
+    for (const count of [0, 0.5, 101, "2", -1])
+      expect(room.cheer({ ...batch, count }, night)).toBeUndefined();
+    expect(room.cheer({ ...batch, receipt: "bad" }, night)).toBeUndefined();
+    expect(room.cheer(batch, night)).toMatchObject({ added: true, hearts: 100 });
+    const next = reopen();
+    expect(next.cheer(batch, night + 1000)).toMatchObject({ added: false, hearts: 100 });
+    expect(next.cheer({ ...batch, count: 1, receipt: crypto.randomUUID() }, night + 2000)?.hearts).toBe(101);
+    expect(reopen().page("guest")).toMatchObject({ total: 0, hearts: 101, entries: [] });
+    db.close();
   });
   it("recovers multiline room history across restarts, hides owner keys and deduplicates retries", () => {
     const { db, room, reopen } = testRoom();

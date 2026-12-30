@@ -48,6 +48,11 @@ export function parseChat(raw: string, now: number) {
 // This SQL interface is the room's own embedded SQLite engine. It has no D1 binding.
 const fields =
   "id,'chat' AS kind,author,body,detail,at AS created_ms,at AS published_ms,at/1000 AS created,NULL AS price,1 AS visible,0 AS bought";
+const applause = z.strictObject({
+  type: z.literal("cheer"),
+  count: z.number().int().min(1).max(100),
+  receipt: z.string().uuid(),
+});
 export class ChatStore {
   constructor(private sql: SqlStorage) {
     sql.exec(`CREATE TABLE IF NOT EXISTS messages(
@@ -56,7 +61,25 @@ export class ChatStore {
      UNIQUE(owner,receipt)
    );
    CREATE TABLE IF NOT EXISTS tally(singleton INTEGER PRIMARY KEY, count INTEGER NOT NULL);
-   INSERT OR IGNORE INTO tally VALUES(1,0);`);
+   INSERT OR IGNORE INTO tally VALUES(1,0),(2,0);
+   CREATE TABLE IF NOT EXISTS applause(receipt TEXT PRIMARY KEY,at INTEGER NOT NULL,count INTEGER NOT NULL);`);
+  }
+  hearts() {
+    return this.sql.exec<{ count: number }>("SELECT count FROM tally WHERE singleton=2").one().count;
+  }
+  // Receipts make reconnects idempotent. No name or session is stored for a like.
+  cheer(value: unknown, now: number) {
+    const note = applause.safeParse(value).data;
+    if (!note) return;
+    const insert = this.sql.exec(
+      "INSERT OR IGNORE INTO applause VALUES (?,?,?)",
+      note.receipt,
+      now,
+      note.count,
+    );
+    const added = insert.rowsWritten > 0;
+    if (added) this.sql.exec("UPDATE tally SET count=count+? WHERE singleton=2", note.count);
+    return { hearts: this.hearts(), receipt: note.receipt, added };
   }
   total() {
     return this.sql.exec<{ count: number }>("SELECT count FROM tally WHERE singleton=1").one().count;
@@ -104,7 +127,12 @@ export class ChatStore {
         limit + 1,
       )
       .toArray();
-    return { entries: entries.slice(0, limit), more: entries.length > limit, total: this.total() };
+    return {
+      entries: entries.slice(0, limit),
+      more: entries.length > limit,
+      total: this.total(),
+      hearts: this.hearts(),
+    };
   }
   credits() {
     return this.sql

@@ -1,12 +1,17 @@
 import { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { ArrowsOut, CaretLeft, CaretRight, Pause, Play, X } from "@phosphor-icons/react/ssr";
-import { Basket, Lantern, Compose, Letter } from "./Participation";
+import { Basket, Lantern, Compose } from "./Participation";
 import { CollectionEntry } from "./Contribute";
+import { Captured } from "./PhotoDate";
 import { Toy } from "./Toys";
 import { Conversation } from "./Messages";
 import { call, useBoard, type LiveBoard } from "./board";
-import { Agenda, Camp, Cinema, screenUrl } from "./Show";
+import { Share, WelcomeScreen } from "./Celebration";
+import { FireRadio } from "./FireRadio";
+import { Link } from "react-router";
+import { PixelCamp } from "./PixelCamp";
+import { Agenda, Cinema, screenUrl } from "./Show";
 import {
   labels,
   screens,
@@ -28,6 +33,38 @@ import {
 } from "./collections";
 import { eventPath } from "./season";
 
+export function PartyBrand({ zh, now, scene }: { zh: boolean; now: number; scene: Scene }) {
+  return (
+    <>
+      {" "}
+      <div className="ny-signature">
+        <img src="/brand/cmi-community-logo.png" width="52" height="52" alt="CMI" />
+        <b>CMI Community</b>
+        <span>{labels[scene][zh ? 0 : 1]}</span>
+      </div>
+      <div className="ny-party-clock" data-year={now >= bells ? "2027" : "2026"}>
+        <img
+          src="/new-year/2026/favicon.svg"
+          width="40"
+          height="40"
+          alt={zh ? "CMI 节日版" : "CMI New Year"}
+        />
+        <span>
+          {now >= bells ? (
+            <>
+              欢迎来到 2027 年<small lang="en">Welcome to 2027</small>
+            </>
+          ) : zh ? (
+            "距 2027"
+          ) : (
+            "Until 2027"
+          )}
+        </span>
+        <time dateTime={new Date(now).toISOString()}>{partyClock(now)}</time>
+      </div>
+    </>
+  );
+}
 export function useTime(initial: number) {
   const [now, setNow] = useState(initial);
   useEffect(() => {
@@ -87,13 +124,7 @@ function Pass({ host, zh, scene, origin }: { host: boolean; zh: boolean; scene: 
             title={zh ? "扫码参与" : "Join on mobile"}
           />
           <span>
-            {host
-              ? zh
-                ? "现场一起参与"
-                : "Join on mobile"
-              : zh
-                ? "用另一部手机参与"
-                : "Join on another phone"}
+            {host ? (zh ? "现场一起参与" : "Join on mobile") : zh ? "扫码参与" : "Join on another phone"}
           </span>
         </>
       )}
@@ -112,8 +143,7 @@ function StageEntry({
   live: LiveBoard;
   collection: ReturnType<typeof useCollection>;
 }) {
-  const [chat, talk] = useState(false),
-    [letter, write] = useState(false);
+  const [chat, talk] = useState(false);
   if (scene === "fire") return null;
   const key =
     scene === "photos"
@@ -142,12 +172,11 @@ function StageEntry({
         </button>
       )}
       {scene === "wishes" && (
-        <button className="ny-object" onClick={() => write(true)}>
+        <a className="ny-object" href={eventPath + (zh ? "" : "?lang=en") + "#letter"}>
           <Toy name="letter" />
           {zh ? "写信" : "Letter"}
-        </button>
+        </a>
       )}
-      {letter && <Letter zh={zh} close={() => write(false)} />}
       {chat && (
         <Conversation
           zh={zh}
@@ -181,15 +210,15 @@ function Surround({ urls, at, paused }: { urls: string[]; at: number; paused: bo
 
 type ScreenProps = {
   zh: boolean;
-  radio: boolean;
   host: boolean;
   initial: Scene;
   initialNow: number;
   origin: string;
 };
-export function Stage({ zh, radio, host, initial, initialNow, origin }: ScreenProps) {
+export function Stage({ zh, host, initial, initialNow, origin }: ScreenProps) {
   const now = useTime(initialNow);
   const [scene, change] = useState(initial);
+  const [beijing, choose] = useState(false);
   const [pinned, pin] = useState<number>();
   const frozen = pinned !== undefined;
   const [index, setIndex] = useState(0);
@@ -239,6 +268,8 @@ export function Stage({ zh, radio, host, initial, initialNow, origin }: ScreenPr
   }, [total, frozen, head, scene]);
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
+      if (e.target instanceof HTMLElement && e.target.closest("input,textarea,select,[contenteditable]"))
+        return;
       if (e.altKey || e.metaKey || e.ctrlKey || e.shiftKey || document.querySelector("dialog[open]")) return;
       const p = screens.indexOf(scene);
       if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
@@ -274,45 +305,37 @@ export function Stage({ zh, radio, host, initial, initialNow, origin }: ScreenPr
       void handle?.release();
     };
   }, []);
+  useEffect(() => {
+    const tab = document.querySelector<HTMLElement>(".ny-scene-tabs button[aria-pressed=true]");
+    const nav = tab?.parentElement;
+    if (!tab || !nav) return;
+    const align = () => {
+      if (nav.scrollWidth > nav.clientWidth)
+        nav.scrollLeft = tab.offsetLeft - (nav.clientWidth - tab.offsetWidth) / 2;
+    };
+    align();
+    window.addEventListener("resize", align);
+    return () => window.removeEventListener("resize", align);
+  }, [scene]);
   const home = eventPath + (host ? "?host=1" : zh ? "" : "?lang=en");
   const isTime = scene === "clock";
   return (
     <div className="ny-stage" data-host={host} data-scene={scene}>
       <header className="ny-stage-head">
-        <div className="ny-signature">
-          <img src="/brand/cmi-community-logo.png" width="52" height="52" alt="CMI" />
-          <b>CMI Community</b>
-          <span>{labels[scene][zh ? 0 : 1]}</span>
-        </div>
-        <div className="ny-party-clock" data-year={now >= bells ? "2027" : "2026"}>
-          <img
-            src="/new-year/2026/favicon.svg"
-            width="40"
-            height="40"
-            alt={zh ? "CMI 节日版" : "CMI New Year"}
-          />
-          <span>
-            {now >= bells ? (
-              <>
-                欢迎来到 2027 年<small lang="en">Welcome to 2027</small>
-              </>
-            ) : zh ? (
-              "距 2027"
-            ) : (
-              "Until 2027"
-            )}
-          </span>
-          <time dateTime={new Date(now).toISOString()}>{partyClock(now)}</time>
-        </div>
-        {!host && <StageEntry key={scene} scene={scene} zh={zh} live={live} collection={headPage} />}
+        <PartyBrand zh={zh} now={now} scene={scene} />
+        {!host && scene !== "welcome" && scene !== "fire" && (
+          <StageEntry key={scene} scene={scene} zh={zh} live={live} collection={headPage} />
+        )}
         <div className="ny-tools">
           {live.sync === "error" && (
             <span className="ny-reconnecting">{zh ? "重新连接中" : "Reconnecting"}</span>
           )}
+          <FireRadio zh={zh} liveOnly={scene !== "fire"} />
           <span className="ny-stage-time">
             <span className="ny-city">{zh ? "清迈" : "Chiang Mai"} </span>
             {localClock(now)}
           </span>
+          <Share zh={zh} icon />
           <button
             className="ny-icon"
             aria-label={zh ? "切换全屏" : "Fullscreen"}
@@ -327,9 +350,13 @@ export function Stage({ zh, radio, host, initial, initialNow, origin }: ScreenPr
           >
             <ArrowsOut />
           </button>
-          <a className="ny-icon" href={home} aria-label={zh ? "退出大屏" : "Exit"}>
+          <Link
+            className="ny-icon px-exit"
+            to={home + (!host && scene === "fire" ? "#fire" : "")}
+            aria-label={zh ? "退出大屏" : "Exit"}
+          >
             <X />
-          </a>
+          </Link>
         </div>
       </header>
       {problem && (
@@ -341,8 +368,11 @@ export function Stage({ zh, radio, host, initial, initialNow, origin }: ScreenPr
         {(scene === "memory" || scene === "logo") && (
           <Reel head={headPage} key={scene} kind={scene} zh={zh} />
         )}
-        {scene === "schedule" && <Agenda zh={zh} now={now} tv select={select} />}
-        {scene === "fire" && <Camp zh={zh} radio={radio} tv live={live} host={host} />}
+        {scene === "welcome" && <WelcomeScreen live={live} zh={zh} now={now} />}
+        {scene === "schedule" && (
+          <Agenda zh={zh} now={now} tv select={select} beijing={beijing} choose={choose} />
+        )}
+        {scene === "fire" && <PixelCamp zh={zh} live={live} host={host} />}
         {scene === "cinema" && <Cinema zh={zh} tv />}
         {scene === "basket" && <Basket live={live} zh={zh} tv offset={current} />}
         {scene === "photos" && (
@@ -359,7 +389,8 @@ export function Stage({ zh, radio, host, initial, initialNow, origin }: ScreenPr
             <figure className="ny-slide" key={item.id}>
               <img src={pictureUrl(item.id)} alt={item.body} />
               <figcaption>
-                <b>{item.body}</b>　{item.author}　{localClock(item.created * 1000)}
+                <b>{item.body}</b>　{item.author}　
+                {item.taken_at ? <Captured zh={zh} value={item.taken_at} /> : localClock(item.created * 1000)}
               </figcaption>
             </figure>
           ) : (
@@ -380,6 +411,7 @@ export function Stage({ zh, radio, host, initial, initialNow, origin }: ScreenPr
               {item?.body ||
                 (zh ? "愿你明年此刻，身边还有一圈朋友。" : "May friends gather around you again next year.")}
             </blockquote>
+            <Captured zh={zh} value={item?.taken_at} />
             <span>—　{item?.author || (item ? (zh ? "匿名" : "Anonymous") : "CMI Community")}</span>
           </div>
         )}
@@ -404,9 +436,12 @@ export function Stage({ zh, radio, host, initial, initialNow, origin }: ScreenPr
             </strong>
           </div>
         )}
-        {!isTime && scene !== "cinema" && (board?.open || scene === "memory" || scene === "logo") && (
-          <Pass host={host && !!board?.open} zh={zh} scene={scene} origin={origin} />
-        )}
+        {!isTime &&
+          scene !== "cinema" &&
+          scene !== "welcome" &&
+          (board?.open || scene === "memory" || scene === "logo") && (
+            <Pass host={host && !!board?.open} zh={zh} scene={scene} origin={origin} />
+          )}
       </main>
       <nav className="ny-scene-tabs" aria-label={zh ? "切换大屏" : "Choose display"}>
         {total > 1 && (
@@ -444,7 +479,17 @@ export function Stage({ zh, radio, host, initial, initialNow, origin }: ScreenPr
           </div>
         )}
         {screens.map((s) => (
-          <button key={s} onClick={() => select(s)} aria-pressed={s === scene}>
+          <button key={s} data-scene={s} onClick={() => select(s)} aria-pressed={s === scene}>
+            {s === "fire" && (
+              <svg className="px-mark" viewBox="0 0 20 22" aria-hidden="true">
+                <path
+                  fill="#d4562d"
+                  d="M9 0h2v3h2v4h2v5h2V9h1v4h2v5h-2v2h-3v2H5v-2H2v-2H0v-6h2V8h2v4h2V7h2V4h1Z"
+                />
+                <path fill="#ff992b" d="M9 6h2v3h2v5h2v-2h1v6h-2v2H6v-2H4v-4h2v2h1v-5h2Z" />
+                <path fill="#fff7b1" d="M9 12h2v4h2v4H7v-4h2Z" />
+              </svg>
+            )}
             {labels[s][zh ? 0 : 1]}
           </button>
         ))}

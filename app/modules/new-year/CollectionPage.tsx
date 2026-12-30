@@ -7,6 +7,7 @@ import { call, useBoard, type LiveBoard } from "./board";
 import { eventPath } from "./season";
 import { Modal } from "./Participation";
 import { ToScreen } from "./Show";
+import { Captured } from "./PhotoDate";
 import { MemoryUpload } from "./MemoryUpload";
 import {
   collectionUrl,
@@ -133,6 +134,7 @@ function Card({
       </button>
       <figcaption>
         {row.body}
+        <Captured value={row.taken_at} zh={zh} />
         <small>
           {row.author || (zh ? "匿名" : "Anonymous")}　
           {(admin || !!row.mine) && states[row.state][zh ? 0 : 1]}
@@ -322,6 +324,7 @@ function Gallery({
           <Modal title={row.author || "CMI · 2026"} style="ny-lightbox" close={() => view(undefined)}>
             <img src={fileUrl(row.id, admin)} alt={row.body} />
             <p>{row.body}</p>
+            <Captured value={row.taken_at} zh={zh} />
           </Modal>
         )}
       </section>

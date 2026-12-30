@@ -9,6 +9,7 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.clock.setFixedTime(new Date("2026-12-30T10:00:00+07:00"));
     await page.route("**/api/v1/nye", route => route.fulfill({json:{entries:[],open:true,onsite:false,direct:true,roasts:0}}));
+    await page.routeWebSocket("**/api/v1/nye/live", socket => socket.send(JSON.stringify({type:"seed",entries:[],more:false,total:0,hearts:7})));
     const pages: string[] = [];
     page.on("request", req => { if (/books\/\d-\d+\.webp/.test(req.url())) pages.push(req.url()); });
     await page.goto("/?lang=zh", { waitUntil: "domcontentloaded" });
@@ -23,43 +24,58 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     await expect(page.locator(".nye-lead")).toContainText("2027 年元旦");
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", /CMI 社区跨年庆典/);
     await expect(page.locator(".nye-article")).toHaveCount(0);
-    await expect(page.locator("#schedule li")).toHaveCount(6);
-    await expect(page.locator("#schedule li").nth(4)).toContainText("20:26");
+    await expect(page.locator(".nye-entry .ny-support b")).toHaveText("7");
+    const times = page.locator("#schedule li time");
+    await expect(times).toHaveText(["10:00","13:00","16:00","18:00","19:00","19:30","00:00"]);
+    await page.locator("#schedule .ny-zones button").last().click();
+    await expect(times).toHaveText(["11:00","14:00","17:00","19:00","20:00","20:30","01:00"]);
+    await expect(page.locator(".ny-highlights")).toContainText("北京时间 · 20:00");
+    await page.locator("#schedule .ny-zones button").first().click();
+    await expect(page.locator(".nye-entry a").first()).toHaveAttribute("href", /screen=welcome/);
     await page.locator('.ny-dock a[href="#fire"]').click();
-    await expect(page.locator("#fire .ny-camp-body > h3")).toBeInViewport();
-    await expect(page.locator("#fire .ny-question")).toContainText("这一年，你过得好吗？");
-    await page.locator(".ny-question button").first().click();
-    await expect(page.locator("#fire .ny-question")).toContainText("生活真好");
-    await expect(page.locator("#fire .ny-camp-body > h3")).toHaveText("聊聊你的 2026 和 2027");
-    await expect(page.locator("#fire .ny-tuner")).toContainText("赛博篝火夜聊");
-    await expect(page.locator(".ny-topic-nav [data-main=true]")).toHaveCount(3);
-    await page.locator(".ny-modes button").last().click();
-    await expect(page.locator(".ny-camp .ny-ledger")).toBeVisible();
-    await page.locator(".ny-modes button").first().click();
-    await expect(page.locator(".ny-topic-nav button")).toHaveCount(6);
+    const room = page.locator("#fire .px-room");
+    const question = room.locator(".px-prompt h2");
+    const explore = room.locator(".px-links button").first();
+    const options = room.locator(".px-topic .px-options button");
+    await expect(question).toBeInViewport();
+    await expect(question).toContainText("这一年，你过得好吗？");
+    await room.locator(".px-links button").nth(1).click();
+    await expect(question).toContainText("生活真好");
+    await expect(room.locator(".px-theme")).toHaveText("聊聊你的 2026 和 2027");
+    await expect(page.locator("#fire .px-radio")).toContainText("赛博篝火夜聊");
+    await explore.click();
+    await expect(options).toHaveCount(3);
+    await room.locator(".px-topic header button").first().click();
+    await expect(options).toHaveCount(6);
+    await expect(room.locator(".px-options [data-main=true]")).toHaveCount(3);
+    await room.locator(".px-rail button").nth(1).click();
+    await expect(room.locator(".ny-ledger")).toBeVisible();
+    await expect(room.locator(".px-sky")).toHaveCount(0);
+    await room.locator(".px-rail button").nth(1).click();
+    await expect(room.locator(".px-sky")).toHaveCount(1);
+    await room.locator(".px-sweet").click();
+    await expect(room.locator(".px-skewer")).toBeVisible();
+    await expect(page.locator("dialog")).toHaveCount(0);
+    await room.locator(".px-skewer").press("Space");
+    await page.keyboard.press("Escape");
+    await expect(room.locator(".px-skewer")).toHaveCount(0);
+    await explore.click();
+    await options.last().click();
+    await expect(question).toContainText("坐在火边");
+    await explore.click();
+    await expect(question).toContainText("生活真好");
     await expect(page.locator("#words .ny-cross")).toContainText("我与 CMI 交汇的瞬间");
     await expect(page.locator("#words .ny-souvenirs button")).toHaveCount(4);
-    await page.locator(".ny-roast-entry").click();
-    const grill = page.locator(".ny-grill");
-    await expect(grill).toHaveAttribute("data-phase", "idle");
-    await grill.locator(".ny-flavors button").last().click();
-    await expect(grill.locator(".ny-color-line")).toBeVisible();
-    await grill.locator(".ny-stick").press("Space");
-    await expect(grill).toHaveAttribute("data-phase", "hot");
-    await grill.locator(".ny-stick").press("Space");
-    await expect(grill).toHaveAttribute("data-phase", "away");
-    await page.keyboard.press("Escape");
-    await expect(grill).toHaveCount(0);
-    await page.locator(".ny-prompt").click();
-    await expect(page.locator(".ny-follow button")).toHaveCount(3);
-    await page.locator(".ny-follow button").last().click();
-    await expect(page.locator(".ny-prompt")).toContainText("坐在火边");
-    await page.locator(".ny-prompt").click();
-    await expect(page.locator(".ny-prompt")).toContainText("生活真好");
     await expect(page.locator(".ny-milestones button")).toHaveCount(6);
     await page.locator(".ny-milestones button").first().click();
-    await expect(page.locator(".ny-prompt")).toContainText("有人出摊");
-    await expect(page.locator(".ny-follow button")).toHaveCount(3);
+    await expect(question).toContainText("有人出摊");
+    await expect(options).toHaveCount(3);
+    await room.locator(".px-input textarea").fill("第一行");
+    await room.locator(".px-input textarea").press("Enter");
+    await expect(room.locator(".px-input textarea")).toHaveValue("第一行\n");
+    await room.locator(".px-input button").click();
+    await expect(room.locator(".px-notice")).toBeVisible();
+    await room.locator(".px-notice button").last().click();
     await page.locator(".ny-bubble").click();
     await expect(page.locator("dialog.ny-chat")).toBeVisible();
     await expect(page.locator(".ny-say textarea[name=chat]")).toHaveAttribute("rows", "3");
@@ -93,6 +109,57 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     await expect(page.locator(".nye-shelf h2")).toBeInViewport();
   });
 
+  test("the letter anchor opens a blank page in place and makes a private PNG without posting", async ({page})=>{
+    const sent:string[]=[];
+    page.on("request",r=>{if(r.method()==="POST"&&r.url().includes("/api/v1/nye"))sent.push(r.url())});
+    await page.goto("/new-year/2026");
+    await page.locator('.ny-dock [href="#letter"]').click();
+    const desk=page.locator("#letter");
+    await expect(desk).toBeInViewport();
+    await expect(page.locator("dialog")).toHaveCount(0);
+    await desk.locator("textarea").fill("谢谢你。\n明年再见。");
+    await desk.getByText("存到本机",{exact:true}).click();
+    await expect(desk.locator("select")).toBeVisible();
+    await desk.locator(".ny-mail-main").click();
+    await expect(desk.locator(".ny-finished img")).toHaveAttribute("src",/^blob:/);
+    const [file]=await Promise.all([page.waitForEvent("download"),desk.locator(".ny-mail-main").click()]);
+    expect(file.suggestedFilename()).toMatch(/\.png$/);
+    await page.reload();
+    await expect(desk.locator("select")).toBeVisible();
+    await expect(desk.locator("textarea")).toHaveValue("");
+    await desk.locator("select").selectOption({index:1});
+    await expect(desk.locator("textarea")).toHaveValue("谢谢你。\n明年再见。");
+    expect(sent).toEqual([]);
+  });
+
+  test("the opening shares a public link and sends consecutive likes to the fireside", async ({ page }) => {
+    let total = 8;
+    await page.routeWebSocket("**/api/v1/nye/live", socket => {
+      socket.onMessage(raw => {
+        const note = JSON.parse(raw.toString());
+        if (note.type === "cheer") {
+          total += note.count;
+          socket.send(JSON.stringify({type:"hearts", hearts:total, receipt:note.receipt}));
+        }
+      });
+      socket.send(JSON.stringify({type:"seed",entries:[],more:false,total:0,hearts:total}));
+    });
+    await page.goto("/new-year/2026");
+    const likes = page.locator(".nye-entry .ny-support");
+    await expect(likes.locator("b")).toHaveText("8");
+    for (let i=0;i<3;i++) await likes.click();
+    await expect(page.locator("#fire .ny-support b")).toHaveText("11");
+    await expect.poll(()=>total).toBe(11);
+    await page.locator(".nye-entry a").first().click();
+    await expect(page.locator(".ny-welcome h1")).toHaveText("CMI 社区跨年庆典");
+    await expect(page.locator(".ny-welcome .ny-support b")).toHaveText("11");
+    await expect(page.locator(".ny-welcome .ny-pass svg")).toBeVisible();
+    await page.locator(".ny-stage-head .ny-share").click();
+    await expect(page.locator(".ny-share-sheet section > svg")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".ny-share-sheet")).toHaveCount(0);
+  });
+
   test("New Year screens keep the brand and count forward at Chiang Mai midnight", async ({ page }) => {
     await page.clock.setFixedTime(new Date("2026-12-31T23:59:59+07:00"));
     await page.goto("/new-year/2026?screen=schedule");
@@ -103,10 +170,19 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     await expect(clock.locator("time")).toHaveText("+00:00:00");
     await page.clock.setFixedTime(new Date("2027-01-01T01:03:02+07:00"));
     const tabs=page.locator(".ny-scene-tabs>button");
-    await expect(tabs).toHaveCount(9);
+    await expect(tabs).toHaveCount(10);
+    const fire = tabs.filter({hasText:"赛博篝火夜聊"});
+    await expect(fire.locator(".px-mark")).toBeVisible();
     for(const tab of await tabs.all()){
       await tab.click();
       await expect(tab).toHaveAttribute("aria-pressed","true");
+      if (await tab.getAttribute("data-scene")==="fire") {
+        await expect(page.locator(".px-fire")).toBeVisible();
+        await expect(page.locator(".px-input textarea")).toBeVisible();
+        await page.locator(".px-input textarea").evaluate(el => el.dispatchEvent(new KeyboardEvent("keydown",{key:"ArrowRight",bubbles:true})));
+        await expect(fire).toHaveAttribute("aria-pressed","true");
+      }
+      await expect(page.locator(".ny-stage-head .ny-share")).toBeVisible();
       await expect(page.locator(".ny-signature img")).toBeVisible();
       await expect(page.locator(".ny-signature")).toContainText("CMI Community");
       await expect(clock.locator("img")).toBeVisible();
@@ -157,7 +233,7 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     await expect(page.locator(".gc-form input[required]")).not.toBeChecked();
     expect(writes).toHaveLength(0);
     await page.goto("/new-year/2026?screen=logo");
-    await expect(page.locator(".ny-scene-tabs>button")).toHaveCount(9);
+    await expect(page.locator(".ny-scene-tabs>button")).toHaveCount(10);
     await expect(page.locator(".ny-keepsake")).toBeVisible();
   });
 

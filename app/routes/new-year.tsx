@@ -16,6 +16,9 @@ import { Stage } from "../modules/new-year/Stage";
 import { Hall, HostDesk } from "../modules/new-year/Hall";
 import { CollectionPage } from "../modules/new-year/CollectionPage";
 import "../modules/new-year/objects.css";
+import "../modules/new-year/celebration.css";
+import "../modules/new-year/pixel.css";
+import { RadioProvider, FireRadio } from "../modules/new-year/FireRadio";
 import { screens } from "../modules/new-year/live-model";
 
 export function meta({ location }: Route.MetaArgs) {
@@ -92,7 +95,7 @@ export default function NewYear({ loaderData }: Route.ComponentProps) {
   const phase = useSeason(loaderData.initialNow);
   const closed = phase === "celebration" || phase === "archive";
   const book = edition(search);
-  if (book) return <ComicReader book={book} zh={zh} />;
+
   const params = new URLSearchParams(search);
   const scene = screens.find((v) => v === params.get("screen"));
   const kind = params.get("page");
@@ -100,43 +103,48 @@ export default function NewYear({ loaderData }: Route.ComponentProps) {
   const home = eventPath + (zh ? "" : "?lang=en");
   const { initialNow, host, radio, origin } = loaderData;
   return (
-    <div className="nye-issue" data-festive="true" lang={zh ? "zh-CN" : "en"}>
-      {scene ? (
-        <Stage zh={zh} host={host} radio={radio} initial={scene} origin={origin} initialNow={initialNow} />
-      ) : (
-        <>
-          <Navigation lang={lang} current="newYear" />
-          {host ? (
-            <HostDesk zh={zh} />
-          ) : kind === "memory" || kind === "logo" ? (
-            <CollectionPage key={kind} kind={kind} zh={zh} mine={params.get("mine") === "1"} />
-          ) : article ? (
-            <main>
-              <nav className="nye-index" aria-label={zh ? "邀请函目录" : "Invitation"}>
-                <a href={home}>
-                  <ArrowLeft />
-                  {zh ? "回现场" : "Event"}
-                </a>
-                <a href={home + "#comics"}>
-                  <BookOpen />
-                  {zh ? "漫画" : "Comics"}
-                </a>
-                <a href="#schedule">
-                  <CalendarBlank />
-                  {zh ? "日程" : "Plan"}
-                </a>
-                <a href="#join">
-                  <QrCode />
-                  {zh ? (closed ? "须知" : "报名") : "Info"}
-                </a>
-              </nav>
-              <Invitation closed={closed} />
-            </main>
-          ) : (
-            <Hall zh={zh} radio={radio} initialNow={initialNow} closed={closed} />
-          )}
-        </>
-      )}
-    </div>
+    <RadioProvider enabled={radio}>
+      <div className="nye-issue" data-festive="true" lang={zh ? "zh-CN" : "en"}>
+        {!scene && <FireRadio key={kind || book?.number || "hall"} zh={zh} floating />}
+        {book ? (
+          <ComicReader book={book} zh={zh} />
+        ) : scene ? (
+          <Stage zh={zh} host={host} initial={scene} origin={origin} initialNow={initialNow} />
+        ) : (
+          <>
+            <Navigation lang={lang} current="newYear" />
+            {host ? (
+              <HostDesk zh={zh} />
+            ) : kind === "memory" || kind === "logo" ? (
+              <CollectionPage key={kind} kind={kind} zh={zh} mine={params.get("mine") === "1"} />
+            ) : article ? (
+              <main>
+                <nav className="nye-index" aria-label={zh ? "邀请函目录" : "Invitation"}>
+                  <a href={home}>
+                    <ArrowLeft />
+                    {zh ? "回现场" : "Event"}
+                  </a>
+                  <a href={home + "#comics"}>
+                    <BookOpen />
+                    {zh ? "漫画" : "Comics"}
+                  </a>
+                  <a href="#schedule">
+                    <CalendarBlank />
+                    {zh ? "日程" : "Plan"}
+                  </a>
+                  <a href="#join">
+                    <QrCode />
+                    {zh ? (closed ? "须知" : "报名") : "Info"}
+                  </a>
+                </nav>
+                <Invitation closed={closed} />
+              </main>
+            ) : (
+              <Hall zh={zh} initialNow={initialNow} closed={closed} />
+            )}
+          </>
+        )}
+      </div>
+    </RadioProvider>
   );
 }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from "react";
+import { createHearts } from "./hearts";
 import { service, type NewEntry } from "./live-model";
 import { chatHistory, liveWindow, type Chat, type Change, type RoomEvent } from "./room";
 type Page = { entries: Chat[]; total: number; more: boolean };
@@ -7,6 +8,7 @@ const blank: Page = { entries: [], total: 0, more: false };
 
 export function useRoom(enabled: boolean, refresh: () => Promise<void>) {
   const [page, set] = useState({ ...blank, limit: liveWindow });
+  const [hearts] = useState(createHearts);
   const [connected, online] = useState(false);
   const [epoch, reconnect] = useState(0);
   const ws = useRef<WebSocket | null>(null),
@@ -60,7 +62,12 @@ export function useRoom(enabled: boolean, refresh: () => Promise<void>) {
           notice(event.area);
           return;
         }
+        if (event.type === "hearts") {
+          hearts.received(event.hearts, event.receipt);
+          return;
+        }
         if (event.type === "seed") {
+          hearts.open(socket, event.hearts);
           online(true);
           retries = 0;
           if (ready) {
@@ -87,6 +94,7 @@ export function useRoom(enabled: boolean, refresh: () => Promise<void>) {
       socket.onclose = () => {
         if (!active || socket !== ws.current) return;
         ws.current = null;
+        hearts.close();
         online(false);
         reject("连接中断，请重试。");
         backoff = window.setTimeout(
@@ -111,6 +119,7 @@ export function useRoom(enabled: boolean, refresh: () => Promise<void>) {
       active = false;
       clearTimeout(backoff);
       clearTimeout(batch);
+      hearts.close();
       reject("连接已关闭。");
       disconnect();
       ws.current = null;
@@ -120,7 +129,7 @@ export function useRoom(enabled: boolean, refresh: () => Promise<void>) {
       window.removeEventListener("pageshow", wake);
       document.removeEventListener("visibilitychange", wake);
     };
-  }, [enabled, refresh]);
+  }, [enabled, refresh, hearts]);
   const say = useCallback(
     (value: NewEntry) =>
       new Promise<Chat>((resolve, reject) => {
@@ -168,5 +177,5 @@ export function useRoom(enabled: boolean, refresh: () => Promise<void>) {
       return { ...prev, entries, more: older.more, limit: entries.length + liveWindow };
     });
   }
-  return { ...page, connected, say, earlier, epoch };
+  return { ...page, connected, say, earlier, epoch, hearts };
 }

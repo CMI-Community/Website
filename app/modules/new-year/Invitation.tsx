@@ -37,9 +37,11 @@ export function Invitation({ closed }: { closed: boolean }) {
     </header>
     <section id="schedule">
       <h2>{content.day}</h2>
-      <ol>{chapters.map(c =>
+      <p>以下为清迈时间。北京时间比清迈快一小时。</p>
+      <ol>{chapters.flatMap(c => [
+        c.id === "fire" && <li key="radio"><a href={eventPath+"#fire"}><b>19:00</b><span>CMI 社区电台全站开播</span><ArrowDownRight aria-hidden weight="bold"/></a></li>,
         <li key={c.id}><a href={"#" + c.id}><b>{c.time}</b><span>{c.summary}</span><ArrowDownRight aria-hidden weight="bold"/></a></li>
-      )}</ol>
+      ])}</ol>
       <Picture n={3}/>
     </section>
     {chapters.map(c => <section id={c.id} key={c.id} className="nye-chapter">

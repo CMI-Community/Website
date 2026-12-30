@@ -350,7 +350,7 @@ export function Online({ zh, live, dock }: Props & { dock: ReactNode }) {
             ? "kitchen"
             : hour < 18
               ? "games"
-              : hour < 20
+              : hour < 19
                 ? "dinner"
                 : hour < 23
                   ? "fire-0"

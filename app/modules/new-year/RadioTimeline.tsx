@@ -42,14 +42,15 @@ async function peaks(file: File) {
   }
   return bins;
 }
-async function pages<T extends { id: number }>(endpoint: string) {
+async function pages<T extends { id: number }>(endpoint: string, onCount?: (count: number) => void) {
   const entries: T[] = [];
   let before = 0;
   for (;;) {
-    const page = await call<{ entries: T[]; more: boolean }>(
+    const page = await call<{ entries: T[]; more: boolean; hearts?: number }>(
       endpoint + (before ? "?before=" + before : ""),
       false,
     );
+    if (!before && page.hearts !== undefined) onCount?.(page.hearts);
     entries.push(...page.entries);
     if (!page.more || !page.entries.length) return entries;
     before = page.entries[page.entries.length - 1].id;
@@ -64,9 +65,12 @@ function ExportNight({ live }: { live: LiveBoard }) {
     wait(true);
     say("");
     try {
+      let hearts = 0;
       const [stream, chat, { markers }] = await Promise.all([
         pages<FireItem>("/stream"),
-        pages<Chat>("/chat"),
+        pages<Chat>("/chat", (value) => {
+          hearts = value;
+        }),
         call<{ markers: Mark[] }>("/markers", true),
       ]);
       const entries = [...stream, ...chat.map(asFireItem)].sort((a, b) => a.at - b.at || a.id - b.id);
@@ -89,6 +93,7 @@ function ExportNight({ live }: { live: LiveBoard }) {
           kind: r.kind,
           at: r.at,
           localTime: absolute(r.at),
+          takenAt: r.taken_at || undefined,
           author: r.author,
           body: r.body,
           detail: r.detail,
@@ -101,7 +106,14 @@ function ExportNight({ live }: { live: LiveBoard }) {
           priceSatang: item?.price,
         };
       });
-      const data = { zone: "Asia/Bangkok", timeUnit: "ms", exportedAt: Date.now(), events, markers };
+      const data = {
+        zone: "Asia/Bangkok",
+        timeUnit: "ms",
+        hearts,
+        exportedAt: Date.now(),
+        events,
+        markers,
+      };
       downloadFile(
         new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
         "CMI-2026-public-timeline.json",

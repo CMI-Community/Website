@@ -8,6 +8,7 @@ export type Collection = "logo" | "memory";
 export type State = "pending" | "public" | "hidden";
 export type Filter = State | "mine" | "all";
 export type Picture = {
+  taken_at?: string | null;
   id: number;
   body: string;
   author: string;
@@ -87,11 +88,12 @@ export async function contribute(
   photo: Blob,
   author: string,
   body: string,
+  taken?: string,
 ) {
   const result = await call<{ id: number; state: State }>(
     "/gallery",
     false,
-    { kind, author, submission, body: body.replace(/[\r\n\t]+/g, " ") },
+    { kind, author, submission, taken_at: taken || undefined, body: body.replace(/[\r\n\t]+/g, " ") },
     photo,
   );
   track("picture:" + result.id, { kind, name: author });
