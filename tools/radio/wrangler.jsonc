@@ -1,0 +1,14 @@
+{
+  "$schema":"../../node_modules/wrangler/config-schema.json",
+  "name":"cmi-radio",
+  "main":"index.mjs",
+  "compatibility_date":"2026-08-01",
+  "workers_dev":false,
+  "preview_urls":false,
+  "routes":[
+    {"pattern":"cmi.community/radio*","zone_name":"cmi.community"}
+  ],
+  "durable_objects":{"bindings":[{"name":"CHANNEL","class_name":"RadioChannel"}]},
+  "migrations":[{"tag":"v1","new_sqlite_classes":["RadioChannel"]}],
+  "observability":{"enabled":false}
+}
