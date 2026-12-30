@@ -1,8 +1,12 @@
 # CMI 官网 Project Workpad
 
-Last updated: 2026-12-30 11:59 Asia/Bangkok
+Last updated: 2026-12-30 12:25 Asia/Bangkok
 
 这是本项目唯一动态工作台。它只保存可操作的当前状态和链接，不复制 Issue、PR、日志或聊天全文。
+
+## Now — CMI Radio
+
+- VERIFIED [v0.17.0](./releases/v0.17.0.md) · [收听页](https://cmi.community/radio) · [发布记录](https://github.com/CMI-Community/Website/releases/tag/v0.17.0) · [主站 #122](https://github.com/CMI-Community/Website/pull/122) · [电台 ADR](./adr/0027-community-radio.md)。双频道、首页与本机转写已验收。长期录音与转写只在导播设备保存。
 
 ## Snapshot — 2026 跨年特辑
 
@@ -14,10 +18,6 @@ Last updated: 2026-12-30 11:59 Asia/Bangkok
 - VERIFIED [v0.16.0](./releases/v0.16.0.md) · [首页 #63](https://github.com/CMI-Community/Website/issues/63) · [主站 #119](https://github.com/CMI-Community/Website/pull/119) · [正式部署 8949396505](https://github.com/CMI-Community/Website/actions/runs/52674550584)。生产运行提交 `389de54`。0014 至 0016 已应用，保留 133 个地点，CMI Studio 关联 22 条活动。回退点为 v0.15.2。
 - [地点管理](https://cmi.community/admin/places) · [ADR 0026](./adr/0026-community-places.md) · [地点验证](../tests/places.test.ts) · [浏览器回归](../tests/e2e/community-content.spec.ts)。推荐理由和初遇时间交由社区编辑填写。88 个参考位置中 85 个来自开放数据匹配，另 45 个地点坐标待核。
 - UNKNOWN 实体手机、社交应用抓取和正式管理员写入未实测。嵌入 Google 地图、实时商家详情和后台模型需要单独配置。全站截图与本机接收结果见 [GitHub Release](https://github.com/CMI-Community/Website/releases/tag/v0.16.0)。
-
-## Now — CMI Radio
-
-- [首页 #63](https://github.com/CMI-Community/Website/issues/63) · [ADR 0027](./adr/0027-community-radio.md) · [独立电台](../tools/radio/README.md)。预发布双频道和收播整理已验收。发布状态以 Release Record 为准。
 
 ## Snapshot — 活动图片加载与联系统计
 
