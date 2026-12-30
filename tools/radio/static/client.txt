@@ -1,0 +1,143 @@
+
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const icon=n=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">'+({
+ play:'<path d="M5 4q0-2 2-1l14 8q2 1 0 2l-14 8q-2 1-2-1Z"/>',
+ pause:'<rect x="5" y="3" width="5" height="18" rx="1"/><rect x="14" y="3" width="5" height="18" rx="1"/>',
+ sound:'<path d="M2 9h4l6-5v16l-6-5H2Z"/><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" d="M15 8q4 4 0 8M18 5q7 7 0 14"/>',
+ mute:'<path d="M2 9h4l6-5v16l-6-5H2Z"/><path fill="none" stroke="currentColor" stroke-width="1.8" d="m15 9 7 7m-7 0 7-7"/>'
+})[n]+'</svg>';
+const tiny=document.body.classList.contains('tiny'),q=new URLSearchParams(location.search),
+  en=tiny&&q.get('lang')==='en',a=$('a'),names=['院子','现场'],codes=['talk','dojo'];
+let selected=Math.max(0,codes.indexOf(q.get('ch'))),manual=codes.includes(q.get('ch'));
+let shows=codes.map(key=>({state:'loading',key})),playing=null,hls=null,serial=0,notice='',hlsPromise,finishing=0;
+const live=s=>s?.state==='live',ch=i=>'CH 0'+(i+1),src=i=>'/welcome/'+codes[i]+'.webp';
+const labels={loading:'连接中',live:'LIVE ONLINE',interrupted:'信号中断',buffering:'准备开播',offline:'未开播',error:'等待重连'};
+const native=Boolean(a.canPlayType('application/vnd.apple.mpegurl'));
+function loadHls(){
+  return hlsPromise ||= new Promise((ok,no)=>{
+    const tag=document.createElement('script');tag.src='/radio/hls.js';tag.onload=ok;tag.onerror=()=>{hlsPromise=null;no(Error())};document.head.append(tag);
+  });
+}
+function stop(message=''){
+  serial++;clearTimeout(finishing);finishing=0;playing=null;notice=message;
+  a.pause();if(hls){hls.destroy();hls=null}
+  a.removeAttribute('src');a.load();draw();
+}
+async function toggle(i){
+  if(playing?.i===i)return stop();
+  const s=shows[i];if(!live(s))return;
+  stop();selected=i;manual=true;const ticket=serial;
+  const path='/radio/live/'+s.key+'/'+s.id+'/index.m3u8';
+  playing={i,id:s.id,title:s.title};draw();
+  try{
+    if(native)a.src=path;
+    else{
+      if(!window.Hls)await loadHls();
+      if(serial!==ticket)return;
+      if(!window.Hls?.isSupported())throw Error();
+      hls=new Hls({liveSyncDurationCount:3,enableWorker:false,backBufferLength:12,lowLatencyMode:false});
+      hls.on(Hls.Events.ERROR,(_,e)=>{if(e.fatal&&ticket===serial)stop('连接中断，请重新点击收听。')});
+      hls.loadSource(path);hls.attachMedia(a);
+    }
+    await a.play();
+    if(ticket!==serial)return;
+    if('mediaSession' in navigator&&window.MediaMetadata){
+      navigator.mediaSession.metadata=new MediaMetadata({title:s.title,artist:s.host,album:'CMI Radio',artwork:[{src:src(i),type:'image/webp'}]});
+    }
+  }catch{if(serial===ticket)stop('播放失败。请再点一次，或用 Safari、Chrome 打开。')}
+}
+a.addEventListener('error',()=>{if(playing&&a.error)stop('无法继续播放，请重试。')});
+a.onended=()=>stop('本场已结束，谢谢收听。');
+a.onplaying=draw;a.onwaiting=draw;
+a.onpause=()=>{if(playing&&a.paused&&!a.ended&&a.currentTime>0)stop('已暂停。再次点击将回到直播。')};
+function action(i){return playing?.i===i?icon('pause')+(en?'Pause':'暂停'):icon('play')+(notice&&tiny?(en?'Retry':'重试'):(en?'Listen':'收听'))}
+function choose(i){
+  if(selected!==i)stop();
+  selected=i;manual=true;
+  history.replaceState(null,'','/radio?ch='+codes[i]);draw();
+}
+function draw(){
+  const s=shows[selected];
+  if(tiny){
+    const visible=shows.map((v,i)=>live(v)||playing?.i===i?i:-1).filter(i=>i!==-1);
+    const html=visible.map(i=>{
+      const v=shows[i],title=esc(v.title||playing?.title||'CMI Radio');
+      return '<div class="line"><img src="'+src(i)+'" alt=""><a target="_top" href="/radio?ch='+codes[i]+'"><b>● '+(live(v)?'LIVE ONLINE':en?'ENDING':'收播中')+'　/　'+ch(i)+' ↗</b><strong>'+title+'</strong></a><button data-channel="'+i+'">'+action(i)+'</button></div>'
+    }).join('');
+    if($('rows').dataset.last!==html){$('rows').innerHTML=html;$('rows').dataset.last=html}
+    parent.postMessage({type:'cmi-radio-size',height:[0,80,150][visible.length]},location.origin);
+    return;
+  }
+  $('light').textContent=labels[s.state];$('light').className='signal'+(live(s)?' on':'');
+  $('chan').textContent=ch(selected)+'　/　'+names[selected];
+  $('series').textContent=s.host?[s.host,s.lang].join('　·　'):'CMI Radio　/　'+names[selected];
+  $('title').textContent=s.title||(playing?'本场已收播':s.state==='buffering'?'正在接入现场…':s.state==='error'?'连接暂时中断':'等下一次开麦');
+  $('desc').textContent=s.desc||(selected?'带上设备，去听清迈的活动、工作坊和街头。':'从一张桌子开始，听听在清迈生活的人，最近在想什么。');
+  if($('cover').getAttribute('src')!==src(selected))$('cover').src=src(selected);
+  $('play').disabled=!live(s)&&!playing;
+  $('play').innerHTML=playing?icon('pause')+'暂停收听':icon('play')+(live(s)?(notice?'重新收听':'点击收听'):labels[s.state]);
+  $('caption').textContent=playing?(a.readyState<3?'连接中':'收听中'):live(s)?'等待收听':'STANDBY';
+  $('tips').textContent=notice||(playing?'正在收听「'+playing.title+'」。直播通常会比现场晚十几秒。':shows.some(live)?'选择亮灯的频道，点「收听」开始。手机请用系统音量键调节。':'开播后这里会自动亮灯，不用刷新。只有点击收听才会出声。');
+  shows.forEach((v,i)=>{
+    const k=$('key'+i);k.className='key'+(live(v)?' on':'');
+    k.setAttribute('aria-pressed',String(i===selected));
+    k.innerHTML='<i class="lamp"></i><span class="label">'+ch(i)+'</span>'+names[i];
+    $('row'+i).innerHTML='<span class="label">0'+(i+1)+'</span><div><b>'+esc(v.title||names[i])+'</b><small>'+names[i]+'　·　'+labels[v.state]+'</small></div><span>↗</span>';
+  });
+}
+let timer,requestPending=false;
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&!requestPending){clearTimeout(timer);poll()}
+});
+async function poll(){
+  if(document.hidden&&!playing){timer=setTimeout(poll,15000);return}
+  requestPending=true;
+  try{
+    const r=await fetch('/radio/now',{cache:'no-store',signal:AbortSignal.timeout(6000)});
+    if(!r.ok)throw Error();shows=await r.json();
+  }catch{shows=codes.map(key=>({key,state:'error'}))}
+  if(playing){
+    const current=shows[playing.i];
+    if(current.id&&playing.id!==current.id)stop('新一场节目已接入，点击收听。');
+    else if(!current.id&&!finishing){
+      const prev=playing;
+      finishing=setTimeout(()=>{if(playing===prev)stop('本场已结束或信号中断。')},18000);
+      fetch('/radio/live/'+codes[prev.i]+'/'+prev.id+'/index.m3u8',{cache:'no-store'}).then(r=>{if(!r.ok&&playing===prev)stop('本场已结束或信号中断。')}).catch(()=>{});
+    }else if(current.id&&finishing){clearTimeout(finishing);finishing=0}
+  }
+  if(!manual&&!playing&&!live(shows[selected])&&shows.some(live))selected=shows.findIndex(live);
+  if(!native&&shows.some(live))loadHls().catch(()=>{});
+  requestPending=false;draw();timer=setTimeout(poll,playing||shows.some(v=>v.state!=='offline')?2500:(tiny?10000:5000));
+}
+if(tiny){
+  $('rows').onclick=e=>{const b=e.target.closest('button');if(b)toggle(+b.dataset.channel)};
+}else{
+  $('play').onclick=()=>toggle(selected);
+  for(const i of [0,1]){$('key'+i).onclick=()=>choose(i);$('row'+i).onclick=()=>{choose(i);if(live(shows[i]))toggle(i)}}
+  $('copy').onclick=async()=>{
+    const link=location.origin+'/radio?ch='+codes[selected];
+    try{await navigator.clipboard.writeText(link);$('copy').textContent='频道链接已复制 ✓';setTimeout(()=>$('copy').textContent='复制本频道链接 ↗',2600)}
+    catch{$('copy').textContent=link}
+  };
+  function volume(){
+    const v=+$('level').value;a.volume=v/100;
+    $('percent').textContent=a.muted?0:v;
+    $('mute').innerHTML=icon(a.muted||!v?'mute':'sound');
+    $('mute').setAttribute('aria-label',a.muted?'取消静音':'静音');
+    document.querySelector('.metal').style.transform='rotate('+(v*2.6-130)+'deg)';
+  }
+  $('level').oninput=()=>{a.muted=false;volume()};$('mute').onclick=()=>{a.muted=!a.muted;volume()};volume();
+  const ctx=$('wave').getContext('2d'),pad=v=>String(v).padStart(2,'0');
+  function tick(){
+    const t=Math.floor(a.currentTime||0);
+    $('time').textContent=new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Bangkok',hour12:false})+' ICT';
+    $('elapsed').textContent=pad(Math.floor(t/60))+':'+pad(t%60);
+    ctx.clearRect(0,0,850,90);
+    for(let i=0;i<73;i++){const h=playing&&a.readyState>=3?10+60*Math.sin((i-t)*.21)**2:5;
+      ctx.fillStyle=playing?'#dfff80':'#99af9d';ctx.fillRect(i*11.65,45-h/2,5.7,h)}
+  }
+  tick();setInterval(tick,1000);
+}
+draw();poll();

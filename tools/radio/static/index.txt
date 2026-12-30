@@ -1,0 +1,28 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>CMI Radio · 清迈社区电台</title>
+<meta name="description" content="收听清迈 CMI 社区的现场广播。院子里的对谈，工作坊和活动中的声音。"><link rel="canonical" href="https://cmi.community/radio"><link rel="icon" href="/brand/cmi-community-logo.png"><link rel="stylesheet" href="/radio/style.css"><script defer src="/radio/client.js"></script></head>
+<body><header><div class="wrap nav"><a href="/?lang=zh" class="brand"><img src="/brand/cmi-community-logo.png" alt="社区首页"><span>CMI Community</span></a>
+<nav><a href="/?lang=zh">社区首页</a><a href="/radio" class="sel">听广播</a><a href="/series">社区栏目</a></nav>
+<span class="demo">清迈 · TH</span></div></header>
+<main><section id="radio" class="wrap">
+<div class="mast"><h1>CMI Radio<svg width="58" height="48" viewBox="0 0 65 54" aria-hidden="true"><g stroke="currentColor" fill="none" stroke-width="5.3" stroke-linecap="round"><path d="M17 23a12 12 0 0 1 10 14M19 12a23 23 0 0 1 19 27M21 1a34 34 0 0 1 28 40"/></g><circle cx="13" cy="37" r="6.2" fill="currentColor"/></svg></h1>
+<div class="place"><span>清迈社区电台</span><time id="time"></time></div></div>
+<article class="receiver" aria-label="收音机">
+<div class="panel">
+<div class="info"><div class="readout"><span id="light" class="signal"></span><span class="label" id="chan"></span></div>
+<div class="show"><div id="series"></div><h2 id="title"></h2><p id="desc"></p></div>
+<div class="controls"><button id="play" class="play"></button><div class="sound"><canvas id="wave" aria-hidden="true" width="850" height="90"></canvas><div class="label"><span id="elapsed">00:00</span><span id="caption"></span></div></div></div>
+</div>
+<div class="cover"><img id="cover" alt=""><div class="frame"></div></div>
+</div>
+<div class="deck">
+<div class="keys"><button id="key0" class="key"></button><button id="key1" class="key"></button></div>
+<div class="holes"></div>
+<div class="vol"><button id="mute" aria-label="静音"></button><div class="wheel"><div class="metal"></div><input type="range" id="level" min="0" max="100" value="78" aria-label="音量"></div><span class="label" id="percent">78</span></div>
+</div>
+</article>
+
+<div class="below"><div><span class="tagline">CHIANG MAI　/　THAILAND</span><h2>把清迈的现场，带到你耳边。</h2>
+<p id="tips" role="status">正在接收频道信息…</p><button class="textLink" id="copy">复制本频道链接 ↗</button></div>
+<div id="directory"><span class="tagline">CHANNELS</span><h2>两个频道</h2><button id="row0" class="listitem"></button><button id="row1" class="listitem"></button></div></div>
+</section></main><footer class="wrap"><span>CMI Radio　·　清迈社区电台　·　仅直播期间可听</span><a href="/?lang=zh">返回社区 ↗</a></footer>
+<audio id="a" preload="none" playsinline></audio></body></html>

@@ -39,6 +39,8 @@ export async function loader({ context, request }: Route.LoaderArgs) {
   const activityLifecycle = partitionActivities(activities, activityReferenceTime);
   return {
     zh: new URL(request.url).searchParams.get("lang") === "zh",
+    radioEnabled: (env.APP_ENV === "staging" && new URL(request.url).hostname === "staging.cmi.community")
+      || (env.APP_ENV === "production" && new URL(request.url).hostname === "cmi.community"),
     initialNow: Date.now(),
     activityTimeline: {
       upcoming: activityLifecycle.upcoming,
@@ -50,7 +52,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
 
 export default function Home({ loaderData }: Route.ComponentProps) {
   const zh = loaderData.zh;
-  return <Welcome lang={zh ? "zh" : "en"} initialNow={loaderData.initialNow}>
+  return <Welcome lang={zh ? "zh" : "en"} initialNow={loaderData.initialNow} radioEnabled={loaderData.radioEnabled}>
     <div className="cmi-home-page">
       <section className="home-hero" id="events" aria-labelledby="activity-timeline-title">
         <ActivityTimeline {...loaderData.activityTimeline} zh={zh} />

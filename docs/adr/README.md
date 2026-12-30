@@ -50,3 +50,5 @@ ADR 保存跨任务仍然有效、影响长期边界或难以回滚的决定。�
 - [ADR 0025](./0025-public-counts.md) 公开页面的联系意向统计（Accepted）。
 
 - [ADR 0026](./0026-community-places.md) 社区地点、全站搜索和匿名互动（Accepted）。
+
+- [ADR 0027](./0027-community-radio.md) 社区电台与本机导播（Accepted）。

@@ -4,6 +4,7 @@ import { ArrowDown, ArrowRight, ArrowUpRight, Asterisk, MapPin } from "@phosphor
 import { getProjectIssuePath, PROJECT_SERIES } from "../projects/project-catalog";
 import { COMMUNITY_LINKS } from "../../shared/community-socials";
 import { CommunityChannels, Contact, Join } from "./Contact";
+import { RadioEntry } from "./RadioEntry";
 import { GlassLogo } from "./GlassLogo";
 import { NewYearCountdown } from "./NewYearCountdown";
 import { Gallery } from "./Gallery";
@@ -58,7 +59,7 @@ function ThailandMap({ lang }: Props) {
   </a>;
 }
 
-export function Welcome({ lang, initialNow, children }: PropsWithChildren<Props & { initialNow: number }>) {
+export function Welcome({ lang, initialNow, radioEnabled, children }: PropsWithChildren<Props & { initialNow: number; radioEnabled?: boolean }>) {
   const zh = lang === "zh";
   return <div id="home" lang={zh ? "zh-CN" : "en"}>
     <Navigation lang={lang} />
@@ -73,6 +74,7 @@ export function Welcome({ lang, initialNow, children }: PropsWithChildren<Props 
               </div>
               <NewYearCountdown zh={zh} initialNow={initialNow} />
               <p>{identity[lang]}</p>
+              {radioEnabled && <RadioEntry zh={zh} />}
               <ThailandMap lang={lang} />
               <Contact lang={lang} />
               <CommunityChannels lang={lang} />
