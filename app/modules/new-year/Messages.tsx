@@ -396,6 +396,9 @@ export function Conversation({
                 )}
               </optgroup>
               <optgroup label={zh ? "篝火夜聊" : "Prompts"}>
+                {topic.startsWith("story-") && topic !== live.board.topic && (
+                  <option value={topic}>{promptLabel(topic, zh)}</option>
+                )}
                 {options
                   .filter((k) => k !== live.board?.topic)
                   .map((k) => (

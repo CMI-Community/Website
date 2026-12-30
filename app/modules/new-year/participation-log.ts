@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { storyFor } from "./fireside-deck";
 import { allWords } from "./words";
 import { topics, followUps, type Entry } from "./live-model";
 const prefix = "cmi-nye-2026:";
@@ -110,6 +111,11 @@ export const rooms = [
 ] as const;
 export function promptLabel(room: string, zh: boolean, entries: Entry[] = []) {
   const i = zh ? 0 : 1;
+  if (room.startsWith("story-")) {
+    const [, n, b] = room.split("-");
+    const story = storyFor("story-" + n);
+    return (b === undefined ? story?.title : story?.questions[+b])?.[i] || "CMI";
+  }
   if (room.startsWith("word-")) {
     const [, id, b] = room.split("-");
     const word = allWords(entries).find((w) => w.id === id);

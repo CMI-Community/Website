@@ -36,6 +36,7 @@ import { Clip, Recorder } from "./Recorder";
 import { History } from "./Messages";
 import { fireMaxMs, films, rounds, topics, voiceUrl, two, type FireItem } from "./live-model";
 import { FilmPlayer } from "./Screening";
+import { drawStory, storyFor } from "./fireside-deck";
 import { getName, setName, useName, useLog, isMessage, rooms } from "./participation-log";
 import { thread } from "./sugar";
 import { useImmersion } from "./Immersion";
@@ -267,12 +268,13 @@ export function PixelCamp({ zh, live, host = false, inline = false, wrap = (room
   const word = id.startsWith("word-")
     ? allWords(board?.entries).find((w) => w.id === id.slice(5))
     : undefined;
-  const topic = id.startsWith("fire-") ? Number(id.slice(5)) : 0;
-  const opts = word?.prompts ?? rounds[topic].questions;
+  const story = storyFor(id);
+  const topic = story?.theme ?? (id.startsWith("fire-") ? Number(id.slice(5)) : 0);
+  const opts = word?.prompts ?? story?.questions ?? rounds[topic].questions;
   const room = id + (branch === undefined ? "" : "-" + branch);
   const prompt =
     branch === undefined
-      ? (word?.title ?? topics[topic])[lang]
+      ? (word?.title ?? story?.title ?? topics[topic])[lang]
       : (opts[branch]?.[lang] ?? topics[topic][lang]);
   const hiding = panel === "film" && full;
   useEffect(() => {
@@ -524,7 +526,7 @@ export function PixelCamp({ zh, live, host = false, inline = false, wrap = (room
             </small>
             <h2 data-long={long} data-xl={prompt.length > (zh ? 26 : 55)} aria-live="polite">
               <button type="button" onClick={() => toggle("topic")}>
-                {prompt}
+                <span key={room}>{prompt}</span>
               </button>
             </h2>
             <div className="px-links">
@@ -544,7 +546,7 @@ export function PixelCamp({ zh, live, host = false, inline = false, wrap = (room
               </button>
               <button
                 onClick={() => {
-                  choose("fire-" + (word ? 0 : (topic + 1) % topics.length));
+                  choose(drawStory(id));
                   toPanel(null);
                 }}
               >
@@ -676,7 +678,7 @@ export function PixelCamp({ zh, live, host = false, inline = false, wrap = (room
                         </button>
                       ))}
                     </div>
-                    {!word && (
+                    {!word && !story && (
                       <details>
                         <summary>{zh ? "引子" : "Context"}</summary>
                         {rounds[topic].lead[lang]}

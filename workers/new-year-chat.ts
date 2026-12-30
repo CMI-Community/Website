@@ -13,7 +13,7 @@ export const author = text(24);
 export const fireTopic = z
   .string()
   .regex(
-    /^(?:fire-[0-5]|word-(?:cross|move|think|ai|cmi|connect|stall|table|school|lawn|home|map|radio|nomads|wildfire|nomaday|supper|[1-9]\d{0,12}))(?:-[0-2])?$/,
+    /^(?:fire-[0-5]|story-(?:0[1-9]|[1-4]\d|50)|word-(?:cross|move|think|ai|cmi|connect|stall|table|school|lawn|home|map|radio|nomads|wildfire|nomaday|supper|[1-9]\d{0,12}))(?:-[0-2])?$/,
   );
 export const room = z.union([
   fireTopic,

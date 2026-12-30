@@ -255,9 +255,17 @@
   text-shadow: inherit;
   text-wrap: balance;
   overflow-wrap: anywhere;
-  max-height: 2.55em;
-  overflow: auto;
+  overflow: visible;
   vertical-align: top;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .px-prompt h2 span {
+    animation: px-question 260ms ease-out;
+  }
+  @keyframes px-question {
+    from { opacity: 0.18; }
+    to { opacity: 1; }
+  }
 }
 .px-links {
   display: flex;

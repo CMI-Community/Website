@@ -40,7 +40,8 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     await expect(question).toBeInViewport();
     await expect(question).toContainText("这一年，你过得好吗？");
     await room.locator(".px-links button").nth(1).click();
-    await expect(question).toContainText("生活真好");
+    await expect(room).toHaveAttribute("data-topic", /^story-\d{2}$/);
+    const drawn = await question.innerText();
     await expect(room.locator(".px-theme")).toHaveText("聊聊你的 2026 和 2027");
     await expect(page.locator("#fire .px-radio")).toContainText("赛博篝火夜聊");
     await explore.click();
@@ -70,9 +71,10 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     await expect(room.locator(".px-skewer")).toHaveCount(0);
     await explore.click();
     await options.last().click();
-    await expect(question).toContainText("坐在火边");
+    await expect(room).toHaveAttribute("data-topic", /^story-\d{2}-2$/);
+    await expect(question).not.toHaveText(drawn);
     await explore.click();
-    await expect(question).toContainText("生活真好");
+    await expect(question).toHaveText(drawn);
     await expect(page.locator("#words .ny-cross")).toContainText("我与 CMI 交汇的瞬间");
     await expect(page.locator("#words .ny-souvenirs button")).toHaveCount(4);
     await expect(page.locator(".ny-milestones button")).toHaveCount(6);

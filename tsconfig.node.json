@@ -33,6 +33,7 @@
     "app/modules/new-year/audio.ts",
     "app/modules/new-year/sugar.ts",
     "app/modules/new-year/words.ts",
+    "app/modules/new-year/fireside-deck.ts",
     "app/modules/new-year/participation-log.ts",
     "app/modules/new-year/timeline.ts",
     "app/modules/new-year/live-model.ts",

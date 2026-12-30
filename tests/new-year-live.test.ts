@@ -6,7 +6,8 @@ import { packVoice, validVoice, rate } from "../app/modules/new-year/audio";
 import { centre, fresh, toast, thread, tint, fireAt, roastStep } from "../app/modules/new-year/sugar";
 import { playerUrl, filmEnded } from "../app/modules/new-year/film-events";
 import { linesOf } from "../app/modules/new-year/letterpress";
-import { ChatStore } from "../workers/new-year-chat";
+import { drawStory, stories } from "../app/modules/new-year/fireside-deck";
+import { ChatStore, fireTopic } from "../workers/new-year-chat";
 import { chatHistory, liveWindow, withChat } from "../app/modules/new-year/room";
 import { words } from "../app/modules/new-year/words";
 import { cueSheet, radioStart, stamp } from "../app/modules/new-year/timeline";
@@ -658,6 +659,62 @@ describe("the live New Year edition", () => {
     expect(rest.entries[0].mine).toBe(1);
     expect(rest.entries.every((row) => row.id !== id && row.id !== id - 1)).toBe(true);
     db.close();
+  });
+  it("keeps every story and its follow-ups identifiable through broadcast, chat and replay", () => {
+    const { db, room, reopen } = testRoom();
+    const prompts = [new Set<string>(), new Set<string>()];
+    expect(stories).toHaveLength(50);
+    expect(new Set(stories.map((s) => s.theme))).toEqual(new Set(topics.keys()));
+    for (const { id, title, questions } of stories) {
+      expect(questions).toHaveLength(3);
+      for (const [k, pair] of [title, ...questions].entries()) {
+        const key = k === 0 ? id : id + "-" + (k - 1);
+        expect(fireTopic.parse(key)).toBe(key);
+        pair.forEach((label, i) => {
+          expect(label.trim()).toBeTruthy();
+          expect(promptLabel(key, i === 0)).toBe(label);
+          prompts[i].add(label);
+        });
+      }
+    }
+    expect(prompts.map((set) => set.size)).toEqual([200, 200]);
+    for (const invalid of ["story-00", "story-51", "story-9", "story-10-3", "story-01-0-1"])
+      expect(fireTopic.safeParse(invalid).success).toBe(false);
+    const say = JSON.stringify({
+      type: "say",
+      receipt: crypto.randomUUID(),
+      share: true,
+      author: "CMI",
+      body: "一起",
+      detail: "story-50-2",
+    });
+    expect(room.send(say, "abc", night)?.duplicate).toBe(false);
+    expect(reopen().page("abc").entries[0].detail).toBe("story-50-2");
+    db.close();
+  });
+  it("draws a full deck before repeating, including across resets and invalid saved state", () => {
+    let saved = '["invalid","story-00"]';
+    vi.stubGlobal("sessionStorage", {
+      getItem: () => saved,
+      setItem: (_: string, value: string) => {
+        saved = value;
+      },
+    });
+    try {
+      let last = "fire-0";
+      for (let cycle = 0; cycle < 3; cycle++) {
+        const ids = new Set<string>();
+        for (let i = 0; i < 50; i++) {
+          const next = drawStory(last);
+          expect(next).not.toEqual(last);
+          ids.add(next);
+          last = next;
+        }
+        expect(ids).toEqual(new Set(stories.map((s) => s.id)));
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
   it("gives every fireside prompt three bilingual follow-ups", () => {
     expect(topics).toHaveLength(6);
