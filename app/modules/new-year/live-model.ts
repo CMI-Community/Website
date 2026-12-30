@@ -48,7 +48,17 @@ export type NewEntry = Pick<Entry, "kind" | "body" | "author"> &
   Partial<Pick<Entry, "detail" | "price" | "bought">>;
 export const pictureUrl = (id: number, admin = false) =>
   service + "/photo/" + id + (admin ? "?manage=1" : "");
-export const screens = ["schedule", "photos", "basket", "fire", "wishes", "cinema", "clock"] as const;
+export const screens = [
+  "schedule",
+  "photos",
+  "basket",
+  "fire",
+  "wishes",
+  "memory",
+  "logo",
+  "cinema",
+  "clock",
+] as const;
 export type Scene = (typeof screens)[number];
 export const labels: Record<Scene, [string, string]> = {
   schedule: ["全天日程", "Schedule"],
@@ -56,6 +66,8 @@ export const labels: Record<Scene, [string, string]> = {
   basket: ["采购篮", "Groceries"],
   fire: ["篝火夜聊", "Fireside"],
   wishes: ["新年祝福", "Wishes"],
+  memory: ["幸福瞬间", "Memories"],
+  logo: ["Logo 创作", "Logo art"],
   cinema: ["年度放映", "Films"],
   clock: ["跨年倒数", "Countdown"],
 };

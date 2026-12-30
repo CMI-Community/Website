@@ -5,8 +5,8 @@ import "./festival.css";
 export function NightSky() {
   return <>
     <picture className="nye-scene" aria-hidden="true">
-      <source media="(max-width: 1000px) and (max-resolution: 2dppx)" srcSet={images + "/campfire-md.webp"} />
-      <img src={images + "/campfire.webp"} width="1881" height="836" fetchPriority="high" alt="" />
+      <source media="(max-width: 1000px) and (max-resolution: 2dppx)" srcSet={images + "/campfire-md.webp?v=2"} />
+      <img src={images + "/campfire.webp?v=2"} width="1881" height="836" fetchPriority="high" alt="" />
     </picture>
     <div className="nye-stars" aria-hidden="true">
       {Array.from({length: 12}, (_, i) => <i key={i} />)}

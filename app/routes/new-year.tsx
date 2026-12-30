@@ -12,6 +12,7 @@ import { cloudflareContext } from "../shared/cloudflare-context";
 import { requireAdminPage } from "../modules/activities/admin.server";
 import { Stage } from "../modules/new-year/Stage";
 import { Hall, HostDesk } from "../modules/new-year/Hall";
+import { CollectionPage } from "../modules/new-year/CollectionPage";
 import { screens } from "../modules/new-year/live-model";
 
 export function meta({ location }: Route.MetaArgs) {
@@ -26,14 +27,26 @@ export function meta({ location }: Route.MetaArgs) {
       : "New Year’s Eve 2026 in Chiang Mai";
   const params = new URLSearchParams(location.search);
   const paper = params.get("page") === "letter";
-  const title = (paper ? (zh ? "跨年邀请函 · " : "Invitation · ") : "") + headline + " · CMI Community";
+  const page = params.get("page");
+  const section =
+    page === "memory"
+      ? zh
+        ? "我和 CMI 的幸福瞬间 · "
+        : "CMI memories · "
+      : page === "logo"
+        ? zh
+          ? "你的 CMI Logo 创作 · "
+          : "CMI Logo art · "
+        : "";
+  const title =
+    section + (paper ? (zh ? "跨年邀请函 · " : "Invitation · ") : "") + headline + " · CMI Community";
   const description = zh
     ? "12 月 31 日，从一起买菜、包饺子，到围坐篝火迎接 2027 年。读 CMI 社区的跨年邀请函和上下两篇漫画。"
     : "From the market to the campfire on 31 December at CMI Studio. Explore the invitation and both chapters of our comic in Chinese.";
   const canonical =
     "https://cmi.community" +
     eventPath +
-    (paper ? "?page=letter" + (zh ? "" : "&lang=en") : zh ? "" : "?lang=en");
+    (paper || section ? "?page=" + page + (zh ? "" : "&lang=en") : zh ? "" : "?lang=en");
   return [
     { title },
     ...(params.has("host") || params.has("screen") ? [{ name: "robots", content: "noindex,nofollow" }] : []),
@@ -48,7 +61,7 @@ export function meta({ location }: Route.MetaArgs) {
       content:
         "https://cmi.community" +
         images +
-        (book ? "/books/" + book.number + "-cover.webp" : "/campfire.webp"),
+        (book ? "/books/" + book.number + "-cover.webp" : "/campfire.webp?v=2"),
     },
     { name: "twitter:card", content: "summary_large_image" },
   ];
@@ -79,6 +92,7 @@ export default function NewYear({ loaderData }: Route.ComponentProps) {
   if (book) return <ComicReader book={book} zh={zh} />;
   const params = new URLSearchParams(search);
   const scene = screens.find((v) => v === params.get("screen"));
+  const kind = params.get("page");
   const article = params.get("page") === "letter";
   const home = eventPath + (zh ? "" : "?lang=en");
   const { initialNow, host, radio, origin } = loaderData;
@@ -91,6 +105,8 @@ export default function NewYear({ loaderData }: Route.ComponentProps) {
           <Navigation lang={lang} current="newYear" />
           {host ? (
             <HostDesk zh={zh} />
+          ) : kind === "memory" || kind === "logo" ? (
+            <CollectionPage key={kind} kind={kind} zh={zh} mine={params.get("mine") === "1"} />
           ) : article ? (
             <main>
               <nav className="nye-index" aria-label={zh ? "邀请函目录" : "Invitation"}>

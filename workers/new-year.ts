@@ -7,6 +7,28 @@ import { readBounded } from "./glass-pixels";
 import { inspectImage } from "./event-media";
 
 const limit = 1000000;
+const collectionLimit = 3000000;
+const collectionKind = z.enum(["memory", "logo"]);
+async function servePicture(env: CloudflareEnv, key: string) {
+  const file = await env.EVENT_MEDIA.get(key);
+  if (!file) fail(404, "照片已撤下。");
+  return new Response(file.body, {
+    headers: {
+      "Content-Type": "image/jpeg",
+      "Cache-Control": "private, no-store",
+      "Content-Security-Policy": "default-src 'none'; sandbox",
+      "Cross-Origin-Resource-Policy": "same-origin",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+}
+function photoMeta(req: Request): unknown {
+  try {
+    return JSON.parse(decodeURIComponent(req.headers.get("X-NYE-Meta") || "")) as unknown;
+  } catch {
+    fail(400, "请检查图片信息。");
+  }
+}
 const text = (n: number) =>
   z
     .string()
@@ -48,9 +70,15 @@ async function data(req: Request) {
 
 // Canvas produces a single baseline JPEG. Discard application metadata, validate
 // scan boundaries and dimensions, and reject progressive, compound or trailing data.
-export function cleanPhoto(bytes: Uint8Array): ArrayBuffer {
+export function cleanPhoto(bytes: Uint8Array, collection = false): ArrayBuffer {
   const bad = (): never => fail(422, "照片无法识别，请换一张。");
-  if (bytes.length < 32 || bytes.length > limit || bytes[0] !== 255 || bytes[1] !== 216) bad();
+  if (
+    bytes.length < 32 ||
+    bytes.length > (collection ? collectionLimit : limit) ||
+    bytes[0] !== 255 ||
+    bytes[1] !== 216
+  )
+    bad();
   const out = new Uint8Array(bytes.length);
   out.set([255, 216]);
   let p = 2,
@@ -76,7 +104,8 @@ export function cleanPhoto(bytes: Uint8Array): ArrayBuffer {
       out.set(bytes.subarray(p), dest);
       const result = out.buffer.slice(0, dest + bytes.length - p);
       const info = inspectImage(result);
-      if (info.mimeType !== "image/jpeg" || Math.max(info.width, info.height) > 1600) bad();
+      if (info.mimeType !== "image/jpeg" || Math.max(info.width, info.height) > (collection ? 2560 : 1600))
+        bad();
       return result;
     } else if ((tag >= 224 && tag <= 239) || tag === 254) {
       p = end;
@@ -150,19 +179,131 @@ async function handle(req: Request, env: CloudflareEnv, ctx: ExecutionContext) {
       .bind(+photo[1], owner, +admin)
       .first<{ object_key: string }>();
     if (!item) fail(404, "照片不存在。");
-    const file = await env.EVENT_MEDIA.get(item.object_key);
-    if (!file) fail(404, "照片已撤下。");
-    return new Response(file.body, {
-      headers: {
-        "Content-Type": "image/jpeg",
-        "Cache-Control": "private, no-store",
-        "Content-Security-Policy": "default-src 'none'; sandbox",
-        "Cross-Origin-Resource-Policy": "same-origin",
-        "X-Content-Type-Options": "nosniff",
-      },
-    });
+    return servePicture(env, item.object_key);
   }
   const ip = await actorKey(req, env, "limit");
+  // Year-long memories and glass creations never compete with the finite day wall.
+  // Cursor pages cover the whole collection, including older submissions in moderation.
+  const picture = /^\/gallery\/([1-9]\d{0,12})$/.exec(path);
+  if (picture && !write) {
+    const item = await db
+      .prepare("SELECT object_key FROM nye_pictures WHERE id=? AND (state='public' OR owner=? OR ?=1)")
+      .bind(+picture[1], owner, +admin)
+      .first<{ object_key: string }>();
+    if (!item) fail(404, "作品不存在或未公开。");
+    return servePicture(env, item.object_key);
+  }
+  if (path === "/gallery" && !write) {
+    if (!(await env.PLACE_TRAFFIC.limit({ key: "nye/gallery/" + ip + "/" + owner })).success)
+      fail(429, "请稍后再试。");
+    const kind = collectionKind.parse(url.searchParams.get("kind"));
+    const filter = z
+      .enum(["public", "pending", "hidden", "mine", "all"])
+      .parse(url.searchParams.get("filter") ?? "public");
+    if (filter !== "public" && filter !== "mine" && !admin) fail(403, "需要活动管理员。");
+    const before = z.coerce
+      .number()
+      .int()
+      .positive()
+      .safe()
+      .parse(url.searchParams.get("before") ?? Number.MAX_SAFE_INTEGER);
+    const access = filter === "all" ? "1=1" : filter === "mine" ? "owner=?" : "state=?";
+    const binding = filter === "all" ? [] : [filter === "mine" ? owner : filter];
+    const [status, count, rows] = await db.batch<Record<string, unknown>>([
+      db.prepare("SELECT accepting FROM nye_collections WHERE kind=?").bind(kind),
+      db
+        .prepare("SELECT count(*) AS total FROM nye_pictures WHERE kind=? AND " + access)
+        .bind(kind, ...binding),
+      db
+        .prepare(
+          "SELECT id,author,body,created,state,owner=? AS mine FROM nye_pictures WHERE kind=? AND " +
+            access +
+            " AND id<? ORDER BY id DESC LIMIT 13",
+        )
+        .bind(owner, kind, ...binding, before),
+    ]);
+    return reply({
+      accepting: now >= night && !!status.results[0]?.accepting,
+      total: count.results[0]?.total,
+      entries: rows.results.slice(0, 12),
+      more: rows.results.length > 12,
+    });
+  }
+  if (write && path.startsWith("/gallery")) {
+    if (req.headers.get("x-nye-share") !== "public") fail(400, "请确认公开展示。");
+    await budget(db, "collection/net/" + ip, 480);
+    await budget(db, "collection/device/" + owner, 60);
+    ctx.waitUntil(db.prepare("DELETE FROM nye_budget WHERE expires<unixepoch()").run());
+    if (path === "/gallery/settings") {
+      if (!admin) fail(403, "需要活动管理员。");
+      const { kind, accepting } = z
+        .strictObject({ kind: collectionKind, accepting: z.boolean() })
+        .parse(await data(req));
+      await db.prepare("UPDATE nye_collections SET accepting=? WHERE kind=?").bind(+accepting, kind).run();
+      return reply({ ok: true });
+    }
+    if (path === "/gallery/edit") {
+      const { id, action } = z
+        .strictObject({
+          id: z.number().int().safe().positive(),
+          action: z.enum(["hide", "approve", "remove"]),
+        })
+        .parse(await data(req));
+      if (action === "remove") {
+        const row = await db
+          .prepare("DELETE FROM nye_pictures WHERE id=? AND (owner=? OR ?=1) RETURNING object_key")
+          .bind(id, owner, +admin)
+          .first<{ object_key: string }>();
+        if (!row) fail(403, "仅可撤回自己的投稿。");
+        await env.EVENT_MEDIA.delete(row.object_key);
+      } else {
+        if (!admin) fail(403, "需要活动管理员。");
+        const row = await db
+          .prepare("UPDATE nye_pictures SET state=? WHERE id=? RETURNING id")
+          .bind(action === "approve" ? "public" : "hidden", id)
+          .first();
+        if (!row) fail(404, "作品已被撤回。");
+      }
+      return reply({ ok: true });
+    }
+    if (path !== "/gallery") fail(404, "没有此入口。");
+    if (req.headers.get("content-type") !== "image/jpeg") fail(415, "请上传图片。");
+    const value = z
+      .strictObject({ kind: collectionKind, author, body: text(180), submission: z.string().uuid() })
+      .parse(photoMeta(req));
+    const { kind, submission } = value;
+    const find = () =>
+      db
+        .prepare("SELECT id,state FROM nye_pictures WHERE owner=? AND submission=?")
+        .bind(owner, submission)
+        .first();
+    const existingPicture = await find();
+    if (existingPicture) return reply(existingPicture);
+    if (
+      now < night ||
+      !(await db.prepare("SELECT 1 FROM nye_collections WHERE kind=? AND accepting=1").bind(kind).first())
+    )
+      fail(409, "本次征集已暂停。");
+    const image = cleanPhoto(await readBounded(req.body, collectionLimit), true);
+    const key = "nye-2026/" + kind + "/" + crypto.randomUUID() + ".jpg";
+    await env.EVENT_MEDIA.put(key, image, { httpMetadata: { contentType: "image/jpeg" } });
+    try {
+      const row = await db
+        .prepare(
+          "INSERT INTO nye_pictures(kind,owner,submission,object_key,author,body,state) SELECT ?,?,?,?,?,?,CASE WHEN ?=1 OR (?=1 AND EXISTS(SELECT 1 FROM nye_pass WHERE key_hash=? AND expires>unixepoch())) THEN 'public' ELSE 'pending' END FROM nye_collections WHERE kind=? AND accepting=1 ON CONFLICT(owner,submission) DO NOTHING RETURNING id,state",
+        )
+        .bind(kind, owner, submission, key, value.author, value.body, +admin, +open, owner, kind)
+        .first();
+      if (row) return reply(row, 201);
+    } catch (error) {
+      await env.EVENT_MEDIA.delete(key);
+      throw error;
+    }
+    await env.EVENT_MEDIA.delete(key);
+    const prior = await find();
+    if (prior) return reply(prior);
+    fail(409, "本次征集已暂停。");
+  }
   if (!write && !path) {
     if (!(await env.PLACE_TRAFFIC.limit({ key: "nye/read/" + ip + "/" + owner })).success)
       fail(429, "刷新太频繁。");
@@ -239,15 +380,7 @@ async function handle(req: Request, env: CloudflareEnv, ctx: ExecutionContext) {
   }
   if (path) fail(404, "没有此入口。");
   const file = req.headers.get("content-type") === "image/jpeg";
-  let raw: unknown;
-  if (file) {
-    try {
-      raw = JSON.parse(decodeURIComponent(req.headers.get("X-NYE-Meta") || ""));
-    } catch {
-      fail(400, "请检查图片信息。");
-    }
-  } else raw = await data(req);
-  const input = submission.parse(raw);
+  const input = submission.parse(file ? photoMeta(req) : await data(req));
   if (file !== (input.kind === "photo") || req.headers.get("x-nye-share") !== "public")
     fail(400, "请确认公开展示。");
   const direct =

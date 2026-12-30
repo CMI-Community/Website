@@ -1,13 +1,13 @@
 # CMI 官网 Project Workpad
 
-Last updated: 2026-12-31 02:58 Asia/Bangkok
+Last updated: 2026-12-31 03:17 Asia/Bangkok
 
 这是本项目唯一动态工作台。它只保存可操作的当前状态和链接，不复制 Issue、PR、日志或聊天全文。
 
 ## Now — 跨年现场版
 
 - [官网 #63](https://github.com/CMI-Community/Website/issues/63) · [ADR 0028](./adr/0028-new-year-live.md) · [跨年现场](../app/modules/new-year/Hall.tsx) · [互动接口](../workers/new-year.ts)。基于 v0.17.0，准备按清迈时间在 12 月 31 日全天使用。管理员现场码支持直接上墙，公开入口先审核。信件保存在浏览器。
-- VERIFIED 原文时间点、两册漫画入口与七条视频的来源。预发布和正式站按 [0017](../migrations/0017_new_year_2026.sql) 迁移。UNKNOWN 实体投屏、微信扫码和真实直播。发布状态以版本记录为准。
+- VERIFIED 原文时间点、两册漫画入口与七条视频的来源。预发布和正式站按 [0017](../migrations/0017_new_year_2026.sql) 和 [0018](../migrations/0018_new_year_collections.sql) 迁移。新增 [幸福瞬间与 Logo 创作](../app/modules/new-year/CollectionPage.tsx)，两处创作入口投稿到同一专题墙，修正首页湖面和帽尖裁切。UNKNOWN 实体投屏、微信扫码和真实直播。发布状态以版本记录为准。
 
 ## Snapshot — CMI Radio
 

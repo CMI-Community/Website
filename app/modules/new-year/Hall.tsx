@@ -13,6 +13,7 @@ import {
   TelevisionSimple,
   X,
 } from "@phosphor-icons/react/ssr";
+import { CollectionDesk, Invitations } from "./CollectionPage";
 import { Bookshelf } from "./Comics";
 import { eventPath } from "./season";
 import { useBoard } from "./board";
@@ -24,6 +25,7 @@ import { bells, labels, pictureUrl, remaining, screens } from "./live-model";
 export function HostDesk({ zh }: { zh: boolean }) {
   const live = useBoard(true, false);
   const [all, history] = useState(false);
+  const [desk, show] = useState<"day" | "memory" | "logo">("day");
   const rows = live.board?.entries.filter((item) => all || !item.visible) || [];
   return (
     <main className="ny-host ny-width">
@@ -40,47 +42,71 @@ export function HostDesk({ zh }: { zh: boolean }) {
         ))}
       </div>
       <p>放映、倒数时不显示二维码。请从相册或日程大屏扫码。</p>
-      <div className="ny-tools">
-        <button
-          className="ny-action"
-          disabled={!live.board}
-          aria-pressed={!all}
-          onClick={() => history(false)}
-        >
-          待审核
-        </button>
-        <button className="ny-link" disabled={!live.board} aria-pressed={all} onClick={() => history(true)}>
-          全部投稿
-        </button>
-      </div>
-      {live.sync === "error" && <p>连接失败，请重新登录管理员账号。</p>}
-      {live.notice && <p>{live.notice}</p>}
-      {live.board && !rows.length && <p>没有{all ? "投稿" : "待审核内容"}。</p>}
-      <div className="ny-album">
-        {rows.map((row) => (
-          <figure key={row.id}>
-            {row.kind === "photo" && (
-              <a href={pictureUrl(row.id, true)} target="_blank" rel="noreferrer">
-                <img src={pictureUrl(row.id, true)} alt={row.body} loading="lazy" />
-              </a>
-            )}
-            <figcaption>
-              <small>
-                {row.kind === "photo" ? "照片" : row.kind === "grocery" ? "采购" : "祝福"}　
-                {row.visible ? "已公开" : "待审核"}　{row.author}
-              </small>
-              {row.body} {row.detail}
-              {row.kind === "grocery" && (
-                <span>
-                  {" "}
-                  {row.bought ? "已买" : "待买"} {row.price === null ? "" : "฿" + row.price / 100}
-                </span>
-              )}
-            </figcaption>
-            <Controls {...{ live, zh, row }} />
-          </figure>
+      <div className="ny-tools ny-tabs">
+        {(["day", "memory", "logo"] as const).map((tab, i) => (
+          <button
+            key={tab}
+            disabled={!live.board}
+            className="ny-link"
+            aria-pressed={desk === tab}
+            onClick={() => show(tab)}
+          >
+            {["现场投稿", "幸福瞬间", "Logo 创作"][i]}
+          </button>
         ))}
       </div>
+      {desk !== "day" ? (
+        <CollectionDesk kind={desk} />
+      ) : (
+        <>
+          <div className="ny-tools">
+            <button
+              className="ny-action"
+              disabled={!live.board}
+              aria-pressed={!all}
+              onClick={() => history(false)}
+            >
+              待审核
+            </button>
+            <button
+              className="ny-link"
+              disabled={!live.board}
+              aria-pressed={all}
+              onClick={() => history(true)}
+            >
+              全部投稿
+            </button>
+          </div>
+          {live.sync === "error" && <p>连接失败，请重新登录管理员账号。</p>}
+          {live.notice && <p>{live.notice}</p>}
+          {live.board && !rows.length && <p>没有{all ? "投稿" : "待审核内容"}。</p>}
+          <div className="ny-album">
+            {rows.map((row) => (
+              <figure key={row.id}>
+                {row.kind === "photo" && (
+                  <a href={pictureUrl(row.id, true)} target="_blank" rel="noreferrer">
+                    <img src={pictureUrl(row.id, true)} alt={row.body} loading="lazy" />
+                  </a>
+                )}
+                <figcaption>
+                  <small>
+                    {row.kind === "photo" ? "照片" : row.kind === "grocery" ? "采购" : "祝福"}　
+                    {row.visible ? "已公开" : "待审核"}　{row.author}
+                  </small>
+                  {row.body} {row.detail}
+                  {row.kind === "grocery" && (
+                    <span>
+                      {" "}
+                      {row.bought ? "已买" : "待买"} {row.price === null ? "" : "฿" + row.price / 100}
+                    </span>
+                  )}
+                </figcaption>
+                <Controls {...{ live, zh, row }} />
+              </figure>
+            ))}
+          </div>
+        </>
+      )}
     </main>
   );
 }
@@ -101,6 +127,12 @@ export function Hall({
   const article = eventPath + "?page=letter" + (zh ? "" : "&lang=en");
   const [letter, write] = useState(false);
   useEffect(() => {
+    if (location.hash === "#comics") {
+      const frame = requestAnimationFrame(() =>
+        document.getElementById("comics")?.scrollIntoView({ block: "start", behavior: "instant" }),
+      );
+      return () => cancelAnimationFrame(frame);
+    }
     if (/^#(invitation|poster|join|market|kitchen|games|dinner|midnight)$/.test(location.hash)) {
       location.replace(article + location.hash);
     }
@@ -197,6 +229,7 @@ export function Hall({
       <section id="schedule" className="ny-width ny-section">
         <Agenda now={now} zh={zh} />
       </section>
+      <Invitations zh={zh} />
       <section id="fire" className="ny-campsite">
         <Camp zh={zh} radio={radio} />
       </section>

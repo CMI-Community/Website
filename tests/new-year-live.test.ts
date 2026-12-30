@@ -18,6 +18,8 @@ import {
 function testWall() {
   const db = new DatabaseSync(":memory:");
   db.exec(readFileSync("migrations/0017_new_year_2026.sql", "utf8"));
+  db.exec(readFileSync("migrations/0018_new_year_collections.sql", "utf8"));
+  const images = new Map<string, ArrayBuffer>();
   class Statement {
     constructor(
       readonly sql: string,
@@ -39,10 +41,16 @@ function testWall() {
   const env = {
     APP_ENV: "development",
     BETTER_AUTH_SECRET: crypto.randomUUID(),
+    EVENT_MEDIA: {
+      put: (key: string, b: ArrayBuffer) => images.set(key, b),
+      get: (key: string) => (images.has(key) ? { body: images.get(key) } : undefined),
+      delete: (key: string) => images.delete(key),
+    },
     PLACE_TRAFFIC: { limit: () => ({ success: true }) },
     DB: {
       prepare: (s: string) => new Statement(s),
-      batch: (list: Statement[]) => Promise.resolve(list.map((x) => x.run())),
+      batch: (list: Statement[]) =>
+        Promise.resolve(list.map((x) => (x.sql.trim().startsWith("SELECT") ? x.all() : x.run()))),
     },
   } as unknown as CloudflareEnv;
   const origin = "http://localhost:5173";
@@ -57,7 +65,26 @@ function testWall() {
       { waitUntil() {} } as unknown as ExecutionContext,
     );
   }
-  return { db, call };
+  async function submit(cookie: string, photo: ArrayBuffer, submission: string) {
+    return newYearApi(
+      new Request(origin + service + "/gallery", {
+        method: "POST",
+        headers: {
+          origin,
+          cookie,
+          "content-type": "image/jpeg",
+          "X-NYE-Share": "public",
+          "X-NYE-Meta": encodeURIComponent(
+            JSON.stringify({ kind: "memory", author: "", body: "一起吃饭", submission }),
+          ),
+        },
+        body: photo,
+      }),
+      env,
+      { waitUntil() {} } as unknown as ExecutionContext,
+    );
+  }
+  return { db, call, submit, images };
 }
 afterEach(() => vi.useRealTimers());
 describe("the live New Year edition", () => {
@@ -103,6 +130,53 @@ describe("the live New Year edition", () => {
     expect((await call(mine, "", value)).status).toBe(409);
     expect((await call(mine, "/edit", { id: 1, action: "remove" })).status).toBe(200);
     expect(db.prepare("SELECT id FROM nye_wall").all()).toEqual([]);
+    db.close();
+  });
+  it("accepts repeated batches without a total limit and protects both galleries", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(night + 5000);
+    const { db, call, images, submit } = testWall();
+    const s = "/gallery?kind=memory";
+    const response = await call("", s);
+    const owner = response.headers.get("set-cookie")!.split(";")[0];
+    const bytes = cleanPhoto(
+      await sharp({ create: { width: 20, height: 20, channels: 3, background: "#fff" } })
+        .jpeg()
+        .toBuffer(),
+    );
+    const key = crypto.randomUUID();
+    expect((await submit(owner, bytes, key)).status).toBe(201);
+    expect((await submit(owner, bytes, key)).status).toBe(200);
+    expect(images.size).toBe(1);
+    for (let k = 0; k < 13; k++) expect((await submit(owner, bytes, crypto.randomUUID())).status).toBe(201);
+    expect(await (await call("", s)).json()).toMatchObject({ total: 0, entries: [] });
+    expect((await call("", s + "&filter=all")).status).toBe(403);
+    expect((await call("", "/gallery/1")).status).toBe(404);
+    expect((await call(owner, "/gallery/1")).status).toBe(200);
+    expect((await call(owner, "/gallery/edit", { action: "approve", id: 1 })).status).toBe(403);
+    expect((await call("", "/gallery/edit", { action: "remove", id: 1 })).status).toBe(403);
+    expect((await call(owner, "/gallery/settings", { kind: "logo", accepting: false })).status).toBe(403);
+    const mine = (await (await call(owner, s + "&filter=mine")).json()) as {
+      entries: { id: number }[];
+      more: boolean;
+      total: number;
+    };
+    expect(mine.entries).toHaveLength(12);
+    expect(mine.more).toBe(true);
+    expect(mine.total).toBe(14);
+    expect(JSON.stringify(mine)).not.toMatch(/owner|submission|object_key/);
+    expect(
+      await (await call(owner, s + "&filter=mine&before=" + mine.entries.at(-1)!.id)).json(),
+    ).toMatchObject({ more: false, entries: [{ id: 2 }, { id: 1 }] });
+    db.exec("UPDATE nye_pictures SET state='public' WHERE id=1");
+    expect((await call("", "/gallery/1")).status).toBe(200);
+    expect(await (await call("", "/gallery?kind=logo")).json()).toMatchObject({ total: 0 });
+    expect(await (await call("")).json()).toMatchObject({ entries: [] });
+    db.exec("UPDATE nye_pictures SET state='hidden' WHERE id=1; UPDATE nye_collections SET accepting=0");
+    expect((await call("", "/gallery/1")).status).toBe(404);
+    expect((await submit(owner, bytes, crypto.randomUUID())).status).toBe(409);
+    expect((await call(owner, "/gallery/edit", { action: "remove", id: 1 })).status).toBe(200);
+    expect(images.size).toBe(13);
     db.close();
   });
   it("strips camera metadata and rejects other formats and trailing data", async () => {

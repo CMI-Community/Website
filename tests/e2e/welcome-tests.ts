@@ -49,6 +49,29 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     await expect(page.locator(".nye-shelf h2")).toBeInViewport();
   });
 
+  test("the New Year galleries separate private drafts from the public screens", async ({page})=>{
+    await page.emulateMedia({reducedMotion:"reduce"});
+    await page.goto("/new-year/2026");
+    const links=page.locator(".ny-invites a");
+    await expect(links).toHaveCount(2);
+    await links.first().click();
+    await expect(page.locator(".ny-memory h1")).toContainText("幸福瞬间");
+    await expect(page.locator('[href*="screen=memory"]')).toHaveCount(1);
+    await page.locator('.ny-collection nav a[href*="page=logo"]').click();
+    const writes:string[]=[];
+    page.on("request", r=>{if(r.method()==="POST"&&r.url().includes("/api/v1/nye/gallery"))writes.push(r.method())});
+    await page.locator(".ny-maker .cm-read").click();
+    await page.locator(".gp-piece").first().click();
+    await page.locator('[data-target="0"]').click();
+    await page.locator(".gp-festival").click();
+    await expect(page.locator(".gc-form [type=submit]")).toBeEnabled();
+    await expect(page.locator(".gc-form input[required]")).not.toBeChecked();
+    expect(writes).toHaveLength(0);
+    await page.goto("/new-year/2026?screen=logo");
+    await expect(page.locator(".ny-scene-tabs>button")).toHaveCount(9);
+    await expect(page.locator(".ny-keepsake")).toBeVisible();
+  });
+
   test("the limited edition greets the new year and retires at Chiang Mai midnight", async ({ page }) => {
     await page.clock.install({ time: new Date("2026-12-31T16:59:00Z") });
     await page.clock.pauseAt(new Date("2026-12-31T16:59:30Z"));

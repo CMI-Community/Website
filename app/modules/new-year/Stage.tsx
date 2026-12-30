@@ -5,6 +5,15 @@ import { Basket, Lantern } from "./Participation";
 import { call, useBoard } from "./board";
 import { Agenda, Camp, Cinema, screenUrl } from "./Show";
 import { labels, screens, pictureUrl, remaining, bells, localClock, type Scene } from "./live-model";
+import {
+  collectionUrl,
+  fileUrl,
+  oldPhotoUrl,
+  fallbackArt,
+  oldPhotos,
+  useCollection,
+  type Collection,
+} from "./collections";
 import { eventPath } from "./season";
 
 export function useTime(initial: number) {
@@ -43,7 +52,11 @@ function Pass({ host, zh, scene, origin }: { host: boolean; zh: boolean; scene: 
       clearInterval(id);
     };
   }, [host]);
-  const url = origin + eventPath + (zh ? "" : "?lang=en") + "#" + (host && code ? "onsite=" + code : scene);
+  const collection = scene === "memory" || scene === "logo";
+  const url =
+    origin +
+    (collection ? collectionUrl(scene, zh) : eventPath + (zh ? "" : "?lang=en")) +
+    (host && code ? "#onsite=" + code : collection ? "" : "#" + scene);
   return (
     <div className="ny-pass">
       {host && !code ? (
@@ -201,6 +214,7 @@ export function Stage({ zh, radio, host, initial, initialNow, origin }: ScreenPr
         </button>
       )}
       <main className="ny-stage-center">
+        {(scene === "memory" || scene === "logo") && <Reel key={scene} kind={scene} zh={zh} />}
         {scene === "schedule" && <Agenda zh={zh} now={now} tv select={select} />}
         {scene === "fire" && <Camp zh={zh} radio={radio} tv />}
         {scene === "cinema" && <Cinema zh={zh} tv />}
@@ -251,8 +265,8 @@ export function Stage({ zh, radio, host, initial, initialNow, origin }: ScreenPr
             </strong>
           </div>
         )}
-        {!isTime && scene !== "cinema" && board?.open && (
-          <Pass host={host} zh={zh} scene={scene} origin={origin} />
+        {!isTime && scene !== "cinema" && (board?.open || scene === "memory" || scene === "logo") && (
+          <Pass host={host && !!board?.open} zh={zh} scene={scene} origin={origin} />
         )}
       </main>
       <nav className="ny-scene-tabs" aria-label={zh ? "切换大屏" : "Choose display"}>
@@ -296,6 +310,109 @@ export function Stage({ zh, radio, host, initial, initialNow, origin }: ScreenPr
           </button>
         ))}
       </nav>
+    </div>
+  );
+}
+
+// The projected slideshow always uses the public view, even on a host device.
+function Reel({ kind, zh }: { kind: Collection; zh: boolean }) {
+  const [before, turn] = useState<number>();
+  const head = useCollection(kind, "public", undefined, false, true);
+  const next = useCollection(before ? kind : undefined, "public", before, false, true);
+  const page = before ? next.page : head.page;
+  const [slot, select] = useState(0);
+  const [pin, pause] = useState<number>();
+  const [newest, remember] = useState(0);
+  const first = head.page?.entries[0]?.id || 0;
+  const samples = kind === "memory" ? oldPhotos.length : 1;
+  const size = page?.entries.length || samples;
+  const current = pin !== undefined && pin > 0 ? page?.entries.findIndex((row) => row.id === pin) : -1;
+  const index = current !== undefined && current >= 0 ? current : slot % size;
+  const item = page?.entries[index];
+  const last = page?.entries.at(-1)?.id;
+  const more = page?.more;
+  const ready = !!page;
+  const empty = page?.entries.length === 0;
+  useEffect(() => {
+    if (pin !== undefined) return;
+    const id = window.setTimeout(
+      () => {
+        if (newest !== first || (empty && before)) {
+          remember(first);
+          turn(undefined);
+          select(0);
+          return;
+        }
+        if (!ready) return;
+        if (index === size - 1) {
+          turn(more ? last : undefined);
+          select(0);
+        } else select(index + 1);
+      },
+      newest !== first || (empty && before) ? 0 : 9000,
+    );
+    return () => clearTimeout(id);
+  }, [index, size, pin, first, newest, before, ready, more, last, empty]);
+  const demo = oldPhotos[index % oldPhotos.length];
+  const memory = kind === "memory";
+  const caption = item
+    ? item.body
+    : memory
+      ? demo[zh ? 1 : 2]
+      : zh
+        ? "给三颗玻璃球换一身跨年装。"
+        : "Dress up the CMI Logo.";
+  return (
+    <div className="ny-slide ny-keepsake">
+      {head.failed || next.failed ? <p role="status">{zh ? "正在重新同步…" : "Reconnecting…"}</p> : null}
+      {before && !page ? (
+        <p>CMI · 2026</p>
+      ) : (
+        <figure key={item?.id ?? "sample" + index}>
+          <img
+            alt={caption}
+            onError={(e) => fallbackArt(e.currentTarget)}
+            src={item ? fileUrl(item.id) : memory ? oldPhotoUrl(demo[0]) : "/welcome/glass/still-v2.webp"}
+          />
+          <figcaption data-long={caption.length > 80}>
+            {caption}
+            <small>
+              {item
+                ? item.author || (zh ? "匿名" : "Anonymous")
+                : memory
+                  ? zh
+                    ? "CMI 社区过往相册 · 欢迎分享你的 2026"
+                    : "From our archive · Share your 2026"
+                  : "CMI　/　COSPLAY"}
+            </small>
+          </figcaption>
+        </figure>
+      )}
+      <div className="ny-turn">
+        <button
+          className="ny-icon"
+          aria-label="轮播开关 Play / pause"
+          onClick={() => pause(pin === undefined ? (item?.id ?? 0) : undefined)}
+        >
+          {pin === undefined ? <Pause /> : <Play />}
+        </button>
+        <span>
+          {labels[kind][zh ? 0 : 1]}　·　{head.page?.total ?? "…"} {zh ? "件投稿" : "entries"}
+        </span>
+        <button
+          className="ny-icon"
+          aria-label="下一张 Next"
+          onClick={() => {
+            pause(undefined);
+            if (index + 1 >= size) {
+              turn(more ? last : undefined);
+              select(0);
+            } else select(index + 1);
+          }}
+        >
+          <CaretRight />
+        </button>
+      </div>
     </div>
   );
 }

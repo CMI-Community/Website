@@ -156,3 +156,15 @@
   @keyframes nye-dash{to{stroke-dashoffset:-22}}
   @keyframes nye-open{from{opacity:.16;transform:translateY(9px)}}
 }
+
+/* The garland extends to the very top of the artwork. Reserve the bottom
+   controls first, then fit the pane and overlay in the same 3:2 rectangle. */
+@media (min-width:1081px), (min-width:741px) and (min-aspect-ratio:901/1000) {
+  #home[data-festive] .cm-hero-inner .cm-glass{
+    top:12px;transform:translateX(-50%);height:calc(100% - 96px);width:auto;
+    max-width:calc(var(--span) * 1.356);display:flex;align-items:center
+  }
+}
+@media(max-height:520px) and (orientation:landscape) and (min-width:741px){
+  #home[data-festive] .cm-hero-inner .cm-glass{height:calc(var(--glass-space) - 19px)}
+}

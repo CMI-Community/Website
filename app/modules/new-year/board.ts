@@ -2,24 +2,30 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { service, type Board, type NewEntry } from "./live-model";
 
 export async function call<T>(subpath: string, admin: boolean, value?: unknown, photo?: Blob): Promise<T> {
-  const res = await fetch(service + subpath + (admin ? "?manage=1" : ""), {
-    cache: "no-store",
-    method: value || photo ? "POST" : "GET",
-    signal: AbortSignal.timeout(24000),
-    ...(value || photo
-      ? {
-          headers: {
-            "Content-Type": photo ? "image/jpeg" : "application/json",
-            "X-NYE-Share": "public",
-            ...(photo ? { "X-NYE-Meta": encodeURIComponent(JSON.stringify(value)) } : {}),
-          },
-          body: photo || JSON.stringify(value),
-        }
-      : {}),
-  });
+  const res = await fetch(
+    service + subpath + (admin ? (subpath.includes("?") ? "&" : "?") + "manage=1" : ""),
+    {
+      cache: "no-store",
+      method: value || photo ? "POST" : "GET",
+      signal: AbortSignal.timeout(24000),
+      ...(value || photo
+        ? {
+            headers: {
+              "Content-Type": photo ? "image/jpeg" : "application/json",
+              "X-NYE-Share": "public",
+              ...(photo ? { "X-NYE-Meta": encodeURIComponent(JSON.stringify(value)) } : {}),
+            },
+            body: photo || JSON.stringify(value),
+          }
+        : {}),
+    },
+  );
   const data = await res.json();
   if (!res.ok)
-    throw new Error((data as { error?: { message: string } })?.error?.message || "暂时无法同步，请重试。");
+    throw Object.assign(
+      new Error((data as { error?: { message: string } })?.error?.message || "暂时无法同步，请重试。"),
+      { status: res.status },
+    );
   return data as T;
 }
 
@@ -55,7 +61,13 @@ export function useBoard(admin: boolean, screen: boolean) {
     async function start() {
       const match = /^#onsite=([a-f0-9-]{36})$/.exec(location.hash);
       if (match) {
-        history.replaceState(history.state, "", location.pathname + location.search + "#photos");
+        history.replaceState(
+          history.state,
+          "",
+          location.pathname +
+            location.search +
+            (new URLSearchParams(location.search).has("page") ? "" : "#photos"),
+        );
         try {
           await call("/scan", false, { code: match[1] });
           setNotice("已加入现场，确认公开后即可上墙。");
@@ -95,7 +107,7 @@ export function useBoard(admin: boolean, screen: boolean) {
 export type LiveBoard = ReturnType<typeof useBoard>;
 
 // Re-encode a browser-decoded still onto an opaque canvas, dropping the original metadata.
-export async function resizePhoto(file: File) {
+export async function resizePhoto(file: File, archive = false) {
   if (file.size > 30 * 1024 * 1024 || !/^image\/(jpeg|png|webp|heic|heif|avif)$/i.test(file.type))
     throw Error("请选 30 MB 内的照片。 · Choose a photo under 30 MB.");
   const image = new Image();
@@ -106,15 +118,17 @@ export async function resizePhoto(file: File) {
     const canvas = document.createElement("canvas");
     const ctx = canvas.getContext("2d", { alpha: false });
     if (!ctx) throw Error();
-    for (const size of [1600, 1280, 1024]) {
+    for (const size of archive ? [2560, 2048, 1600, 1280] : [1600, 1280, 1024]) {
       const k = Math.min(1, size / Math.max(image.naturalWidth, image.naturalHeight));
       canvas.width = Math.max(1, Math.round(image.naturalWidth * k));
       canvas.height = Math.max(1, Math.round(image.naturalHeight * k));
       ctx.fillStyle = "#fffbef";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-      const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/jpeg", 0.84));
-      if (blob && blob.size <= 1000000) return blob;
+      const blob = await new Promise<Blob | null>((done) =>
+        canvas.toBlob(done, "image/jpeg", archive ? 0.92 : 0.84),
+      );
+      if (blob && blob.size <= (archive ? 3000000 : 1000000)) return blob;
     }
     throw Error();
   } catch {

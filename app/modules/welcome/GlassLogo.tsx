@@ -9,7 +9,15 @@ const currentScene = { mode: 5, strength: 1 } as const;
 // An ordinary SSR image reserves the space and stays visible until the GPU
 // completes its first draw. Any supported image, video or canvas shares the
 // same 900 × 600 artwork coordinates as the logo.
-export function GlassLogo({ scene, zh = false }: { scene?: Partial<Scene>; zh?: boolean }) {
+export function GlassLogo({
+  scene,
+  zh = false,
+  festival = false,
+}: {
+  scene?: Partial<Scene>;
+  zh?: boolean;
+  festival?: boolean;
+}) {
   const pane = useRef<HTMLDivElement>(null);
   const [host, setHost] = useState<HTMLDivElement | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -148,7 +156,7 @@ export function GlassLogo({ scene, zh = false }: { scene?: Partial<Scene>; zh?: 
               <path d="M2.2 6.2c3.6-.5 6.8-.1 9.8 1.8 3-1.9 6.2-2.3 9.8-1.8-.2 6.6-2.5 11.1-6.4 11.1-1.9 0-2.2-2.1-3.4-2.1s-1.5 2.1-3.4 2.1C4.7 17.3 2.4 12.8 2.2 6.2Z" />
               <path d="M5.9 10.7c1.5-.4 2.6.1 3.6 1.4m8.6-1.4c-1.5-.4-2.6.1-3.6 1.4" />
             </svg>
-            cosplay
+            {festival ? (zh ? "创作我的 CMI Logo" : "Create my CMI Logo") : "cosplay"}
           </button>
           {ready && tilt !== "hidden" && (
             <>
@@ -196,6 +204,7 @@ export function GlassLogo({ scene, zh = false }: { scene?: Partial<Scene>; zh?: 
         <Suspense fallback={null}>
           <Poem
             open={reading}
+            festival={festival}
             cameraAvailable={ready && animated}
             host={host}
             zh={zh}

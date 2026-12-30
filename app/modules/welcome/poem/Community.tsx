@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { ArrowLeft, ArrowUp, Check, PaintBrush, Sparkle, UploadSimple, X } from "@phosphor-icons/react/ssr";
+import { contribute, collectionUrl } from "../../new-year/collections";
+import { call } from "../../new-year/board";
 import type { mount } from "../glass/mount";
 import { api, offsite, upload, errorText } from "./community-api";
 import { artUrl, defaultLook, externalPiece, type Match, type Work, type Entry } from "./share";
@@ -19,6 +21,7 @@ type Props = Options & {
 const labels = {
   gallery: ["作品墙", "Gallery"],
   publish: ["发布作品", "Publish"],
+  festival: ["跨年投稿 · 你的 CMI Logo 创作", "New Year · CMI Logo wall"],
   style: ["一句话搭配", "Style by description"],
   library: ["素材库", "Library"],
   new: ["制作道具", "Make a prop"],
@@ -158,19 +161,33 @@ function WorkCard({ work, zh, focus }: { work: Work; zh: boolean; focus: boolean
 }
 function Publish({
   zh,
+  panel,
   host,
   controller,
   done,
-}: Pick<Props, "zh" | "host" | "controller"> & { done: (id: string) => void }) {
+}: Pick<Props, "zh" | "host" | "controller" | "panel"> & { done: (id: string) => void }) {
   const shot = useRef<HTMLCanvasElement>(null);
+  const festival = panel === "festival";
+  const artwork = useRef<HTMLCanvasElement | null>(null);
+  const [decorate, trim] = useState(festival);
+  const submission = useRef("");
+  const [shared, report] = useState<"public" | "pending" | "hidden">();
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
     let live = true;
     void frameGlass(host, controller.current)
-      .then((img) => {
+      .then(async (img) => {
         if (!live) return;
+        if (decorate) {
+          const layer = new Image();
+          layer.src = "/new-year/2026/garland.svg";
+          await layer.decode();
+          if (!live) return;
+          img.getContext("2d")!.drawImage(layer, 0, 0, img.width, img.height);
+        }
+        artwork.current = img;
         shot.current!.getContext("2d")!.drawImage(img, 0, 0, 750, 500);
         setReady(true);
       })
@@ -181,7 +198,27 @@ function Publish({
     return () => {
       live = false;
     };
-  }, [host, controller, zh]);
+  }, [host, controller, zh, decorate]);
+  if (shared)
+    return (
+      <div className="gc-form gc-special" role="status">
+        <p>
+          {shared === "public"
+            ? zh
+              ? "这件作品已登上跨年 Logo 创作墙。"
+              : "Your Logo is on the New Year wall."
+            : zh
+              ? "作品已保存。审核通过后会出现在创作墙上，你现在就可以查看自己的投稿。"
+              : "Saved for review. See your entry now, or visit the public wall after approval."}
+        </p>
+        <a
+          className="gc-button gc-solid"
+          href={collectionUrl("logo", zh) + (shared === "public" ? "" : "&mine=1") + "#gallery"}
+        >
+          {zh ? (shared === "public" ? "看跨年创作墙" : "查看我的投稿") : "View entry"}
+        </a>
+      </div>
+    );
   return (
     <form
       className="gc-form"
@@ -192,18 +229,55 @@ function Publish({
         setBusy(true);
         setError("");
         try {
+          if (festival) {
+            // Establish the anonymous device cookie before posting from the home page.
+            const status = await call<{ accepting: boolean }>("/gallery?kind=logo", false);
+            if (!status.accepting)
+              throw Error(
+                zh ? "征集已暂停，作品仍保留在本机。" : "Submissions paused. Your local draft remains.",
+              );
+            const blob = await new Promise<Blob | null>((resolve) =>
+              artwork.current!.toBlob(resolve, "image/jpeg", 0.95),
+            );
+            if (!blob) throw Error(zh ? "暂时无法导出，请重试。" : "Could not export. Please retry.");
+            submission.current ||= crypto.randomUUID();
+            const saved = await contribute(
+              "logo",
+              submission.current,
+              blob,
+              String(data.get("name") || ""),
+              String(data.get("note") || ""),
+            );
+            report(saved.state);
+            return;
+          }
           const result = await upload<{ id: string }>("works", shot.current!, {
             note: String(data.get("note") || ""),
             name: String(data.get("name") || ""),
           });
           done(result.id);
         } catch (err) {
-          setError(errorText(err, zh));
+          setError(festival && err instanceof Error ? err.message : errorText(err, zh));
           setBusy(false);
         }
       }}
     >
       <canvas className="gc-shot" width={750} height={500} ref={shot} />
+      {festival && (
+        <label className="gc-consent">
+          <input
+            type="checkbox"
+            disabled={busy}
+            checked={decorate}
+            onChange={(e) => {
+              setReady(false);
+              setError("");
+              trim(e.target.checked);
+            }}
+          />
+          {zh ? "加上派对帽和彩纸" : "Include party hats & confetti"}
+        </label>
+      )}
       <label>
         {zh ? "想说的话 · 选填" : "Message · optional"}
         <textarea
@@ -217,15 +291,36 @@ function Publish({
         {zh ? "署名 · 选填" : "Signature · optional"}
         <input maxLength={22} name="name" placeholder={zh ? "留空即匿名" : "Leave blank to stay anonymous"} />
       </label>
-      <small>
-        {zh
-          ? "作品和填写的文字将公开展示。擦玻璃只清理自己的首页。"
-          : "Your artwork and any text will be public. Wiping only clears your home page."}
-      </small>
+      {festival ? (
+        <label className="gc-consent">
+          <input type="checkbox" required />
+          <span>
+            {zh
+              ? "同意将上方作品和配文保存到跨年专题，展示在官网和大屏。现场扫码后直接展示，普通投稿先审核。"
+              : "Save this image and text to the New Year wall for public display. On-site entries appear immediately. Other submissions are reviewed."}
+          </span>
+        </label>
+      ) : (
+        <small>
+          {zh
+            ? "作品和填写的文字将公开展示。擦玻璃只清理自己的首页。"
+            : "Your artwork and any text will be public. Wiping only clears your home page."}
+        </small>
+      )}
       {error && <p role="alert">{error}</p>}
       <button className="gc-button gc-solid" type="submit" disabled={busy || !ready}>
         <UploadSimple size={18} />
-        {busy ? (zh ? "正在发布…" : "Sharing…") : zh ? "发布到作品墙" : "Publish to gallery"}
+        {busy
+          ? zh
+            ? "正在发布…"
+            : "Sharing…"
+          : festival
+            ? zh
+              ? "确认投稿到跨年创作墙"
+              : "Submit to the New Year wall"
+            : zh
+              ? "发布到作品墙"
+              : "Publish to gallery"}
       </button>
     </form>
   );
@@ -387,8 +482,9 @@ export default function Community(props: Props) {
         <Offline zh={zh} />
       ) : (
         <>
-          {panel === "publish" && (
+          {(panel === "publish" || panel === "festival") && (
             <Publish
+              key={panel}
               {...props}
               done={(id) => {
                 setLatest(id);
@@ -444,9 +540,7 @@ export default function Community(props: Props) {
                     </button>
                   )}
                   empty={
-                    zh
-                      ? "画一个道具或上传一张图，分享给大家。"
-                      : "Draw a prop or upload an image to share."
+                    zh ? "画一个道具或上传一张图，分享给大家。" : "Draw a prop or upload an image to share."
                   }
                 />
               )}
