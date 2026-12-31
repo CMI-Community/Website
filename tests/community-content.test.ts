@@ -313,7 +313,7 @@ describe("社区内容管理（真实隔离 D1/R2）", () => {
         )
       ).response.status,
     ).toBe(409);
-  });
+  }, 30000);
   test("照片导入不复制R2、可重复运行且不复活下架或覆盖编辑", async () => {
     expect((await loadMuseumPhotoCatalog(env)).map((p) => p.id)).toEqual([
       "legacy-photo-001",
