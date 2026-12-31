@@ -43,8 +43,6 @@ test('native publishing, public listeners and the legacy encoder share the right
   const now=async (headers={})=>(await (await get('/radio/now',headers)).json()).find(c=>c.key==='dojo');
   assert.equal((await now()).state,'buffering');
   assert.equal((await field(qaID+'/info',{},owner)).status,404);
-  assert.equal((await field(backup+'/mute',{},owner)).status,200);
-  assert.equal((await field(backup+'/finish',{},owner)).status,200);
 
   // Valid ADTS headers suffice to exercise the ingest and public transport contract.
   const part=n=>Buffer.concat(Array(188-n%2).fill(Buffer.from([0xff,0xf1,0x4c,0x40,0x01,0x1f,0xfc,0])));
@@ -58,6 +56,13 @@ test('native publishing, public listeners and the legacy encoder share the right
   }
   assert.equal((await now()).id,ownerID);
   assert.equal((await now({...admin,'x-cmi-rehearsal':'1'})).id,qaID);
+  const privatePart=await mf.dispatchFetch(origin+'/radio/studio/api/'+backup+'/part/0',{method:'PUT',headers:{...owner,'content-type':'audio/aac'},body:part(0)});
+  assert.deepEqual(await privatePart.json(),{next:1,live:false});
+  assert.equal((await field(backup+'/mute',{},owner)).status,200);
+  assert.equal((await field(backup+'/finish',{},owner)).status,200);
+  assert.equal((await now()).id,ownerID);
+  assert.equal((await get('/radio/live/dojo/'+backup+'/index.m3u8')).status,410);
+  assert.equal((await get('/radio/studio/api/'+backup+'/audio.m4a',owner)).status,200);
   const publicURL='/radio/live/dojo/'+ownerID+'/';
   assert.match(await (await get(publicURL+'index.m3u8')).text(),/2\.aac/);
   assert.equal((await get(publicURL+'2.aac')).status,200);
