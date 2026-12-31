@@ -11,7 +11,9 @@ Last updated: 2026-12-31 07:36 Asia/Bangkok
 
 ## Snapshot — CMI Radio
 
-- VERIFIED [v0.17.0](./releases/v0.17.0.md) · [收听页](https://cmi.community/radio) · [发布记录](https://github.com/CMI-Community/Website/releases/tag/v0.17.0) · [主站 #122](https://github.com/CMI-Community/Website/pull/122) · [电台 ADR](./adr/0027-community-radio.md)。双频道、首页与本机转写已验收。长期录音与转写只在导播设备保存。
+- VERIFIED [正式导播接入](./releases/radio-v1.1.0.md)。iPhone 与 Mac 使用正式设备配对，首页和频道页已实测播放。经授权的原生导播另有私有录音、时间标记和转写，旧版电脑推流继续可用。
+
+- VERIFIED [v0.17.0](./releases/v0.17.0.md) · [收听页](https://cmi.community/radio) · [发布记录](https://github.com/CMI-Community/Website/releases/tag/v0.17.0) · [主站 #122](https://github.com/CMI-Community/Website/pull/122) · [电台 ADR](./adr/0027-community-radio.md)。双频道、首页与旧电脑导播的本机转写已验收。
 
 ## Snapshot — 2026 跨年特辑
 

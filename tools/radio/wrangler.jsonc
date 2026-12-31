@@ -1,14 +1,51 @@
 {
-  "$schema":"../../node_modules/wrangler/config-schema.json",
-  "name":"cmi-radio",
-  "main":"index.mjs",
-  "compatibility_date":"2026-08-01",
-  "workers_dev":false,
-  "preview_urls":false,
-  "routes":[
-    {"pattern":"cmi.community/radio*","zone_name":"cmi.community"}
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "cmi-radio",
+  "main": "index.mjs",
+  "compatibility_date": "2026-08-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    {
+      "pattern": "cmi.community/radio*",
+      "zone_name": "cmi.community"
+    }
   ],
-  "durable_objects":{"bindings":[{"name":"CHANNEL","class_name":"RadioChannel"}]},
-  "migrations":[{"tag":"v1","new_sqlite_classes":["RadioChannel"]}],
-  "observability":{"enabled":false}
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "CHANNEL",
+        "class_name": "RadioChannel"
+      },
+      {
+        "name": "LIBRARY",
+        "class_name": "RadioLibrary"
+      },
+      {
+        "name": "TAPES",
+        "class_name": "FieldRecording"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "RadioChannel"
+      ]
+    },
+    {
+      "tag": "v2-native-studio",
+      "new_sqlite_classes": [
+        "RadioLibrary",
+        "FieldRecording"
+      ]
+    }
+  ],
+  "observability": {
+    "enabled": false
+  },
+  "ai": {
+    "binding": "AI"
+  }
 }
