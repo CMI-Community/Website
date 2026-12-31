@@ -1,4 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
+import {field} from './field.mjs';
+import {channel as radioChannel} from './recording.mjs';
+export {FieldRecording, RadioLibrary} from './recording.mjs';
 import { packed, playlist } from './packing.mjs';
 import page from './static/index.txt';
 import style from './static/style.txt';
@@ -37,12 +40,16 @@ export default {
   async fetch(req,env) {
     const u=new URL(req.url), p=u.pathname;
     if(u.protocol!=='https:'||u.hostname!==host)return reply(null,404);
+    if(p.startsWith('/radio/studio/api/')){
+      try{return await field(req,env,authorised(req,env))}
+      catch(error){return json({error:'暂时无法处理'},Number.isInteger(error)?error:503)}
+    }
     const read=req.method==='GET'||req.method==='HEAD';
     // A private rehearsal uses distinct objects. Both reads and writes require
     // device authentication. Never accept a query parameter as a capability.
     const rehearsal=req.headers.has('x-cmi-rehearsal');
     if(rehearsal&&!authorised(req,env))return reply(null,403);
-    const channel=k=>env.CHANNEL.get(env.CHANNEL.idFromName((rehearsal?'check/':'live/')+k));
+    const channel=k=>radioChannel(env,rehearsal?'qa':'owner',k);
     if(read&&files.has(p)){
       const [content,type]=files.get(p);
       const cache=/\.(js|css)$/.test(p)?{'Cache-Control':'public, max-age=60'}:{};
