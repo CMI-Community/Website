@@ -1581,7 +1581,7 @@
 .ny-stage[data-scene=fire] .ny-scene-tabs{position:absolute}
 .ny-stage .ny-scene-tabs>button,.ny-stage[data-scene=fire] .ny-scene-tabs>button {
   color:#fef0d8;font-size:clamp(13px,1.19vw,34px);padding:.63em .48em;line-height:1.2;
-  font-weight:570;min-height:0;flex:none;
+  font-weight:570;min-height:0;flex:none;letter-spacing:normal;
 }
 .ny-stage .ny-scene-tabs>button[aria-pressed=true]{color:#101b36;background:#ffe7ac}
 .ny-stage .ny-scene-tabs>.ny-turn{position:absolute;left:50%;bottom:calc(100% + 1em);width:auto;margin:0;transform:translateX(-50%);padding:0 .5em;border-radius:3em;background:#08142cd9}
