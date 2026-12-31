@@ -1600,7 +1600,7 @@
 .px-mark{width:1.23em;height:1.3em;filter:drop-shadow(0 0 5px #f18b384a)}
 @media(min-width:930px){
  .ny-stage .ny-scene-tabs,.ny-stage[data-scene=fire] .ny-scene-tabs{
-  display:grid;column-gap:0;grid-template-columns:repeat(4,minmax(0,1.25fr)) auto repeat(5,minmax(0,1fr));padding-inline:2.1vw;justify-items:center
+  display:grid;column-gap:0;grid-template-columns:repeat(3,minmax(0,1fr)) repeat(2,minmax(0,1.38fr)) repeat(3,minmax(0,1fr));padding-inline:2.1vw;justify-items:center
  }
 }
 @media(max-width:929px){
@@ -1608,7 +1608,7 @@
  .ny-stage .ny-scene-tabs>button,.ny-stage[data-scene=fire] .ny-scene-tabs>button{padding:.63em .82em;font-size:13px}
 }
 
-/* Keep the camera-safe branding in all ten views, including on a live station. */
+/* Keep the camera-safe branding in all views, including on a live station. */
 .ny-stage:not([data-scene=fire]) .ny-stage-head:has(.px-radio) :is(.ny-stage-time,.ny-signature span,.px-radio b) {display:none}
 .ny-stage:not([data-scene=fire]) .ny-stage-head:has(.px-radio) {padding-inline:1.7vw;gap:.45em}
 .ny-stage:not([data-scene=fire]) .ny-stage-head:has(.px-radio) .ny-stage-object :is(button,a) {padding-inline:.5em}

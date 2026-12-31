@@ -10,6 +10,7 @@
     "workers/new-year-chat.ts",
     "workers/new-year-room.ts",
     "app/modules/new-year/room.ts",
+    "app/modules/new-year/wall-photos.ts",
     "app/modules/new-year/letterpress.ts",
     "app/modules/new-year/letters.ts",
     "workers/auth.ts",

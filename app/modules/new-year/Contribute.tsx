@@ -20,7 +20,7 @@ export function CollectionEntry({
 }) {
   const [open, change] = useState(false);
   const memory = kind === "memory";
-  const label = memory ? (zh ? "放进相册" : "Add memories") : zh ? "画我的 Logo" : "Make a Logo";
+  const label = memory ? (zh ? "上传照片" : "Add photos") : zh ? "画我的 Logo" : "Make a Logo";
   return (
     <div className={"ny-collection-entry ny-quick-" + kind}>
       {memory || accepting === false ? (

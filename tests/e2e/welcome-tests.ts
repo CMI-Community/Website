@@ -181,7 +181,7 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     await expect(clock.locator("time")).toHaveText("+00:00:00");
     await page.clock.setFixedTime(new Date("2027-01-01T01:03:02+07:00"));
     const tabs=page.locator(".ny-scene-tabs>button");
-    await expect(tabs).toHaveCount(10);
+    await expect(tabs).toHaveText(["欢迎页","庆典日程","照片墙","赛博篝火夜聊","送祝福","玩玻璃","年度混剪","跨年倒数"]);
     const fire = tabs.filter({hasText:"赛博篝火夜聊"});
     await expect(fire.locator(".px-mark")).toBeVisible();
     for(const tab of await tabs.all()){
@@ -225,14 +225,49 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     await expect(page.locator(".ny-skip")).toHaveCount(0);
   });
 
+  test("a live photo interrupts the slideshow and disappears after withdrawal without reloading", async ({ page }) => {
+    let posted = false;
+    let notify: (() => void) | undefined;
+    await page.route("**/api/v1/nye", r=>r.fulfill({json:{entries:[],open:true,direct:true}}));
+    await page.route("**/api/v1/nye/gallery?*", r=>r.fulfill({json:{
+      accepting:true,more:false,total:posted ? 1 : 0,
+      entries:posted ? [{id:42,author:"",body:"Test image",state:"public",mine:0,created:10}] : []
+    }}));
+    await page.route("**/api/v1/nye/gallery/42", r=>r.fulfill({path:"public/brand/cmi-community-logo.png",contentType:"image/png"}));
+    await page.routeWebSocket("**/api/v1/nye/live", ws=>{
+      notify=()=>ws.send(JSON.stringify({type:"changed",area:"gallery"}));
+      ws.send(JSON.stringify({type:"seed",entries:[],total:0,hearts:0}));
+    });
+    await page.goto("/new-year/2026?screen=memory");
+    const hero=page.locator(".ny-keepsake figure");
+    await expect(page.locator('.ny-scene-tabs [aria-pressed=true]')).toHaveText("照片墙");
+    await expect(hero).toHaveAttribute("data-source","archive");
+    await expect(page.locator(".ny-keepsake .ny-turn")).toContainText("0 张投稿");
+    await expect.poll(()=>!!notify).toBe(true);
+    const origin=await page.evaluate(()=>performance.timeOrigin);
+    posted=true;
+    notify!();
+    await expect(hero.locator("img")).toHaveAttribute("src","/api/v1/nye/gallery/42");
+    await expect.poll(()=>hero.locator("img").evaluate((img: HTMLImageElement)=>img.naturalWidth)).toBeGreaterThan(0);
+    posted=false;
+    notify!();
+    await expect(hero).toHaveAttribute("data-source","archive");
+    await expect(page.locator('img[src*="gallery/42"]')).toHaveCount(0);
+    expect(await page.evaluate(()=>performance.timeOrigin)).toBe(origin);
+    await page.goto("/new-year/2026?screen=basket");
+    await expect(page.locator(".ny-stage")).toHaveAttribute("data-scene","schedule");
+    await page.locator(".ny-times li a").first().click();
+    await expect(page.locator(".ny-stage")).toHaveAttribute("data-scene","photos");
+  });
+
   test("the New Year galleries separate private drafts from the public screens", async ({page})=>{
     await page.emulateMedia({reducedMotion:"reduce"});
     await page.goto("/new-year/2026");
-    const links=page.locator(".ny-invites a");
-    await expect(links).toHaveCount(2);
-    await links.first().click();
-    await expect(page.locator(".ny-memory h1")).toContainText("幸福瞬间");
-    await expect(page.locator('[href*="screen=memory"]')).toHaveCount(1);
+    await expect(page.locator("#photos h2")).toHaveText("跨年照片墙");
+    await expect(page.locator('#photos a[href*="screen=photos"]')).toHaveCount(1);
+    await expect(page.locator('a[href*="screen=basket"],a[href*="screen=memory"]')).toHaveCount(0);
+    await page.goto("/new-year/2026?page=memory#gallery");
+    await expect(page.locator(".ny-memory h1")).toHaveText("跨年照片墙");
     await page.locator('.ny-collection nav a[href*="page=logo"]').click();
     const writes:string[]=[];
     page.on("request", r=>{if(r.method()==="POST"&&r.url().includes("/api/v1/nye/gallery"))writes.push(r.method())});
@@ -244,7 +279,7 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     await expect(page.locator(".gc-form input[required]")).not.toBeChecked();
     expect(writes).toHaveLength(0);
     await page.goto("/new-year/2026?screen=logo");
-    await expect(page.locator(".ny-scene-tabs>button")).toHaveCount(10);
+    await expect(page.locator(".ny-scene-tabs>button")).toHaveCount(8);
     await expect(page.locator(".ny-keepsake")).toBeVisible();
   });
 

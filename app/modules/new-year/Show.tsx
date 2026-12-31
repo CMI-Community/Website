@@ -12,7 +12,7 @@ export function ToScreen({ zh, scene }: { zh: boolean; scene: Scene }) {
   return (
     <Link className="ny-link ny-big" to={screenUrl(zh, scene)}>
       <TelevisionSimple />
-      {zh ? "大屏" : "TV"}
+      {zh ? "大屏播放" : "TV mode"}
     </Link>
   );
 }
@@ -57,15 +57,16 @@ export function Agenda({
       <ol>
         {schedule.map((slot, i) => {
           const current = i === active;
+          const target = tv && slot.target === "basket" ? "photos" : slot.target;
           return (
             <li key={slot.id} data-current={current} data-past={i < active}>
               <a
-                href={"#" + slot.target}
+                href={"#" + target}
                 onClick={
                   select
                     ? (e) => {
                         e.preventDefault();
-                        select(slot.target as Scene);
+                        select(target as Scene);
                       }
                     : undefined
                 }
@@ -115,7 +116,7 @@ export function Cinema({ zh, tv = false }: { zh: boolean; tv?: boolean }) {
   return (
     <div className="ny-cinema">
       <div className="ny-tools ny-bar">
-        <h2>{zh ? "2026，散场之前" : "Before the credits"}</h2>
+        <h2>{zh ? "2026 年度混剪" : "2026 in film"}</h2>
         {!tv && <ToScreen zh={zh} scene="cinema" />}
       </div>
       <div className="ny-projection">

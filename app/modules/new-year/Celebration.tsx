@@ -167,11 +167,11 @@ export function WelcomeNotes({ zh, now, beijing }: { zh: boolean; now: number; b
                 ? "OUR YEAR"
                 : "UPDATES ALL DAY"}
           </small>
-          <h2>{zh ? "赛博跨年，共同在场" : "Celebrate from anywhere"}</h2>
+          <h2>{zh ? "跨年照片墙" : "New Year photo wall"}</h2>
           <p>
             {zh
-              ? "从早市的第一袋食材到午夜的烟花，照片、留言和祝福都会在这里汇合。"
-              : "See the day unfold in photos, messages and wishes, from the morning market to midnight."}
+              ? "把今晚的合照、这一年舍不得删的照片贴上来。下一张上大屏的就是你的。"
+              : "Share a photo from tonight or a favourite from the year. Watch it appear on the big screen."}
           </p>
         </div>
         <ArrowUpRight aria-hidden />

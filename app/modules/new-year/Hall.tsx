@@ -22,7 +22,8 @@ import { Bookshelf } from "./Comics";
 import { eventPath } from "./season";
 import { useBoard } from "./board";
 import { PostOffice } from "./PostOffice";
-import { Basket, Compose, Controls, Wall, Wishes } from "./Participation";
+import { PhotoWall } from "./PhotoWall";
+import { Basket, Compose, Controls, Wishes } from "./Participation";
 import { PixelCamp } from "./PixelCamp";
 import { FireRadio } from "./FireRadio";
 import { Agenda, Cinema, screenUrl, ToScreen } from "./Show";
@@ -60,7 +61,7 @@ export function HostDesk({ zh }: { zh: boolean }) {
             aria-pressed={desk === tab}
             onClick={() => show(tab)}
           >
-            {["现场投稿", "幸福瞬间", "Logo 创作"][i]}
+            {["现场投稿", "跨年照片墙", "Logo 创作"][i]}
           </button>
         ))}
       </div>
@@ -155,12 +156,12 @@ export function Hall({ zh, closed, initialNow }: { zh: boolean; closed: boolean;
     }
   }, [article]);
   const quick = [
-    ["photos", Camera, zh ? "传照片" : "Photos"],
+    ["photos", Camera, zh ? "照片墙" : "Photos"],
     ["basket", CookingPot, zh ? "记食材" : "Groceries"],
     ["fire", Campfire, zh ? "围篝火" : "Fireside"],
     ["letter", EnvelopeSimpleOpen, zh ? "写封信" : "Letter"],
     ["wishes", Heart, zh ? "送祝福" : "Wishes"],
-    ["cinema", FilmSlate, zh ? "看回顾" : "Films"],
+    ["cinema", FilmSlate, zh ? "看混剪" : "Films"],
   ] as const;
   return (
     <main className="ny-hall">
@@ -233,7 +234,7 @@ export function Hall({ zh, closed, initialNow }: { zh: boolean; closed: boolean;
             <div className="nye-entry">
               <a href={screenUrl(zh, "welcome")}>
                 <TelevisionSimple />
-                {zh ? "打开大屏" : "TV mode"}
+                {zh ? "大屏播放" : "TV mode"}
               </a>
               <a href={article}>
                 {zh ? "读邀请函" : "Invitation"}
@@ -293,7 +294,6 @@ export function Hall({ zh, closed, initialNow }: { zh: boolean; closed: boolean;
       <section id="schedule" className="ny-width ny-section">
         <Agenda now={now} zh={zh} beijing={beijing} choose={choose} />
       </section>
-      <Invitations zh={zh} live={live} />
       <section id="fire" className="ny-campsite">
         <PixelCamp
           zh={zh}
@@ -313,18 +313,8 @@ export function Hall({ zh, closed, initialNow }: { zh: boolean; closed: boolean;
           )}
         />
       </section>
-      <section id="photos" className="ny-width ny-section ny-photos">
-        <div className="ny-tools ny-bar">
-          <div>
-            <div className="ny-eyebrow">01　 /　 CMI PHOTO CLUB</div>
-            <h2>{zh ? "我们拍的这一天" : "The day we share"}</h2>
-          </div>
-          <div className="ny-tools">
-            <ToScreen zh={zh} scene="photos" />
-          </div>
-        </div>
-        <Wall live={live} zh={zh} />
-      </section>
+      <PhotoWall live={live} zh={zh} />
+      <Invitations zh={zh} live={live} />
       <section id="basket" className="ny-kitchen">
         <div className="ny-width ny-section">
           <div>
@@ -337,7 +327,6 @@ export function Hall({ zh, closed, initialNow }: { zh: boolean; closed: boolean;
             </p>
             <div className="ny-tools">
               <Compose kind="grocery" zh={zh} live={live} />
-              <ToScreen zh={zh} scene="basket" />
             </div>
           </div>
           <Basket zh={zh} live={live} />

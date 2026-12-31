@@ -8,7 +8,6 @@ export function tally(log: LogItem[], zh: boolean) {
   return [
     [s.events, zh ? "往期活动" : "Past events"],
     [s.photos, zh ? "共传照片" : "All photos"],
-    [s.memories, zh ? "其中幸福瞬间" : "Memories"],
     [s.voices, zh ? "语音片段" : "Voice notes"],
     [s.comments, zh ? "文字弹幕" : "Messages"],
     [s.keywords, zh ? "年度关键词" : "Keywords"],
@@ -17,9 +16,8 @@ export function tally(log: LogItem[], zh: boolean) {
     [s.wishes, zh ? "新年祝福" : "Wishes"],
     [s.logos, zh ? "Logo 创作" : "Logo art"],
     [s.groceries, zh ? "登记食材" : "Ingredients"],
-    s.roasts
-      ? ([s.roasts, zh ? "棉花糖串" : "Skewers"] as const)
-      : ([s.total, zh ? "投稿与信件" : "Posts & letters"] as const),
+    [s.roasts, zh ? "棉花糖串" : "Skewers"],
+    [s.total, zh ? "投稿与信件" : "Posts & letters"],
   ] as const;
 }
 function draw(

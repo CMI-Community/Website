@@ -96,8 +96,8 @@ export function MemoryUpload({
     say(
       complete === slots.length
         ? zh
-          ? "这一组都存下来了。谢谢你把这段日子留给大家。"
-          : "All saved. Thank you for sharing these moments."
+          ? "这一组已保存。电脑打开「跨年照片墙」就能看到已公开的照片。"
+          : "Saved. Public photos appear automatically on the big screen."
         : zh
           ? "未完成的可以继续上传，已保存的不会重复提交。"
           : "Resume to send only unfinished pictures.",
@@ -106,7 +106,7 @@ export function MemoryUpload({
     refresh();
   }
   return (
-    <Modal style="ny-memory-form" title={zh ? "把这一刻留给 CMI" : "Share your memories"} close={leave}>
+    <Modal style="ny-memory-form" title={zh ? "上传到跨年照片墙" : "Post to the photo wall"} close={leave}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -115,13 +115,13 @@ export function MemoryUpload({
       >
         <p>
           {zh
-            ? "翻翻 2026 年的相册。你和谁在一起？那天发生了什么？可以一次选很多张，每张都能写几句。"
-            : "Choose one or many CMI moments from 2026. Add an optional caption for each."}
+            ? "今晚的合照、这一年的回忆，都可以贴在一起。可多选，每张都能写几句。"
+            : "Share one or more photos from tonight or the year. Give each one a caption if you like."}
         </p>
         {!busy && (
           <label className={item ? "ny-more-files" : "ny-drop"}>
             {item ? <Plus /> : <Camera size={32} />}{" "}
-            {item ? (zh ? "再加照片" : "Add photos") : zh ? "从相册选择 · 可多选" : "Choose photos"}
+            {item ? (zh ? "再加照片" : "Add photos") : zh ? "拍照或从相册选 · 可多选" : "Choose photos"}
             <input
               type="file"
               accept="image/jpeg,image/webp,image/png,image/heic,image/heif,image/avif"
@@ -198,7 +198,7 @@ export function MemoryUpload({
               <b>
                 {item.status === "sent"
                   ? zh
-                    ? "已上墙"
+                    ? "已上墙 · 大屏会自动更新"
                     : "On the wall"
                   : zh
                     ? "已保存 · 未公开"
@@ -238,8 +238,8 @@ export function MemoryUpload({
               />
               <span>
                 {zh
-                  ? "我已征得出镜者同意，允许 CMI 保存去除定位信息的照片副本及文字，并在官网和大屏公开。署名会列入共同参与名单。可从「我的投稿」撤回。"
-                  : "I have permission for CMI to store and display these photos and text on the website and screen. My name will be credited. I can withdraw them from My entries."}
+                  ? "我已征得出镜者同意，允许 CMI 保存去除定位信息的照片副本及文字，并在官网和大屏公开。署名会列入共同参与名单。可在上传时的浏览器里从「本机投稿」撤回。"
+                  : "I have permission for CMI to store and display these photos and text on the website and screen. My name will be credited. I can withdraw them under On this device in this browser."}
               </span>
             </label>
           </>
@@ -263,12 +263,12 @@ export function MemoryUpload({
           </button>
         ) : left.length ? (
           <button type="submit" className="ny-action">
-            {zh ? "保存并上墙" : "Save & share"} · {left.length}
+            {zh ? "上传到照片墙" : "Save & share"} · {left.length}
           </button>
         ) : (
           !!done && (
             <button className="ny-action" type="button" onClick={close}>
-              {zh ? "查看我的投稿" : "View my entries"}
+              {zh ? "回到照片墙" : "Back to the wall"}
             </button>
           )
         )}

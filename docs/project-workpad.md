@@ -1,8 +1,13 @@
 # CMI 官网 Project Workpad
 
-Last updated: 2026-12-31 07:36 Asia/Bangkok
+Last updated: 2026-12-31 09:30 Asia/Bangkok
 
 这是本项目唯一动态工作台。它只保存可操作的当前状态和链接，不复制 Issue、PR、日志或聊天全文。
+
+## Now — 跨年照片墙
+
+- [首页 #63](https://github.com/CMI-Community/Website/issues/63) · 在 v0.18.0 上将两本相册合成一面照片墙。普通页、扫码页和大屏共享公开投稿，沿用原有存储和撤回权限。新照片走多图投稿。旧现场照片和旧链接仍可用，五张社区照片不计入投稿。
+- 大屏保留八项，采购只留在普通页。通过房间通知和可见页面定时补查同步。发布状态以正式记录为准。
 
 ## Snapshot — 跨年现场版
 

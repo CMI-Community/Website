@@ -74,10 +74,9 @@ export function useRoom(enabled: boolean, refresh: () => Promise<void>) {
           hearts.open(socket, event.hearts);
           online(true);
           retries = 0;
-          if (ready) {
-            void refresh();
-            window.dispatchEvent(new Event("nye:gallery"));
-          }
+          if (ready) void refresh();
+          // Also close the gap between the initial HTTP read and the first socket.
+          window.dispatchEvent(new Event("nye:gallery"));
           ready = true;
           reconnect((n) => n + 1);
         }

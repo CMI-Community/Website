@@ -1,0 +1,52 @@
+/* A table of prints, with space for captions even on the narrowest phones. */
+.ny-wall-head{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;scroll-margin-top:100px}
+.ny-wall-head i,.ny-wall-tabs span:before{content:"";display:inline-block;width:.68em;height:.68em;border-radius:50%;background:currentColor}
+.ny-wall-head :is(h1,h2){font-size:clamp(34px,4.2vw,68px);letter-spacing:-.05em;line-height:1.12;font-weight:850}
+.ny-wall-head p,.ny-owner-note{font-size:clamp(15px,1.24vw,19px);line-height:1.65;color:#74442c;margin-top:.7em}
+.ny-wall-head .ny-tools{gap:1.25em}
+.ny-wall-head .ny-action{background:var(--brick);font-size:clamp(16px,1.35vw,22px);box-shadow:0 3px #7c2417}
+.ny-wall-head .ny-big{font-size:clamp(15px,1.22vw,20px)}
+.ny-wall-tabs{display:flex;align-items:center;gap:1.4em;border-bottom:1px solid var(--line);margin:2em 0 1.5em;font-size:clamp(14px,1.23vw,20px)}
+.ny-wall-tabs button{font:inherit;min-height:44px;border-bottom:3px solid transparent;font-weight:680}
+.ny-wall-tabs button[aria-pressed=true]{border-color:var(--brick);color:var(--brick)}
+.ny-wall-tabs span{margin-left:auto;color:#156752;display:flex;align-items:center;gap:.5em;font-weight:650;font-size:.88em}
+.ny-prints{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(14px,1.8vw,26px);align-items:stretch}
+.ny-prints figure{position:relative;background:#fffdf6;padding:clamp(6px,.76vw,12px);box-shadow:0 3px 6px #51240616,0 10px 25px #77442114;min-width:0;rotate:-1.2deg;display:flex;flex-direction:column}
+.ny-prints figure:nth-child(even){rotate:1.3deg}
+.ny-prints figure:nth-child(3n){rotate:-.35deg}
+.ny-prints:not([data-count="1"]):not([data-count="2"]):not([data-count="3"]) > figure:first-child{grid-column:span 2;grid-row:span 2;rotate:-.7deg}
+.ny-prints figure:first-child:before{position:absolute;content:"";background:#edc679b8;width:28%;height:clamp(15px,1.6vw,23px);top:0;left:36%;transform:translateY(-50%) rotate(3deg);pointer-events:none}
+.ny-print{width:100%;display:flex;flex:1;min-width:0;flex-direction:column;text-align:left}
+.ny-print img{width:100%;aspect-ratio:1.45;object-fit:cover;flex:1;background:#f4e7cc;min-height:0;max-height:48vh}
+.ny-print span{display:flex;align-items:center;justify-content:space-between;width:100%;gap:.7em;padding:.72em .25em .18em;line-height:1.4;font-size:clamp(13px,1.08vw,18px)}
+.ny-print b,.ny-print small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ny-print b{font-weight:660}
+.ny-print small{font-size:.82em;color:#885b43;max-width:48%;flex:none}
+.ny-prints figure[data-source=gallery] small,.ny-prints figure[data-source=day] small{color:var(--brick);font-weight:700}
+.ny-prints .ny-controls{margin:0;justify-content:center}
+.ny-photos .ny-lightbox p{white-space:pre-wrap;overflow-wrap:anywhere}
+.ny-photos .ny-lightbox .ny-tools{margin-top:10px}
+.ny-photos .ny-owner-note{margin:0 0 1.5em}
+.ny-stage[data-scene=photos] .ny-slide figcaption{margin-top:1.35vh}
+.ny-stage[data-scene=photos] .ny-keepsake figure{display:grid;justify-items:center}
+.ny-stage[data-scene=photos] .ny-keepsake img{max-height:52vh;object-fit:contain}
+.ny-stage[data-scene=photos] .ny-keepsake figcaption{max-height:14vh}
+.ny-stage[data-scene=photos] .ny-keepsake figcaption small{margin:.32em 0}
+@media (prefers-reduced-motion:no-preference){
+ .ny-prints figure{animation:ny-place-print .46s ease-out;transition:transform .22s}
+ @keyframes ny-place-print{from{opacity:0;transform:translateY(-18px) rotate(-4deg) scale(1.03)}}
+}
+@media(hover:hover){.ny-prints figure:hover{z-index:2;transform:scale(1.025)}}
+@media(max-width:860px){
+ .ny-prints{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ny-wall-head{gap:17px}
+ .ny-wall-tabs{gap:1em;margin:1.5em 0}
+ .ny-wall-tabs span{font-size:12px}
+ .ny-prints figure:not(:first-child) .ny-print span{flex-direction:column;gap:3px;align-items:start}
+ .ny-prints figure:not(:first-child) :is(b,small){max-width:100%}
+ .ny-prints figure:first-child:only-child{grid-column:span 2}
+ .ny-prints figure:not(:first-child) .ny-print img{aspect-ratio:1.24}
+ .ny-wall-tabs:lang(en){flex-wrap:wrap;row-gap:0}
+ .ny-stage[data-scene=photos] .ny-keepsake img{max-height:39vh}
+}
+@media(max-width:380px){.ny-wall-tabs span{font-size:11px}.ny-wall-tabs{column-gap:.75em}}
