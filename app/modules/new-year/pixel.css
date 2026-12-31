@@ -205,6 +205,10 @@
   --side: 26%;
   --top: 35%;
 }
+/* Dim the crescent behind the longer questions. The unobstructed sky stays bright. */
+.ny-stage:not([data-immersive="true"]) .px-room:has(.px-prompt h2[data-long="true"]) {
+  background: radial-gradient(ellipse 5% 6% at 22% 18%, #0b173de6 40%, transparent);
+}
 .px-room button {
   touch-action: manipulation;
 }
@@ -252,7 +256,7 @@
   font: inherit;
   color: #fff4d8;
   letter-spacing: inherit;
-  text-shadow: inherit;
+  text-shadow: 0 0 2px #090e26, 0 0 0.12em #07142f, 0 2px 0.36em #0e1738;
   text-wrap: balance;
   overflow-wrap: anywhere;
   overflow: visible;
@@ -1128,6 +1132,12 @@
     max-height: 21%;
     padding: 0.25em 1em 0.5em;
   }
+  .ny-stage:not([data-immersive="true"]) .px-room:has(.px-prompt h2[data-long="true"]) {
+    background: radial-gradient(ellipse 8% 4% at 23% 16%, #0b173de6 41%, transparent);
+  }
+  .px-room .px-drawer.px-topic {
+    max-height: min(31%, max(14em, 21%));
+  }
   .px-drawer > header {
     min-height: 2.54em;
     top: -0.3em;
@@ -1556,6 +1566,8 @@
 @media(max-height:560px) and (orientation:landscape){
  .ny-stage[data-scene=fire].px-inline{height:var(--visible,max(265px,calc(100dvh - 132px)));--bar:35px;--footer:0px}
  .ny-stage[data-scene=fire].px-inline .px-prompt h2{font-size:clamp(19px,6.5vh,31px)}
+ .ny-stage[data-scene=fire].px-inline .px-prompt h2[data-long=true]{font-size:min(2.9vw,5.6vh)}
+ .ny-stage[data-scene=fire].px-inline .px-prompt h2[data-xl=true]{font-size:min(2.25vw,4.5vh)}
  .ny-stage[data-scene=fire].px-inline .px-links{font-size:11px;margin-top:1px}
  .ny-stage[data-scene=fire].px-inline .px-room{--flame:min(23vw,32dvh);--pit:71%}
  .ny-stage[data-scene=fire].px-inline .px-room .px-heat{top:71%}
