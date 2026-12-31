@@ -35,10 +35,10 @@ export function meta({ location }: Route.MetaArgs) {
   const paper = params.get("page") === "letter";
   const page = params.get("page");
   const section =
-    page === "memory"
+    page === "memory" || page === "photos"
       ? zh
-        ? "我和 CMI 的幸福瞬间 · "
-        : "CMI memories · "
+        ? "跨年照片墙 · "
+        : "New Year photo wall · "
       : page === "logo"
         ? zh
           ? "你的 CMI Logo 创作 · "
@@ -47,12 +47,16 @@ export function meta({ location }: Route.MetaArgs) {
   const title =
     section + (paper ? (zh ? "跨年邀请函 · " : "Invitation · ") : "") + headline + " · CMI Community";
   const description = zh
-    ? "2026，感谢有你。12 月 31 日，清迈现场与线上同步。分享这一年的幸福瞬间，围坐篝火夜聊，一起迎接 2027 年元旦。"
-    : "Join CMI in Chiang Mai or online on 31 December. Share a memory from 2026 and gather by the fire to welcome 2027 together.";
+    ? "2026，感谢有你。12 月 31 日，清迈现场与线上同步。把照片贴上跨年照片墙，围坐篝火夜聊，一起迎接 2027 年元旦。"
+    : "Join CMI in Chiang Mai or online on 31 December. Share a photo on the New Year wall and gather by the fire to welcome 2027 together.";
   const canonical =
     "https://cmi.community" +
     eventPath +
-    (paper || section ? "?page=" + page + (zh ? "" : "&lang=en") : zh ? "" : "?lang=en");
+    (paper || section
+      ? "?page=" + (page === "memory" ? "photos" : page) + (zh ? "" : "&lang=en")
+      : zh
+        ? ""
+        : "?lang=en");
   return [
     { title },
     ...(params.has("host") || params.has("screen") ? [{ name: "robots", content: "noindex,nofollow" }] : []),
@@ -97,8 +101,14 @@ export default function NewYear({ loaderData }: Route.ComponentProps) {
   const book = edition(search);
 
   const params = new URLSearchParams(search);
-  const scene = screens.find((v) => v === params.get("screen"));
-  const kind = params.get("page");
+  // Keep printed QR codes and links shared before the two albums merged.
+  const scene =
+    params.get("screen") === "basket"
+      ? "schedule"
+      : params.get("screen") === "memory"
+        ? "photos"
+        : screens.find((v) => v === params.get("screen"));
+  const kind = params.get("page") === "photos" ? "memory" : params.get("page");
   const article = params.get("page") === "letter";
   const home = eventPath + (zh ? "" : "?lang=en");
   const { initialNow, host, radio, origin } = loaderData;

@@ -15,7 +15,7 @@ const verbs: Record<FireItem["kind"], [string, string]> = {
   voice: ["发来一段语音", "sent a voice note"],
   wish: ["放飞了一盏天灯", "lit a lantern"],
   photo: ["分享了一张照片", "shared a photo"],
-  memory: ["留下了幸福瞬间", "shared a memory"],
+  memory: ["分享了一张照片", "shared a photo"],
   logo: ["画了一枚 CMI Logo", "made a CMI Logo"],
   keyword: ["提起了", "remembered"],
   sign: ["坐到了火边", "joined the fire"],

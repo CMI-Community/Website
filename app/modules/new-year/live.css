@@ -93,9 +93,6 @@
 .ny-photos{min-height:400px}
 .ny-blank{display:flex;align-items:center;justify-content:center;gap:clamp(37px,6vw,120px);margin-top:32px;padding:34px;background-color:#f6edda;background-image:radial-gradient(#ceb8937d 1px,transparent 1px);background-size:11px 11px;border:1px solid #eedbb8;border-radius:6px}
 .ny-blank p{font-weight:730;font-size:clamp(17px,1.55vw,26px);letter-spacing:-.02em}
-.ny-prints{display:flex;align-items:center;justify-content:center;position:relative}
-.ny-prints>*{width:97px;height:115px;transform:rotate(-10deg);border:6px solid #fff;border-bottom-width:16px;object-fit:cover;background:#ffeece;box-shadow:1px 4px 16px #6e54303d}
-.ny-prints svg{color:#b67852;transform:rotate(11deg);padding:23px;margin-left:-27px}
 .ny-album{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2vw,30px);margin-top:32px}
 .ny-album figure{padding:12px;background:white;box-shadow:0 3px 12px #49381914;overflow-wrap:anywhere;border:1px solid #eadcca}
 .ny-album img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
@@ -338,8 +335,6 @@
  .ny-album figcaption{font-size:14px}
  .ny-blank{margin-top:20px;padding:25px 17px;gap:20px}
  .ny-blank p{font-size:15px}
- .ny-prints>*{width:64px;height:82px;border-width:4px;border-bottom-width:11px}
- .ny-prints svg{padding:12px;margin-left:-13px}
  .ny-kitchen .ny-width,.ny-projection,.ny-stage .ny-projection{display:flex;flex-direction:column;align-items:stretch;gap:24px}
  .ny-kitchen .ny-width>div:first-child{position:relative}
  .ny-kitchen img{display:none}

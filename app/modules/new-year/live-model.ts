@@ -96,25 +96,23 @@ export const screens = [
   "welcome",
   "schedule",
   "photos",
-  "basket",
+  "letter",
   "fire",
   "wishes",
-  "memory",
   "logo",
   "cinema",
   "clock",
 ] as const;
 export type Scene = (typeof screens)[number];
 export const labels: Record<Scene, [string, string]> = {
-  welcome: ["庆典开屏", "Welcome"],
-  schedule: ["全天日程", "Schedule"],
-  photos: ["现场相册", "Photos"],
-  basket: ["采购篮", "Groceries"],
+  welcome: ["欢迎页", "Welcome"],
+  schedule: ["庆典日程", "Schedule"],
+  photos: ["照片墙", "Photo wall"],
+  letter: ["写一封信", "Write a letter"],
   fire: ["赛博篝火夜聊", "Campfire"],
-  wishes: ["新年祝福", "Wishes"],
-  memory: ["幸福瞬间", "Memories"],
-  logo: ["Logo 创作", "Logo art"],
-  cinema: ["年度放映", "Films"],
+  wishes: ["送祝福", "Send wishes"],
+  logo: ["玩玻璃", "Glass studio"],
+  cinema: ["年度混剪", "Year in film"],
   clock: ["跨年倒数", "Countdown"],
 };
 export const money = (v: number) => (v / 100).toLocaleString("en-US", { maximumFractionDigits: 2 });

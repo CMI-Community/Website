@@ -106,7 +106,7 @@ export const rooms = [
   ["kitchen", "厨房 · 分享拿手菜", "Kitchen · share a recipe"],
   ["games", "游戏 · 隔空出题", "Games · send a challenge"],
   ["dinner", "晚饭 · 一起举杯", "Dinner · a toast"],
-  ["film", "年度放映 · 说说这一年", "Films · your year"],
+  ["film", "年度混剪 · 说说这一年", "Films · your year"],
   ["countdown", "倒数 · 新年好", "Midnight · happy new year"],
 ] as const;
 export function promptLabel(room: string, zh: boolean, entries: Entry[] = []) {

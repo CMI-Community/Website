@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { ArrowsOut, CaretLeft, CaretRight, Pause, Play, X } from "@phosphor-icons/react/ssr";
-import { Basket, Lantern, Compose } from "./Participation";
+import { Lantern, Compose } from "./Participation";
 import { CollectionEntry } from "./Contribute";
 import { Captured } from "./PhotoDate";
 import { Toy } from "./Toys";
@@ -10,27 +10,12 @@ import { call, useBoard, type LiveBoard } from "./board";
 import { Share, WelcomeScreen } from "./Celebration";
 import { FireRadio } from "./FireRadio";
 import { Link } from "react-router";
+import { LetterStage } from "./PostOffice";
 import { PixelCamp } from "./PixelCamp";
 import { Agenda, Cinema, screenUrl } from "./Show";
-import {
-  labels,
-  screens,
-  pictureUrl,
-  remaining,
-  partyClock,
-  bells,
-  localClock,
-  type Scene,
-} from "./live-model";
-import {
-  collectionUrl,
-  fileUrl,
-  oldPhotoUrl,
-  fallbackArt,
-  oldPhotos,
-  useCollection,
-  type Collection,
-} from "./collections";
+import { labels, localClock, screens, remaining, partyClock, bells, type Scene } from "./live-model";
+import { collectionUrl, fallbackArt, useCollection, type Collection } from "./collections";
+import { archivePrints, wallPhotos } from "./wall-photos";
 import { eventPath } from "./season";
 
 export function PartyBrand({ zh, now, scene }: { zh: boolean; now: number; scene: Scene }) {
@@ -105,10 +90,10 @@ function Pass({ host, zh, scene, origin }: { host: boolean; zh: boolean; scene: 
       clearInterval(id);
     };
   }, [host]);
-  const collection = scene === "memory" || scene === "logo";
+  const collection = scene === "photos" ? "memory" : scene === "logo" ? "logo" : undefined;
   const url =
     origin +
-    (collection ? collectionUrl(scene, zh) : eventPath + (zh ? "" : "?lang=en")) +
+    (collection ? collectionUrl(collection, zh) : eventPath + (zh ? "" : "?lang=en")) +
     (host && code ? "#onsite=" + code : collection ? "" : "#" + scene);
   return (
     <div className="ny-pass">
@@ -124,7 +109,17 @@ function Pass({ host, zh, scene, origin }: { host: boolean; zh: boolean; scene: 
             title={zh ? "扫码参与" : "Join on mobile"}
           />
           <span>
-            {host ? (zh ? "现场一起参与" : "Join on mobile") : zh ? "扫码参与" : "Join on another phone"}
+            {scene === "photos"
+              ? zh
+                ? "扫码上传照片"
+                : "Scan to add photos"
+              : host
+                ? zh
+                  ? "现场一起参与"
+                  : "Join on mobile"
+                : zh
+                  ? "扫码参与"
+                  : "Join on another phone"}
           </span>
         </>
       )}
@@ -145,20 +140,13 @@ function StageEntry({
 }) {
   const [chat, talk] = useState(false);
   if (scene === "fire") return null;
-  const key =
-    scene === "photos"
-      ? "photo"
-      : scene === "basket"
-        ? "grocery"
-        : scene === "wishes" || scene === "clock"
-          ? "wish"
-          : undefined;
+  const key = scene === "wishes" || scene === "clock" ? "wish" : undefined;
   return (
     <div className="ny-stage-object">
-      {scene === "logo" || scene === "memory" ? (
+      {scene === "logo" || scene === "photos" ? (
         <CollectionEntry
           zh={zh}
-          kind={scene}
+          kind={scene === "photos" ? "memory" : "logo"}
           live={live}
           accepting={collection.page?.accepting}
           refresh={collection.refresh}
@@ -170,12 +158,6 @@ function StageEntry({
           <Toy name="mic" />
           {zh ? "说几句" : "Join chat"}
         </button>
-      )}
-      {scene === "wishes" && (
-        <a className="ny-object" href={eventPath + (zh ? "" : "?lang=en") + "#letter"}>
-          <Toy name="letter" />
-          {zh ? "写信" : "Letter"}
-        </a>
       )}
       {chat && (
         <Conversation
@@ -225,32 +207,23 @@ export function Stage({ zh, host, initial, initialNow, origin }: ScreenProps) {
   const [problem, warn] = useState(false);
   const live = useBoard(false, true);
   const board = live.board;
+  const collection = scene === "photos" ? "memory" : scene === "logo" ? "logo" : undefined;
   const headPage = useCollection(
-    scene === "memory" || scene === "logo" ? scene : undefined,
+    live.sync === "waiting" ? undefined : collection,
     "public",
     undefined,
     false,
     true,
   );
-  const visible = board?.entries.filter((e) => !!e.visible) || [];
-  const photos = visible.filter((e) => e.kind === "photo"),
-    wishes = visible.filter((e) => e.kind === "wish");
-  const total =
-    scene === "photos"
-      ? photos.length
-      : scene === "wishes"
-        ? wishes.length
-        : scene === "basket"
-          ? Math.ceil(visible.filter((r) => r.kind === "grocery").length / 5)
-          : 0;
-  const slideList = scene === "photos" ? photos : wishes;
-  const frozenAt = scene === "basket" ? -1 : slideList.findIndex((it) => it.id === pinned);
+  const wishes = board?.entries.filter((e) => e.visible && e.kind === "wish") || [];
+  const total = scene === "wishes" ? wishes.length : 0;
+  const frozenAt = wishes.findIndex((it) => it.id === pinned);
   const current = frozenAt >= 0 ? frozenAt : total ? index % total : 0;
   function pause(value: boolean, at = current) {
-    pin(value ? (scene === "basket" ? 0 : slideList[at]?.id) : undefined);
+    pin(value ? wishes[at]?.id : undefined);
   }
-  const item = (scene === "photos" ? photos : wishes)[current];
-  const head = scene === "photos" ? photos[0]?.id : scene === "wishes" ? wishes[0]?.id : undefined;
+  const item = wishes[current];
+  const head = wishes[0]?.id;
   function select(s: Scene) {
     change(s);
     setIndex(0);
@@ -324,7 +297,7 @@ export function Stage({ zh, host, initial, initialNow, origin }: ScreenProps) {
     <div className="ny-stage" data-host={host} data-scene={scene}>
       <header className="ny-stage-head">
         <PartyBrand zh={zh} now={now} scene={scene} />
-        {!host && scene !== "welcome" && scene !== "fire" && (
+        {!host && scene !== "welcome" && scene !== "fire" && scene !== "letter" && (
           <StageEntry key={scene} scene={scene} zh={zh} live={live} collection={headPage} />
         )}
         <div className="ny-tools">
@@ -366,45 +339,14 @@ export function Stage({ zh, host, initial, initialNow, origin }: ScreenProps) {
         </button>
       )}
       <main className="ny-stage-center">
-        {(scene === "memory" || scene === "logo") && (
-          <Reel head={headPage} key={scene} kind={scene} zh={zh} />
-        )}
+        {collection && <Reel head={headPage} key={collection} kind={collection} zh={zh} live={live} />}
         {scene === "welcome" && <WelcomeScreen live={live} zh={zh} now={now} />}
         {scene === "schedule" && (
           <Agenda zh={zh} now={now} tv select={select} beijing={beijing} choose={choose} />
         )}
+        {scene === "letter" && <LetterStage zh={zh} host={host} origin={origin} />}
         {scene === "fire" && <PixelCamp zh={zh} live={live} host={host} />}
         {scene === "cinema" && <Cinema zh={zh} tv />}
-        {scene === "basket" && <Basket live={live} zh={zh} tv offset={current} />}
-        {scene === "photos" && (
-          <Surround
-            urls={
-              photos.length ? photos.map((p) => pictureUrl(p.id)) : oldPhotos.map((p) => oldPhotoUrl(p[0]))
-            }
-            at={item ? current : -1}
-            paused={frozen}
-          />
-        )}
-        {scene === "photos" &&
-          (item ? (
-            <figure className="ny-slide" key={item.id}>
-              <img src={pictureUrl(item.id)} alt={item.body} />
-              <figcaption>
-                <b>{item.body}</b>　{item.author}　
-                {item.taken_at ? <Captured zh={zh} value={item.taken_at} /> : localClock(item.created * 1000)}
-              </figcaption>
-            </figure>
-          ) : (
-            <div className="ny-await">
-              <div className="ny-eyebrow">CMI STUDIO　·　31 DEC 2026</div>
-              <h2>{zh ? "今天，一起拍。" : "A day in pictures."}</h2>
-              <p>
-                {zh
-                  ? "翻翻 CMI 的旧相册，等你放进今天的第一张。"
-                  : "From the CMI archive, until today’s first photo arrives."}
-              </p>
-            </div>
-          ))}
         {scene === "wishes" && (
           <div className="ny-blessing" key={item?.id}>
             <Lantern />
@@ -438,9 +380,10 @@ export function Stage({ zh, host, initial, initialNow, origin }: ScreenProps) {
           </div>
         )}
         {!isTime &&
+          scene !== "letter" &&
           scene !== "cinema" &&
           scene !== "welcome" &&
-          (board?.open || scene === "memory" || scene === "logo") && (
+          (board?.open || scene === "photos" || scene === "logo") && (
             <Pass host={host && !!board?.open} zh={zh} scene={scene} origin={origin} />
           )}
       </main>
@@ -500,86 +443,81 @@ export function Stage({ zh, host, initial, initialNow, origin }: ScreenProps) {
 }
 
 // The projected slideshow always uses the public view, even on a host device.
-function Reel({ kind, zh, head }: { kind: Collection; zh: boolean; head: ReturnType<typeof useCollection> }) {
+function Reel({
+  kind,
+  zh,
+  head,
+  live,
+}: {
+  kind: Collection;
+  zh: boolean;
+  head: ReturnType<typeof useCollection>;
+  live: LiveBoard;
+}) {
   const [before, turn] = useState<number>();
   const next = useCollection(before ? kind : undefined, "public", before, false, true);
   const page = before ? next.page : head.page;
+  const wall = kind === "memory";
+  const old = wall ? live.board?.entries : undefined;
+  const top = wallPhotos(head.page, old);
+  const batch = before ? wallPhotos(page, old, false, false) : top;
+  const prints = [...batch.photos, ...(wall && !page?.more ? archivePrints(zh) : [])];
   const [slot, select] = useState(0);
-  const [pin, pause] = useState<number>();
-  const [newest, remember] = useState(0);
-  const first = head.page?.entries[0]?.id || 0;
-  const samples = kind === "memory" ? oldPhotos.length : 1;
-  const size = page?.entries.length || samples;
-  const current = pin !== undefined && pin > 0 ? page?.entries.findIndex((row) => row.id === pin) : -1;
-  const index = current !== undefined && current >= 0 ? current : slot % size;
-  const item = page?.entries[index];
+  const [pin, pause] = useState<string>();
+  const [seen, remember] = useState("");
+  const newest = top.photos[0]?.src ?? "";
+  const pinned = prints.findIndex((p) => p.src === pin);
+  const size = prints.length;
+  const index = pinned >= 0 ? pinned : size ? slot % size : 0;
+  const item = prints[index];
   const last = page?.entries.at(-1)?.id;
   const more = page?.more;
   const ready = !!page;
-  const empty = page?.entries.length === 0;
+  // Interrupt even a later page when a photo arrives. A removed print can never stay pinned.
   useEffect(() => {
-    if (pin !== undefined) return;
+    if (!ready && seen === newest) return;
+    const restart = seen !== newest || (!!before && ready && !last);
+    if (!restart && pinned >= 0) return;
     const id = window.setTimeout(
       () => {
-        if (newest !== first || (empty && before)) {
-          remember(first);
+        if (restart) {
+          remember(newest);
           turn(undefined);
           select(0);
-          return;
-        }
-        if (!ready) return;
-        if (index === size - 1) {
+          pause(undefined);
+        } else if (index + 1 >= size) {
           turn(more ? last : undefined);
           select(0);
         } else select(index + 1);
       },
-      newest !== first || (empty && before) ? 0 : 9000,
+      restart ? 0 : 8500,
     );
     return () => clearTimeout(id);
-  }, [index, size, pin, first, newest, before, ready, more, last, empty]);
-  const demo = oldPhotos[index % oldPhotos.length];
-  const memory = kind === "memory";
-  const caption = item
-    ? item.body
-    : memory
-      ? demo[zh ? 1 : 2]
-      : zh
-        ? "给三颗玻璃球换一身跨年装。"
-        : "Dress up the CMI Logo.";
+  }, [ready, seen, newest, before, last, pinned, index, size, more]);
+  const caption = item?.body ?? (wall ? "" : zh ? "给三颗玻璃球换一身跨年装。" : "Dress up the CMI Logo.");
   return (
     <>
-      <Surround
-        urls={
-          page?.entries.length
-            ? page.entries.map((row) => fileUrl(row.id))
-            : memory && empty
-              ? oldPhotos.map((row) => oldPhotoUrl(row[0]))
-              : []
-        }
-        at={index}
-        paused={pin !== undefined}
-      />
+      <Surround urls={prints.map((p) => p.src)} at={index} paused={pinned >= 0} />
       <div className="ny-slide ny-keepsake">
-        {head.failed || next.failed ? <p role="status">{zh ? "正在重新同步…" : "Reconnecting…"}</p> : null}
-        {before && !page ? (
+        {(head.failed || next.failed) && <p role="status">{zh ? "正在重新同步…" : "Reconnecting…"}</p>}
+        {!item && wall ? (
           <p>CMI · 2026</p>
         ) : (
-          <figure key={item?.id ?? "sample" + index}>
+          <figure key={item?.src ?? "glass"} data-source={item?.source}>
             <img
-              alt={caption}
+              alt={caption || (zh ? "跨年照片" : "New Year photo")}
               onError={(e) => fallbackArt(e.currentTarget)}
-              src={item ? fileUrl(item.id) : memory ? oldPhotoUrl(demo[0]) : "/welcome/glass/still-v2.webp"}
+              src={item?.src ?? "/welcome/glass/still-v2.webp"}
             />
             <figcaption data-long={caption.length > 80}>
               {caption}
               <small>
-                {item
-                  ? item.author || (zh ? "匿名" : "Anonymous")
-                  : memory
-                    ? zh
-                      ? "CMI 社区过往相册 · 欢迎分享你的 2026"
-                      : "From our archive · Share your 2026"
-                    : "CMI　/　COSPLAY"}
+                {item ? item.author || (zh ? "匿名" : "Anonymous") : "CMI　/　COSPLAY"}
+                {item?.taken_at && (
+                  <>
+                    　<Captured value={item.taken_at} zh={zh} />
+                  </>
+                )}
               </small>
             </figcaption>
           </figure>
@@ -587,27 +525,16 @@ function Reel({ kind, zh, head }: { kind: Collection; zh: boolean; head: ReturnT
         <div className="ny-turn">
           <button
             className="ny-icon"
-            aria-label="轮播开关 Play / pause"
-            onClick={() => pause(pin === undefined ? (item?.id ?? 0) : undefined)}
+            aria-label={pinned >= 0 ? (zh ? "继续轮播" : "Play") : zh ? "暂停轮播" : "Pause"}
+            disabled={!item}
+            onClick={() => pause(pinned >= 0 ? undefined : item?.src)}
           >
-            {pin === undefined ? <Pause /> : <Play />}
+            {pinned >= 0 ? <Play /> : <Pause />}
           </button>
-          <span>
-            {labels[kind][zh ? 0 : 1]}　·　{head.page?.total ?? "…"} {zh ? "件投稿" : "entries"}
+          <span role="status">
+            {wall ? (zh ? "跨年照片墙" : "New Year photo wall") : labels.logo[zh ? 0 : 1]}　·　
+            {head.page ? top.total : "…"} {wall && zh ? "张投稿" : zh ? "件投稿" : "entries"}
           </span>
-          <button
-            className="ny-icon"
-            aria-label="下一张 Next"
-            onClick={() => {
-              pause(undefined);
-              if (index + 1 >= size) {
-                turn(more ? last : undefined);
-                select(0);
-              } else select(index + 1);
-            }}
-          >
-            <CaretRight />
-          </button>
         </div>
       </div>
     </>
