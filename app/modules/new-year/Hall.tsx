@@ -145,9 +145,10 @@ export function Hall({ zh, closed, initialNow }: { zh: boolean; closed: boolean;
   const [beijing, choose] = useState(false);
   const article = eventPath + "?page=letter" + (zh ? "" : "&lang=en");
   useEffect(() => {
-    if (location.hash === "#comics") {
+    const target = location.hash.slice(1);
+    if (target === "comics" || target === "write") {
       const frame = requestAnimationFrame(() =>
-        document.getElementById("comics")?.scrollIntoView({ block: "start", behavior: "instant" }),
+        document.getElementById(target)?.scrollIntoView({ block: "start", behavior: "instant" }),
       );
       return () => cancelAnimationFrame(frame);
     }
@@ -159,7 +160,7 @@ export function Hall({ zh, closed, initialNow }: { zh: boolean; closed: boolean;
     ["photos", Camera, zh ? "照片墙" : "Photos"],
     ["basket", CookingPot, zh ? "记食材" : "Groceries"],
     ["fire", Campfire, zh ? "围篝火" : "Fireside"],
-    ["letter", EnvelopeSimpleOpen, zh ? "写封信" : "Letter"],
+    ["letter", EnvelopeSimpleOpen, zh ? "写一封信" : "Letter"],
     ["wishes", Heart, zh ? "送祝福" : "Wishes"],
     ["cinema", FilmSlate, zh ? "看混剪" : "Films"],
   ] as const;

@@ -1,3 +1,6 @@
+import { useLocation } from "react-router";
+import { QRCodeSVG } from "qrcode.react";
+import { eventPath } from "./season";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowClockwise,
@@ -57,7 +60,10 @@ function blank(year: LetterFile["year"] = "future"): LetterFile {
 }
 
 export function PostOffice({ zh, live }: { zh: boolean; live: LiveBoard }) {
-  const [doc, show] = useState(() => blank()),
+  const { search } = useLocation();
+  const [doc, show] = useState(() =>
+      blank(new URLSearchParams(search).get("to") === "2026" ? "past" : "future"),
+    ),
     [list, files] = useState<LetterFile[]>([]);
   const [busy, wait] = useState(false),
     [recording, record] = useState(false),
@@ -240,7 +246,7 @@ export function PostOffice({ zh, live }: { zh: boolean; live: LiveBoard }) {
             <EnvelopeOpen weight="duotone" />
             {zh ? "CMI 跨年邮局" : "CMI NEW YEAR POST"}
           </div>
-          <h2 id="ny-post-title">{zh ? "写在两年之间" : "Between two years"}</h2>
+          <h2 id="ny-post-title">{zh ? "写一封信" : "Write a letter"}</h2>
           <p>
             {zh
               ? "一年以后，你还会记得今晚和谁坐在一起，聊了些什么吗？"
@@ -260,7 +266,7 @@ export function PostOffice({ zh, live }: { zh: boolean; live: LiveBoard }) {
             </button>
           </div>
         </div>
-        <div className="ny-desk-pad" ref={paperTop}>
+        <div id="write" className="ny-desk-pad" ref={paperTop}>
           <div className="ny-post-controls">
             <div className="ny-address-to">
               {(["past", "future"] as const).map((value, i) => (
@@ -321,19 +327,7 @@ export function PostOffice({ zh, live }: { zh: boolean; live: LiveBoard }) {
             </div>
           ) : (
             <div className="ny-paper">
-              <header>
-                <div>
-                  <img src="/brand/cmi-community-logo.png" alt="" />
-                  CMI Community
-                </div>
-                <small>CHIANG MAI　 /　 31 DEC 2026</small>
-                <div className="ny-postage" aria-hidden>
-                  <span>CMI　✦　27</span>
-                  <i>
-                    CHIANG MAI<b>31.12.2026</b>✦　CMI　✦
-                  </i>
-                </div>
-              </header>
+              <Postmark />
               <label htmlFor="ny-writing">{title}</label>
               <textarea
                 ref={editor}
@@ -510,6 +504,78 @@ export function PostOffice({ zh, live }: { zh: boolean; live: LiveBoard }) {
           )}
         </div>
         <OpenLetters live={live} zh={zh} />
+      </div>
+    </section>
+  );
+}
+
+function Postmark() {
+  return (
+    <header>
+      <div>
+        <img src="/brand/cmi-community-logo.png" alt="" />
+        CMI Community
+      </div>
+      <small>CHIANG MAI　 /　 31 DEC 2026</small>
+      <div className="ny-postage" aria-hidden>
+        <span>CMI　✦　27</span>
+        <i>
+          CHIANG MAI<b>31.12.2026</b>✦　CMI　✦
+        </i>
+      </div>
+    </header>
+  );
+}
+
+// A projected invitation never mounts the editor or reads this browser's letters.
+export function LetterStage({ zh, host, origin }: { zh: boolean; host: boolean; origin: string }) {
+  const [year, setYear] = useState(2027);
+  const href = eventPath + "?to=" + year + (zh ? "" : "&lang=en") + "#write";
+  const prompt =
+    year === 2026
+      ? zh
+        ? "这一年，哪一天的你最想听到一句「辛苦了」？"
+        : "On which day this year did you most need a few kind words?"
+      : zh
+        ? "一年后的今天，你想和谁坐在一起，聊些什么？"
+        : "A year from tonight, who would you like to be sitting with, and what would you talk about?";
+  return (
+    <section className="ny-post ny-letter-stage" aria-labelledby="ny-letter-title">
+      <div className="ny-letter-invite">
+        <div className="ny-post-label">
+          <EnvelopeOpen weight="duotone" />
+          {zh ? "CMI 跨年邮局" : "CMI NEW YEAR POST"}
+        </div>
+        <h1 id="ny-letter-title">{zh ? "写一封信" : "Write a letter"}</h1>
+        <p>{prompt}</p>
+        <div className="ny-address-to">
+          {[2026, 2027].map((value) => (
+            <button key={value} type="button" aria-pressed={year === value} onClick={() => setYear(value)}>
+              {zh ? "写给 " : "To "}
+              {value}
+            </button>
+          ))}
+        </div>
+        <small>
+          {zh
+            ? "信可以只留给自己。确认公开后，大家才会读到。"
+            : "Keep it to yourself or choose to publish it."}
+        </small>
+      </div>
+      <div className="ny-desk-pad">
+        <div className="ny-paper">
+          <Postmark />
+          <QRCodeSVG
+            value={origin + href}
+            title={zh ? "扫码写信" : "Scan to write"}
+            size={256}
+            level="M"
+            marginSize={4}
+            fgColor="#102947"
+          />
+          <strong>{zh ? "扫码写给 " + year + " 年的自己" : "Scan to write to your " + year + " self"}</strong>
+          {!host && <a href={href}>{zh ? "在这台设备上写信" : "Write on this device"} ↗</a>}
+        </div>
       </div>
     </section>
   );

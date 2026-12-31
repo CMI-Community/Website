@@ -25,11 +25,12 @@ const day: Entry = {
 };
 
 describe("New Year photo wall", () => {
-  it("keeps a single photo destination and eight big-screen controls", () => {
+  it("keeps a single photo destination and nine big-screen controls", () => {
     expect(screens.map((scene) => labels[scene][0])).toEqual([
       "欢迎页",
       "庆典日程",
       "照片墙",
+      "写一封信",
       "赛博篝火夜聊",
       "送祝福",
       "玩玻璃",

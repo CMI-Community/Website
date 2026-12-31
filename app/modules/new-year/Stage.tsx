@@ -10,6 +10,7 @@ import { call, useBoard, type LiveBoard } from "./board";
 import { Share, WelcomeScreen } from "./Celebration";
 import { FireRadio } from "./FireRadio";
 import { Link } from "react-router";
+import { LetterStage } from "./PostOffice";
 import { PixelCamp } from "./PixelCamp";
 import { Agenda, Cinema, screenUrl } from "./Show";
 import { labels, localClock, screens, remaining, partyClock, bells, type Scene } from "./live-model";
@@ -158,12 +159,6 @@ function StageEntry({
           {zh ? "说几句" : "Join chat"}
         </button>
       )}
-      {scene === "wishes" && (
-        <a className="ny-object" href={eventPath + (zh ? "" : "?lang=en") + "#letter"}>
-          <Toy name="letter" />
-          {zh ? "写信" : "Letter"}
-        </a>
-      )}
       {chat && (
         <Conversation
           zh={zh}
@@ -302,7 +297,7 @@ export function Stage({ zh, host, initial, initialNow, origin }: ScreenProps) {
     <div className="ny-stage" data-host={host} data-scene={scene}>
       <header className="ny-stage-head">
         <PartyBrand zh={zh} now={now} scene={scene} />
-        {!host && scene !== "welcome" && scene !== "fire" && (
+        {!host && scene !== "welcome" && scene !== "fire" && scene !== "letter" && (
           <StageEntry key={scene} scene={scene} zh={zh} live={live} collection={headPage} />
         )}
         <div className="ny-tools">
@@ -349,6 +344,7 @@ export function Stage({ zh, host, initial, initialNow, origin }: ScreenProps) {
         {scene === "schedule" && (
           <Agenda zh={zh} now={now} tv select={select} beijing={beijing} choose={choose} />
         )}
+        {scene === "letter" && <LetterStage zh={zh} host={host} origin={origin} />}
         {scene === "fire" && <PixelCamp zh={zh} live={live} host={host} />}
         {scene === "cinema" && <Cinema zh={zh} tv />}
         {scene === "wishes" && (
@@ -384,6 +380,7 @@ export function Stage({ zh, host, initial, initialNow, origin }: ScreenProps) {
           </div>
         )}
         {!isTime &&
+          scene !== "letter" &&
           scene !== "cinema" &&
           scene !== "welcome" &&
           (board?.open || scene === "photos" || scene === "logo") && (

@@ -149,3 +149,34 @@
  .ny-paper:focus-within .ny-postage{transform:rotate(2deg)}
  @keyframes ny-post-arrive{from{opacity:.32;transform:translateY(11px) rotate(-.6deg)}to{opacity:1;transform:none}}
 }
+
+/* The shared display only shows a prompt and the public writing link. */
+.ny-letter-stage{
+ align-self:stretch;display:grid;grid-template-columns:minmax(0,40vw) min(35vw,53dvh);align-items:center;justify-content:center;
+ gap:7vw;padding:3vh 5vw;font-size:clamp(16px,min(2.15vw,3.5vh),48px)
+}
+.ny-letter-invite h1{font:740 3.14em/1.18 var(--script);letter-spacing:.06em;margin:.32em 0;color:#fff5dc}
+.ny-letter-invite h1:lang(en){font:italic 500 2.85em/1.04 "CMI Display",serif;letter-spacing:0}
+.ny-letter-invite p{margin:0 0 1.35em;max-width:17em;line-height:1.75;text-wrap:balance;font-family:var(--script)}
+.ny-letter-invite .ny-address-to{width:fit-content;flex-wrap:nowrap}
+.ny-letter-invite button{font-size:.8em}
+.ny-letter-invite small{display:block;color:#ffdfb4;font-size:.72em;line-height:1.7;margin-top:1.25em}
+.ny-letter-stage .ny-paper{padding-block:6cqw 5cqw}
+.ny-letter-stage .ny-paper>svg{display:block;width:62cqw;height:auto;margin:7.5cqw auto 2cqw;border:1px solid #beab8944}
+.ny-letter-stage .ny-paper>strong,.ny-letter-stage .ny-paper>a{display:block;text-align:center;font-size:4.7cqw;line-height:1.6}
+.ny-letter-stage .ny-paper>a{font-size:3.8cqw;text-decoration:underline;text-underline-offset:.22em;color:var(--chop);padding:.35em 0}
+@media(max-width:700px) and (orientation:portrait){
+ .ny-letter-stage{grid-template-columns:min(84vw,420px);gap:2.4vh;align-content:center;text-align:center}
+ .ny-letter-invite h1{font-size:2.45em;margin:.22em 0}
+ .ny-letter-invite p{margin:0 auto .75em;line-height:1.5}
+ .ny-letter-invite .ny-address-to{margin-inline:auto}
+ .ny-letter-invite small{margin-top:.74em;font-size:.76em}
+ .ny-letter-stage .ny-desk-pad{width:min(100%,42dvh);justify-self:center}
+ .ny-letter-stage .ny-paper>a{font-size:max(13px,3.8cqw)}
+}
+@media(max-width:700px) and (max-height:755px) and (orientation:portrait){
+ .ny-letter-stage{gap:1.6vh;padding-block:1.6vh}
+ .ny-letter-invite h1{font-size:2em}
+ .ny-letter-stage .ny-paper>svg{width:50cqw}
+ .ny-letter-stage .ny-paper header small{font-size:2.18cqw}
+}

@@ -181,7 +181,7 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     await expect(clock.locator("time")).toHaveText("+00:00:00");
     await page.clock.setFixedTime(new Date("2027-01-01T01:03:02+07:00"));
     const tabs=page.locator(".ny-scene-tabs>button");
-    await expect(tabs).toHaveText(["欢迎页","庆典日程","照片墙","赛博篝火夜聊","送祝福","玩玻璃","年度混剪","跨年倒数"]);
+    await expect(tabs).toHaveText(["欢迎页","庆典日程","照片墙","写一封信","赛博篝火夜聊","送祝福","玩玻璃","年度混剪","跨年倒数"]);
     const fire = tabs.filter({hasText:"赛博篝火夜聊"});
     await expect(fire.locator(".px-mark")).toBeVisible();
     for(const tab of await tabs.all()){
@@ -199,6 +199,20 @@ export function defineWelcomeTests(waytoagiUrl: string) {
       await expect(clock.locator("img")).toBeVisible();
       await expect(clock.locator("time")).toHaveText("+01:03:02");
     }
+  });
+
+  test("the projected post office links straight to a private letter for the selected year", async ({ page }) => {
+    await page.goto("/new-year/2026?screen=letter");
+    const invite = page.locator(".ny-letter-stage");
+    await expect(invite.locator(".ny-paper svg")).toBeVisible();
+    await expect(page.locator("textarea, #letter, .ny-pass")).toHaveCount(0);
+    const write = invite.getByRole("link");
+    await expect(write).toHaveAttribute("href", "/new-year/2026?to=2027#write");
+    await invite.getByRole("button", { name: "写给 2026" }).click();
+    await expect(write).toHaveAttribute("href", "/new-year/2026?to=2026#write");
+    await write.click();
+    await expect(page.locator("#write .ny-paper label")).toHaveText("写给 2026 年的我");
+    await expect(page.locator("#ny-writing")).toBeInViewport();
   });
 
   test("the programme moves once on an end signal from its own player", async ({ page })=>{
@@ -279,7 +293,7 @@ export function defineWelcomeTests(waytoagiUrl: string) {
     await expect(page.locator(".gc-form input[required]")).not.toBeChecked();
     expect(writes).toHaveLength(0);
     await page.goto("/new-year/2026?screen=logo");
-    await expect(page.locator(".ny-scene-tabs>button")).toHaveCount(8);
+    await expect(page.locator(".ny-scene-tabs>button")).toHaveCount(9);
     await expect(page.locator(".ny-keepsake")).toBeVisible();
   });
 
