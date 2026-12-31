@@ -1,13 +1,13 @@
 # CMI 官网 Project Workpad
 
-Last updated: 2026-12-31 09:30 Asia/Bangkok
+Last updated: 2026-12-31 10:01 Asia/Bangkok
 
 这是本项目唯一动态工作台。它只保存可操作的当前状态和链接，不复制 Issue、PR、日志或聊天全文。
 
-## Now — 跨年照片墙
+## Snapshot — 跨年照片墙与写信入口
 
-- [首页 #63](https://github.com/CMI-Community/Website/issues/63) · 在 v0.18.0 上将两本相册合成一面照片墙。普通页、扫码页和大屏共享公开投稿，沿用原有存储和撤回权限。新照片走多图投稿。旧现场照片和旧链接仍可用，五张社区照片不计入投稿。
-- 大屏共九项，篝火两边各四项。新增「写一封信」扫码入口，投影不显示草稿。采购只留在普通页。通过房间通知和可见页面定时补查同步。发布状态以正式记录为准。
+- VERIFIED [v0.18.1](./releases/v0.18.1.md) · [#127](https://github.com/CMI-Community/Website/pull/127) · [正式部署](https://github.com/CMI-Community/Website/actions/runs/52890354107) · [版本记录](https://cmi.community/versions#release-d8975538979)。沿用既有存储。旧照片和新投稿共用[照片墙](https://cmi.community/new-year/2026?page=photos)，本机投稿按浏览器区分。
+- [投影](https://cmi.community/new-year/2026?screen=photos)自动显示新照片。篝火两侧各四项，[写一封信](https://cmi.community/new-year/2026?screen=letter)可扫码直达信纸。已验证预发布跨浏览器收发和撤回。UNKNOWN 现场实体手机与投影网络。
 
 ## Snapshot — 跨年现场版
 
