@@ -1,7 +1,7 @@
 import { resolveDesign } from "./looks";
 import { outfit, type Edit, type Wear, type Point } from "./objects";
 import { catalog, externalId, externalPiece, sections, type Position } from "./share";
-export type Panel = "gallery" | "publish" | "style" | "library" | "new";
+export type Panel = "gallery" | "publish" | "festival" | "style" | "library" | "new";
 const key = "cmi-glass-v2";
 export function currentEdits(history: Edit[]): Edit[] {
   const list = history.slice(history.findLastIndex((e) => e.type === "clear") + 1);

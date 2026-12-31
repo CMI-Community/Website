@@ -560,3 +560,14 @@ dialog.gc[data-page="library"] {
     gap: 4px;
   }
 }
+
+.gp .gp-community-bar .gp-festival{background:#962e1b;color:#fff2cc;border-color:#b3331a}
+.gp .gp-community-bar .gp-festival:disabled{opacity:.57}
+.gc-form label.gc-consent{display:flex;align-items:flex-start;gap:10px;font-size:14px;line-height:1.6;cursor:pointer}
+.gc-form .gc-consent input[type=checkbox]{width:19px;height:19px;flex:none;padding:0;accent-color:#a32f18;margin:0}
+.gc-special .gc-button{text-decoration:none}
+@media(max-width:710px){
+  .gp .gp-community-bar[data-festival]{width:100%;justify-content:center;gap:3px;padding:0 4px}
+  .gp .gp-community-bar[data-festival] button{font-size:clamp(11px,3.04vw,14px);padding:0 1.5vw}
+  .gp .gp-community-bar[data-festival] button svg{display:none}
+}

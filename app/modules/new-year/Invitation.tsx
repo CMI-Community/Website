@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowDownRight, ArrowUp, ArrowUpRight, DownloadSimple } from "@phosphor-icons/react/ssr";
-import { images } from "./season";
+import { eventPath, images } from "./season";
 import content from "./invitation.json";
 
 function Picture({ n }: { n: number }) {
@@ -37,9 +37,11 @@ export function Invitation({ closed }: { closed: boolean }) {
     </header>
     <section id="schedule">
       <h2>{content.day}</h2>
-      <ol>{chapters.map(c =>
+      <p>以下为清迈时间。北京时间比清迈快一小时。</p>
+      <ol>{chapters.flatMap(c => [
+        c.id === "fire" && <li key="radio"><a href={eventPath+"#fire"}><b>19:00</b><span>CMI 社区电台全站开播</span><ArrowDownRight aria-hidden weight="bold"/></a></li>,
         <li key={c.id}><a href={"#" + c.id}><b>{c.time}</b><span>{c.summary}</span><ArrowDownRight aria-hidden weight="bold"/></a></li>
-      )}</ol>
+      ])}</ol>
       <Picture n={3}/>
     </section>
     {chapters.map(c => <section id={c.id} key={c.id} className="nye-chapter">
@@ -48,7 +50,7 @@ export function Invitation({ closed }: { closed: boolean }) {
       {c.body.map(block => <Paragraph key={block} block={block}/>)}
     </section>)}
     <section id="join">
-      <h2>{closed ? "入园须知 · 活动已结束" : "入园须知"}</h2>
+      <h2>{closed ? "现场须知 · 活动已结束" : "现场须知"}</h2>
       {!closed && <a className="nye-skip" href="#poster">直接看报名二维码 <ArrowDown size={16}/></a>}
       <Picture n={12}/>
       <a className="nye-maplink" rel="noopener noreferrer" target="_blank"
@@ -66,6 +68,6 @@ export function Invitation({ closed }: { closed: boolean }) {
         {details.slice(3).map(block => <Paragraph key={block} block={block} />)}
       </div>
     </section>
-    <a href="#comics" className="nye-top"><ArrowUp/> 回到跨年漫画</a>
+    <a href={eventPath+"#comics"} className="nye-top"><ArrowUp/> 回到跨年漫画</a>
   </article>;
 }

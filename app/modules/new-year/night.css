@@ -1,0 +1,157 @@
+/* The camp and the yearbook share a night sky. */
+.ny-hills .ny-night-moon{display:none}
+.ny-grill .ny-hills .ny-night-moon{display:block}
+.ny-follow{margin-top:clamp(8px,1vw,21px);display:flex;flex-direction:column;align-items:start;gap:.44em;font-size:clamp(15px,1.26vw,27px)}
+.ny-stage .ny-follow{font-size:clamp(15px,min(1.46vw,2.52vh),46px)}
+.ny-follow button{position:relative;isolation:isolate;min-height:2.55em;padding:.45em .94em;display:flex;gap:.58em;text-align:left;align-items:center;font-size:1em;font-weight:680;color:#fff4df;line-height:1.4}
+.ny-follow button:nth-child(2){margin-left:5%;--note:#9ce2cf}
+.ny-follow button:nth-child(3){margin-left:1.6%;--note:#ffaf91}
+.ny-follow button::before{position:absolute;inset:0 -.4em;content:"";z-index:-1;background:var(--note,#ffda82);opacity:.14;clip-path:polygon(0 14%,7% 7%,45% 6%,55% 8%,93% 1%,100% 4%,99% 19%,100% 27%,99% 41%,99.6% 81%,96% 93%,45% 98%,36% 94%,1% 100%,0 67%,1% 54%,0 51%,1% 34%);transform:rotate(-.7deg)}
+.ny-follow button:nth-child(2)::before{transform:rotate(1deg)}
+.ny-follow span{font-family:"CMI Display",Georgia,serif;font-size:1.13em;color:var(--note,#ffda82);font-style:italic}
+.ny-follow button:is([aria-pressed=true],:hover)::before{opacity:1}
+.ny-follow button:is([aria-pressed=true],:hover),.ny-follow button:is([aria-pressed=true],:hover) span{color:#111e38}
+.ny-prompt:hover small{color:#fff8cf}
+.ny-camp .ny-voice .ny-prompt{font-family:"Kaiti SC",STKaiti,KaiTi,"Songti SC","Noto Serif SC",serif;letter-spacing:.03em}
+.ny-voice .ny-prompt small{font-family:Manrope,"PingFang SC",sans-serif;margin-top:.8em}
+.ny-camp .ny-voice .ny-prompt:lang(en){font-family:"CMI Display",Georgia,serif;font-style:italic;font-weight:520;letter-spacing:0}
+.ny-voice small svg{filter:drop-shadow(0 0 4px #ffae33)}
+.ny-sparks .ny-spark i{background:currentColor;flex:none;width:.95em;height:1em;border-radius:30%;transform:rotate(18deg);box-shadow:inset 2px 2px 3px #fffa,inset -2px -3px 3px #47142433,0 0 11px currentColor}
+.ny-sparks .ny-spark i+span{color:#fff7df}
+.ny-sparks .ny-spark i+span::after{content:"";background:linear-gradient(to right,transparent,currentColor,transparent);opacity:.36;position:absolute;top:-1px;left:24%;height:1px;width:55%}
+.ny-sparks .ny-spark svg{display:none}
+.ny-camp .ny-sparks .ny-spark{border-radius:1.28em 1.52em 1.57em .38em;box-shadow:0 0 19px #ffc15f25,inset 0 0 0 1px color-mix(in srgb,currentColor 55%,transparent);background:linear-gradient(118deg,color-mix(in srgb,currentColor 27%,#131c3b),#0b1535eb 86%);gap:.75em}
+.ny-sparks .ny-spark.ny-lane-1{border-radius:1.28em 1.52em .35em 1.57em}
+.ny-stage .ny-camp-body>.ny-question{padding-top:1.9vh;margin-top:1.6vh}
+.ny-stage .ny-camp-body:has(.ny-word-lead) .ny-word-lead{line-height:1.4}
+.ny-stage .ny-camp-body:has(.ny-word-lead) .ny-follow{gap:.22em}
+@media(min-width:741px) and (max-height:820px){
+ .ny-stage .ny-camp-body>.ny-question{margin-top:1vh;padding-top:1.15vh}
+ .ny-stage .ny-camp .ny-camp-body{padding-block:1.5vh}
+ .ny-stage .ny-camp .ny-camp-body>h3{font-size:min(5.2vw,7.6vh);margin-bottom:1.4vh}
+ .ny-stage .ny-camp[data-expanded=true] .ny-camp-body>h3{font-size:min(4.4vw,6.2vh);margin-bottom:1vh}
+ .ny-stage .ny-camp-body .ny-roast-entry{margin-top:.3em;min-height:38px}
+ .ny-stage .ny-follow{margin-top:.6vh;gap:.25em}
+ .ny-stage .ny-camp .ny-camp-body .ny-question .ny-follow button{padding:.27em .6em;min-height:5.6vh}
+ .ny-stage .ny-camp .ny-camp-body .ny-question .ny-tools{margin-top:.15em}
+ .ny-stage .ny-camp .ny-camp-body .ny-question .ny-tools button{min-height:35px}
+ .ny-stage .ny-camp-body .ny-eyebrow{margin-bottom:.42em}
+}
+@media(max-width:740px){
+ .ny-follow button{min-height:44px}
+ .ny-follow{margin-inline:.25em}
+ .ny-camp-body>.ny-question .ny-eyebrow{margin-bottom:0}
+ .ny-camp-body>.ny-question .ny-tools{margin-top:0}
+ .ny-fire-actions{flex-wrap:wrap}
+}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes ny-glint{0%,100%{opacity:.35}50%{opacity:1}}
+ @keyframes ny-chip{from{opacity:0;transform:translate(23px,10px) rotate(-2deg)}to{opacity:1;transform:none}}
+ .ny-hills .ny-glint{animation:ny-glint 3.5s ease-in-out infinite}
+ .ny-follow button,.ny-word-lead{animation:ny-chip .38s ease both}
+ .ny-follow button:nth-child(2){animation-delay:.09s}
+ .ny-follow button:nth-child(3){animation-delay:.18s}
+}
+.ny-campsite #words{width:min(100%,1670px);padding-block:0 3.5vw}
+.ny-camp .ny-word-modal,.ny-stage .ny-word-modal{width:min(95vw,165dvh,1920px);max-height:96dvh;padding:0;background:#0b1432;color:#ffebc1;border:1px solid #f5db9a42}
+.ny-word-modal>header{position:sticky;z-index:4;top:0;height:0;margin:0}
+.ny-camp .ny-word-modal>header h3{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+.ny-word-modal>header button.ny-icon{position:absolute;right:6px;top:6px;background:#081330bc}
+.ny-words{--pen:"Kaiti SC",STKaiti,KaiTi,"Songti SC","Noto Serif SC",serif;color:#fff3da}
+.ny-words>.ny-tools,.ny-words>p{margin:1.2em auto;width:min(86%,1000px);justify-content:center;text-align:center}
+.ny-moments{position:relative;isolation:isolate;aspect-ratio:1.97;width:100%;container-type:inline-size;overflow:hidden}
+.ny-moments>.ny-embers{position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse 29% 45% at 50% 70%,#e46d3c90,transparent),linear-gradient(#09142e 0%,#202b50 58%,#2d1e36);mask-image:linear-gradient(transparent,#000 20%,#000 90%,transparent)}
+.ny-moments .ny-bulbs{display:none}
+.ny-moments .ny-embers canvas,.ny-stage .ny-moments .ny-embers canvas{height:53%;left:50%;bottom:2%}
+.ny-moments:before{content:"";position:absolute;inset:12% 6% 15%;border:2px dashed #ffdba02b;border-radius:45% 55% 55% 42%/50% 68% 34% 38%;transform:rotate(4deg);pointer-events:none}
+.ny-memory-title{position:absolute;left:50%;top:10%;width:23%;transform:translateX(-50%);text-align:center;z-index:1}
+.ny-words .ny-memory-title h2{font:700 2.36cqw/1.2 var(--pen);color:#fff5db;text-shadow:0 2px 15px #06091d;letter-spacing:.015em;text-wrap:balance}
+.ny-words .ny-memory-title h2:lang(en){font:italic 540 2.5cqw/1.12 "CMI Display",serif;letter-spacing:-.024em}
+.ny-memory-title h2 em{display:flex;align-items:center;justify-content:center;gap:.2em;font:italic 570 7.65cqw/.98 "CMI Display",Georgia,serif;letter-spacing:-.06em;color:#ffdc8b;text-shadow:0 0 38px #ffaf4266;transform:rotate(-4deg);margin-bottom:.24em}
+.ny-memory-title h2 svg{font-size:.17em;filter:drop-shadow(0 0 7px #ffe99e)}
+.ny-memory-title h2 svg:last-child{transform:translate(-4px,-1em) scale(.67)}
+.ny-words .ny-memory-title button{font-size:clamp(14px,1.36cqw,25px);margin-top:1.25em;background:#ffd276;color:#282039;min-height:2.62em;box-shadow:0 3px #a85224,0 5px 28px #ffa44940}
+/* Keep the pointer targets stationary and move only the paper. */
+.ny-moments [data-keepsake]{left:var(--x);top:var(--y);position:absolute;transform:translate(-50%,-50%);font-size:1.6cqw;line-height:1.2;font-weight:700;transition:filter .28s;filter:drop-shadow(0 .54em .44em #01031666)}
+.ny-moments button[data-keepsake]:is(:hover,:focus-visible){filter:drop-shadow(0 0 .7em #ffe9a077);z-index:2}
+.ny-moments [data-keepsake]>span{display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;width:100%;transform:rotate(var(--a));transition:scale .25s ease}
+.ny-moments button:is(:hover,:focus-visible)>span{scale:1.08}
+.ny-moments button:active>span{scale:.95}
+.ny-milestones button{width:16%}
+.ny-milestones button>span{color:#242939;background-color:var(--stock,#fff1d3);border-radius:.08em;box-shadow:inset 0 0 1.2em #ce954132,0 .15em #c99354;padding:.62em .25em .53em;gap:.22em;font:700 1.52cqw/1.26 var(--pen)}
+.ny-milestones svg{display:block;width:66%;height:5.35cqw}
+.ny-milestones strong{position:relative;font-weight:inherit;text-wrap:balance}
+.ny-milestones button:nth-child(odd)>span:before{content:"";position:absolute;width:36%;height:.84em;top:-.39em;left:33%;background:repeating-linear-gradient(90deg,#ffffff1f 0 1px,transparent 1px 4px),#f2c485da;transform:rotate(-4deg);clip-path:polygon(0 5%,98% 0,100% 20%,97% 55%,100% 95%,0 100%,3% 73%,0 50%,4% 29%)}
+[data-keepsake=table]{--x:11%;--y:28%;--a:-9deg}
+[data-keepsake=table]>span{background-image:repeating-linear-gradient(0deg,transparent 0 .92em,#bb393421 .93em 1em)}
+[data-keepsake=map]{--x:28%;--y:48%;--a:6deg;--stock:#ffde91}
+[data-keepsake=map]>span{background-image:linear-gradient(110deg,transparent 31%,#75461522 31%,#fff6 32%,transparent 37%,transparent 61%,#7144141d 65%,#fffa 66%,transparent 68%)}
+[data-keepsake=school]{--x:13%;--y:76%;--a:-4deg;--stock:#bfe6e4}
+[data-keepsake=school]>span{background-image:linear-gradient(#37647320 1px,transparent 1px),linear-gradient(90deg,#37647320 1px,transparent 1px);background-size:.6em .6em;outline:1px dashed #31656b8a;outline-offset:-.3em}
+.ny-moments [data-keepsake=lawn]{--x:72%;--y:26%;--a:6deg;--stock:#fff8e3;width:17%}
+.ny-milestones [data-keepsake=lawn]>span:before{background-color:#f6aa90;transform:rotate(3deg)}
+[data-keepsake=lawn] svg{background:linear-gradient(170deg,#83c8d7,#c1e3da 72%,#b3c974 73%);width:91%;height:6.1cqw}
+[data-keepsake=home]{--x:88%;--y:48%;--a:-8deg;--stock:#ffb493}
+[data-keepsake=home]>span{mask-image:radial-gradient(circle at left,transparent .51em,#000 .56em),radial-gradient(circle at right,transparent .51em,#000 .56em);mask-composite:intersect;outline:1px dashed #91361499;outline-offset:-.4em}
+[data-keepsake=radio]{--x:72%;--y:77%;--a:5deg;--stock:#c9dfbb}
+[data-keepsake=radio]>span{border-radius:.9em .14em .9em .14em;outline:1px solid #346e6c6b;outline-offset:-.33em}
+.ny-word-list button>span{padding:.64em .85em;color:#ffe7a5;text-shadow:0 2px 9px #070b22;white-space:nowrap;font:700 1em/1.36 var(--pen);letter-spacing:.04em}
+.ny-word-list button:lang(en)>span,[data-keepsake=connect]>span{font:italic 550 1.06em/1.19 "CMI Display",Georgia,serif;letter-spacing:0}
+.ny-word-list button>span:before{content:"";position:absolute;bottom:.44em;left:12%;width:76%;height:.56em;background:currentColor;opacity:.68;clip-path:polygon(0 56%,21% 36%,62% 29%,100% 51%,70% 50%,25% 61%,7% 85%);transform:rotate(-1deg)}
+.ny-word-list button>span:after{content:"✦";font-size:.75em;position:absolute;right:3%;top:0;filter:drop-shadow(0 0 5px currentColor)}
+.ny-word-list button:nth-child(3n+2) span{color:#9fe0c4}
+.ny-word-list button:nth-child(3n) span{color:#ffb491}
+[data-keepsake=move]{--x:28%;--y:12%;--a:-6deg}
+[data-keepsake=think]{--x:10%;--y:51%;--a:5deg}
+[data-keepsake=ai]{--x:31%;--y:83%;--a:-5deg}
+[data-keepsake=cmi]{--x:89%;--y:19%;--a:7deg}
+[data-keepsake=connect]{--x:68%;--y:53%;--a:-5deg}
+[data-keepsake=stall]{--x:90%;--y:80%;--a:-8deg}
+.ny-more-words{display:flex;justify-content:center;gap:1.5em;flex-wrap:wrap;padding:2.3em 5% 2em}
+.ny-more-words button{position:relative;max-width:94%;transform:rotate(-3deg)}
+.ny-more-words button:nth-child(even){transform:translateY(-.65em) rotate(3deg)}
+.ny-more-words button>span{display:block;white-space:normal;overflow-wrap:anywhere;font-size:clamp(18px,1.8vw,32px)}
+.ny-more-words button svg{display:inline;width:.76em;height:.76em;margin-right:.4em;vertical-align:middle}
+.ny-more-words button:hover span{color:white}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes ny-paper-wind{0%,100%{transform:rotate(var(--a)) translateY(-.08em)}50%{transform:rotate(calc(var(--a) + 1.4deg)) translateY(.22em)}}
+ @keyframes ny-open-book{0%{opacity:0;translate:0 14px;scale:.95}100%{opacity:1;translate:none;scale:1}}
+ .ny-moments [data-keepsake]>span{animation:ny-paper-wind 5.1s ease-in-out infinite}
+ .ny-moments button:nth-child(2n)>span{animation-delay:-2.65s;animation-duration:6.7s}
+ .ny-moments button:nth-child(3n)>span{animation-delay:-4s;animation-duration:4.8s}
+ .ny-more-words button>span,.ny-word-modal[open] .ny-moments{animation:ny-open-book .52s ease both}
+}
+@media(max-width:740px){
+ .ny-camp .ny-word-modal,.ny-stage .ny-word-modal{width:96vw}
+ .ny-moments{aspect-ratio:.56}
+ .ny-memory-title{top:1.25%;width:100%;pointer-events:none}
+ .ny-memory-title button{pointer-events:auto}
+ .ny-words .ny-memory-title h2,.ny-words .ny-memory-title h2:lang(en){font-size:5.5cqw}
+ .ny-memory-title h2 em{font-size:13.5cqw;margin-bottom:.21em}
+ .ny-words .ny-memory-title button{margin-top:.72em;position:relative;left:23%;padding:.52em 1em;font-size:3.93cqw;min-height:2.66em}
+ .ny-moments .ny-embers canvas,.ny-stage .ny-moments .ny-embers canvas{height:32%;bottom:26%}
+ .ny-moments .ny-embers{background:radial-gradient(ellipse 52% 35% at 50% 58%,#c8652d70,transparent),linear-gradient(#09142e,#1d3051 53%,#100f23)}
+ .ny-moments .ny-hills{position:absolute;top:25%;height:52%;left:-26%;width:152%;max-width:none;mask-image:linear-gradient(transparent,#000 14%,#000 80%,transparent)}
+ .ny-moments [data-keepsake]{font-size:4.16cqw}
+ .ny-milestones button{width:37%}
+ .ny-milestones button>span{font-size:3.72cqw;letter-spacing:-.04em}
+ .ny-milestones svg{height:12cqw}
+ [data-keepsake=table]{--x:23%;--y:30.5%}
+ [data-keepsake=school]{--x:77%;--y:33%}
+ .ny-moments [data-keepsake=map]{--x:21%;--y:52%;width:32%}
+ .ny-moments [data-keepsake=map] span{font-size:3.36cqw}
+ .ny-moments [data-keepsake=lawn]{--x:78%;--y:54%;width:36%}
+ .ny-moments [data-keepsake=lawn] span{font-size:3.49cqw}
+ [data-keepsake=lawn] svg{height:13cqw}
+ [data-keepsake=home]{--x:23%;--y:79%}
+ [data-keepsake=radio]{--x:74%;--y:85%}
+ [data-keepsake=move]{--x:24%;--y:41%}
+ [data-keepsake=think]{--x:77%;--y:44%}
+ [data-keepsake=ai]{--x:28%;--y:92%}
+ [data-keepsake=cmi]{--x:26%;--y:18%}
+ [data-keepsake=connect]{--x:72%;--y:73%}
+ [data-keepsake=stall]{--x:19%;--y:64.5%}
+ .ny-moments .ny-word-list [data-keepsake]:lang(en){font-size:3.92cqw}
+ .ny-moments .ny-word-list [data-keepsake=connect]:lang(en){font-size:3.68cqw}
+ .ny-more-words{gap:.9em;padding:1em 3% 2.8em}
+}

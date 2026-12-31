@@ -1,10 +1,22 @@
 # CMI 官网 Project Workpad
 
-Last updated: 2026-12-30 12:25 Asia/Bangkok
+Last updated: 2026-12-31 05:45 Asia/Bangkok
 
 这是本项目唯一动态工作台。它只保存可操作的当前状态和链接，不复制 Issue、PR、日志或聊天全文。
 
-## Now — CMI Radio
+## Now — 跨年现场版
+
+- [官网 #63](https://github.com/CMI-Community/Website/issues/63) · [ADR 0028](./adr/0028-new-year-live.md) · [跨年现场](../app/modules/new-year/Hall.tsx) · [互动接口](../workers/new-year.ts)。基于 v0.17.0，准备按清迈时间在 12 月 31 日全天使用。现场及线上投稿均直接上墙，现场码可协作勾选他人的采购。[跨年邮局](../app/modules/new-year/PostOffice.tsx) 默认私存，支持下载信纸图片、确认公开和撤回。相册可补记拍摄时间。
+- 首页整幅烟花插画与金色入场券共用一个庆典入口。专页问候「2026，感谢有你」，两册漫画留在首屏。更新邀请函开场、分享标题及大屏日程，保留报名图。七段日程可切换清迈和北京时间。清迈 18:00 聚餐、19:00 全站广播、19:30 围炉夜话与篝火故事会。
+- 文字弹幕经 WebSocket 发送到 [活动房间](../workers/new-year-room.ts)，使用休眠接口与房间自带 SQLite 保存，避开 D1 读写。发言者可撤回，管理员可以导出完整公开时间线。照片和 Logo 在浏览器端压至 500 KB 以内。
+- [庆典开屏](../app/modules/new-year/Celebration.tsx)常驻公开二维码。十屏可以分享，使用同一组 [品牌与时钟](../app/modules/new-year/Stage.tsx)。庆典首页、开屏与篝火共享连续点赞总数。清迈午夜切换双语迎新和正计时。新增年初数字游民大会、野火计划、NOMADAY Market 与食天然四组回忆。年度片单收到结束通知才切换，哔哩哔哩可能需手动点「下一部」。
+- 夜聊保留六个主话题和十八个追问。[随机题库](../app/modules/new-year/fireside-deck.ts)新增 50 道中英双语问题，配 150 个专属追问。每个标签页抽完一轮再重复，题号用于现场同步、弹幕和录播对时。
+- 篝火新增[烤棉花糖](../app/modules/new-year/Roast.tsx)和[手绘年度关键词](../app/modules/new-year/KeywordWall.tsx)。本机糖盘和全场糖盘分别统计金黄与焦串，逐串记录过程，重试去重。手机、平板和投屏可进入沉浸模式，仅保留糖串与可关闭的弹幕。
+- VERIFIED 原文时间点、两册漫画入口与七条视频的来源。预发布和正式站按 [0017](../migrations/0017_new_year_2026.sql)、[0018](../migrations/0018_new_year_collections.sql) 和 [0019](../migrations/0019_new_year_fire.sql) 和 [0020](../migrations/0020_new_year_keepsakes.sql)、[0021](../migrations/0021_new_year_skewers.sql) 迁移。新增 [幸福瞬间与 Logo 创作](../app/modules/new-year/CollectionPage.tsx)，两处创作入口投稿到同一专题墙，修正首页湖面和帽尖裁切。UNKNOWN 实体投屏、微信扫码和真实直播。发布状态以版本记录为准。
+
+- VERIFIED 隔离环境以测试音频演练现场语音、弹幕直发、年度关键词同步、录播与转写对照、两个时钟和个人分享图。[像素篝火](../app/modules/new-year/PixelCamp.tsx) 支持原地烤糖、按住说话、弹幕和独立木柴声。院子频道直播自动收听，受限时点按启动。公屏汇总公开投稿，按贡献续火，可在飘散与历史列表间切换。原始录播和私人信件不上行。共同名单仅统计公开署名和匿名浏览器，不能推断真实独立人数。
+
+## Snapshot — CMI Radio
 
 - VERIFIED [v0.17.0](./releases/v0.17.0.md) · [收听页](https://cmi.community/radio) · [发布记录](https://github.com/CMI-Community/Website/releases/tag/v0.17.0) · [主站 #122](https://github.com/CMI-Community/Website/pull/122) · [电台 ADR](./adr/0027-community-radio.md)。双频道、首页与本机转写已验收。长期录音与转写只在导播设备保存。
 

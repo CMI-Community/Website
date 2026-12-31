@@ -66,7 +66,8 @@ test("freeze distinct cases at phone and desktop widths with a strict read bound
   const { cases } = matrix(pages);
   assert.equal(new Set(cases.map(c => c.id)).size, cases.length);
   assert.deepEqual(cases.filter(c => c.route.startsWith("/new-year/")).map(c => c.route),
-    ["/new-year/2026", "/new-year/2026?lang=en"]);
+    ["/new-year/2026", "/new-year/2026?lang=en", "/new-year/2026?page=letter", "/new-year/2026?screen=fire", "/new-year/2026", "/new-year/2026?screen=welcome", "/new-year/2026?screen=schedule", "/new-year/2026?screen=cinema", "/new-year/2026?screen=clock"]);
+  assert.ok(pages.some(p => p.url.endsWith("/new-year/2026#letter") && p.views.some(v => v.id === "nye-post")));
   for (const page of pages) assert.ok(allowed(page.url, "GET"));
   for (const c of cases) assert.ok(c.viewports.length >= 2);
   const workshop = pages.find(p => p.views.some(v => v.id === "workshop"));
@@ -76,7 +77,7 @@ test("freeze distinct cases at phone and desktop widths with a strict read bound
   for (const id of ["home", "english", "blog", "series", "site-tools"]) {
     assert.deepEqual(cases.find(c => c.id === id).viewports, ["mobile-390", "desktop-1280", "mobile-320", "desktop-1440"]);
   }
-  for (const path of ["/admin", "/admin/photos", "/api/admin/keys", "/api/auth"]) {
+  for (const path of ["/admin", "/admin/photos", "/api/admin/keys", "/api/auth", "/api/v1/nye", "/api/v1/nye/history", "/api/v1/nye/roster"]) {
     assert.equal(allowed(origin + path, "GET"), false);
   }
   assert.equal(allowed(origin + "/", "POST"), false);

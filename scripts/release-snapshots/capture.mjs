@@ -247,6 +247,7 @@ async function collect(viewport) {
   const context = await browser.newContext({ viewport: { width: viewport.width, height: viewport.height },
     deviceScaleFactor: 1, isMobile: mobile, hasTouch: mobile, locale: "zh-CN", timezoneId: "Asia/Bangkok",
     reducedMotion: "reduce", serviceWorkers: "block" });
+  await context.routeWebSocket("**/api/v1/nye/live", socket => socket.close());
   await context.route("**/*", r => allowed(r.request().url(), r.request().method()) ? r.continue() : r.abort());
   try {
     for (const group of pages) {

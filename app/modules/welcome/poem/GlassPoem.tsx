@@ -2,6 +2,7 @@ import { useEffect, lazy, Suspense, useLayoutEffect, useRef, useState, type RefO
 import { createPortal, flushSync } from "react-dom";
 import { ArrowDown, ArrowUp, ArrowLeft, PaintBrush, X } from "@phosphor-icons/react/ssr";
 import type { mount } from "../glass/mount";
+import { season } from "../../new-year/season";
 import source from "./poem.txt?raw";
 import "./poem.css";
 import "./community.css";
@@ -21,6 +22,7 @@ type Props = {
   host: HTMLDivElement;
   open: boolean;
   cameraAvailable: boolean;
+  festival: boolean;
   zh: boolean;
   pane: RefObject<HTMLDivElement | null>;
   controller: RefObject<ReturnType<typeof mount> | null>;
@@ -42,7 +44,16 @@ function glide(dock: HTMLElement, from: DOMRect, duration: number, home?: DOMRec
   });
 }
 
-export default function GlassPoem({ open, cameraAvailable, host, zh, pane, controller, leave }: Props) {
+export default function GlassPoem({
+  open,
+  festival,
+  cameraAvailable,
+  host,
+  zh,
+  pane,
+  controller,
+  leave,
+}: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const home = useRef<HTMLElement | null>(null);
   const flight = useRef<Animation | null>(null);
@@ -90,9 +101,10 @@ export default function GlassPoem({ open, cameraAvailable, host, zh, pane, contr
   }, [notice]);
   const [shooting, setShooting] = useState<"read" | "play">();
   const photo = useRef<HTMLButtonElement>(null);
-  const [playing, setPlaying] = useState(false);
+  const [playing, setPlaying] = useState(festival);
+  const [fest] = useState(() => festival || ["invitation", "celebration"].includes(season(Date.now())));
   const [leaving, setLeaving] = useState(false);
-  const [visited, setVisited] = useState(false);
+  const [visited, setVisited] = useState(festival);
   const [end, setEnd] = useState(false);
 
   useLayoutEffect(() => {
@@ -146,7 +158,7 @@ export default function GlassPoem({ open, cameraAvailable, host, zh, pane, contr
     setShooting(undefined);
     const done = () => {
       setLeaving(false);
-      setPlaying(false);
+      setPlaying(festival);
       setWiping(false);
       setPanel(null);
       leave();
@@ -345,7 +357,7 @@ export default function GlassPoem({ open, cameraAvailable, host, zh, pane, contr
           />
         )}
         {playing && (
-          <div className="gp-community-bar">
+          <div className="gp-community-bar" data-festival={fest || undefined}>
             <button type="button" onClick={() => setPanel("style")}>
               <Sparkle size={18} />
               {zh ? "一句话搭配" : "Style"}
@@ -362,6 +374,16 @@ export default function GlassPoem({ open, cameraAvailable, host, zh, pane, contr
               <UploadSimple size={18} />
               {zh ? "发布作品" : "Publish"}
             </button>
+            {fest && (
+              <button
+                type="button"
+                className="gp-festival"
+                disabled={!dirty}
+                onClick={() => setPanel("festival")}
+              >
+                {zh ? "跨年投稿" : "New Year"}
+              </button>
+            )}
           </div>
         )}
         {notice && open && (

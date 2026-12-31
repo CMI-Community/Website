@@ -1,0 +1,113 @@
+/* Community keepsakes. Photographs keep their own proportions and captions. */
+.ny-invites{display:grid;grid-template-columns:1.22fr 1fr;gap:20px;padding-bottom:clamp(32px,5vw,72px)}
+.ny-invites>article{isolation:isolate;position:relative;overflow:hidden;border-radius:17px;background:#ffe5ae;color:#73271e;padding:clamp(20px,2.4vw,36px);display:flex;align-items:center}
+.ny-invites>article+ article{background:#d5e9df;color:#18453e}
+.ny-invites>article>div:first-child{width:60%;z-index:1}
+.ny-invites h2{font-size:clamp(24px,2.16vw,36px);line-height:1.25;letter-spacing:-.05em;text-wrap:balance}
+.ny-invites p{line-height:1.65;font-size:clamp(14px,1.13vw,17px);margin:.8em 0 1em;max-width:19em}
+.ny-invites a{display:inline-flex;align-items:center;gap:.45em;font-size:14px;font-weight:750;padding:.5em .6em;min-height:40px}
+.ny-invites>article>img{position:absolute;width:69%;right:-18%;transform:rotate(-21deg);mix-blend-mode:multiply}
+.ny-collection{min-height:100vh;background:radial-gradient(ellipse at 82% 10%,#ffd796 0,transparent 40%),#fff6de;padding-bottom:16vh}
+.ny-collection.ny-logo{background:radial-gradient(ellipse at 79% 12%,#cce7e1 0,transparent 44%),#f5f2ec}
+.ny-collection nav{font-size:clamp(13px,1.22vw,18px);font-weight:700;gap:1.3em;padding-block:24px;border-bottom:1px solid var(--line)}
+.ny-collection nav a{display:flex;align-items:center;gap:.4em;min-height:38px}
+.ny-collection nav a:first-child{margin-right:auto}
+.ny-collection nav [aria-current]{color:var(--brick);text-decoration:underline;text-underline-offset:.5em}
+.ny-collect-hero{display:grid;grid-template-columns:44% minmax(0,1fr);gap:5%;align-items:center;padding:clamp(32px,4vw,74px) 0 22px}
+.ny-collect-hero h1{font-size:clamp(52px,6.1vw,94px);letter-spacing:-.052em;line-height:1.13;font-weight:870;margin:18px 0 25px}
+.ny-collect-hero h1 em{color:#b73a22;font-style:normal}
+.ny-logo h1 em{color:#156752}
+.ny-collect-hero p{font-size:clamp(16px,1.34vw,21px);line-height:1.75;max-width:25em;margin-bottom:.6em;text-wrap:pretty}
+.ny-collect-hero small{display:block;text-align:right;font-size:12px;opacity:.76;padding-top:1em}
+.ny-scrapbook{position:relative;aspect-ratio:1.5;width:100%;isolation:isolate}
+.ny-scrapbook figure{position:absolute;inset:1% auto auto 2%;width:54%;padding:1.5%;box-shadow:0 7px 25px #68361438;background:#fffdf5;transform:rotate(-10deg);transition:transform .4s ease;color:#49321d}
+.ny-scrapbook img{display:block;width:100%;aspect-ratio:1.53;object-fit:cover}
+.ny-scrapbook figcaption{font-size:clamp(11px,1vw,16px);font-weight:680;padding:.75em 2% .2em}
+.ny-scrapbook figure:not(:nth-child(3)) figcaption{visibility:hidden}
+.ny-scrapbook figure:nth-child(2){inset:3% 0 auto auto;transform:rotate(10deg);width:46%}
+.ny-scrapbook figure:nth-child(3){inset:auto 13% 0 auto;transform:rotate(2deg);width:60%}
+@media(hover:hover){.ny-scrapbook figure:hover{z-index:3;transform:rotate(0) scale(1.09)}}
+.ny-scrapbook>svg{position:absolute;font-size:clamp(34px,5vw,77px);color:#d74126;bottom:8%;left:9%;transform:rotate(-15deg)}
+.ny-scrapbook>svg:last-child{color:#ffbd2e;top:-6%;left:49%;filter:drop-shadow(1px 2px #833b27)}
+.ny-invites .ny-scrapbook{width:50%;position:absolute;right:-6%;transform:rotate(-8deg)}
+.ny-invites .ny-scrapbook figcaption{font-size:9px}
+.ny-collect-button{font-size:14px;color:#714129}
+.ny-collect-button .ny-action{background:#b13420;font-size:18px}
+.ny-collection .ny-message{position:static;transform:none;margin:10px auto;max-width:88%}
+.ny-gallery{border-top:1px solid var(--line);margin-top:clamp(30px,4vw,72px);padding-top:20px;scroll-margin-top:85px}
+.ny-gallery [aria-pressed=true],.ny-host .ny-tabs [aria-pressed=true]{color:var(--brick);border-bottom:2px solid}
+.ny-gallery .ny-gallery-empty{padding:5vh 0;text-align:center;font-size:clamp(17px,1.6vw,23px);line-height:1.6;color:#785744}
+.ny-gallery .ny-album img{object-fit:contain;background:#f5f2ec;aspect-ratio:3/2}
+.ny-gallery .ny-album figcaption{font-size:16px;white-space:pre-wrap}
+.ny-pagination{justify-content:center;margin:25px auto}
+.ny-dialog.ny-memory-form{padding:22px 25px}
+.ny-memory-form form{gap:10px}
+.ny-memory-form .ny-preview img{width:100%;object-fit:contain;max-height:22dvh}
+.ny-more-files{position:relative;display:flex!important;align-items:center;justify-content:center;color:var(--brick);border:1px dashed;padding:8px;cursor:pointer}
+.ny-more-files input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+.ny-dialog button:disabled{opacity:.45}
+.ny-maker{position:relative;isolation:isolate}
+.ny-maker .cm-glass{position:relative;transform:none;inset:auto;aspect-ratio:3/2;width:100%;margin:0;mix-blend-mode:multiply;z-index:0}
+.ny-maker .cm-pane,.gp-dock .cm-pane{position:relative;width:100%;aspect-ratio:3/2;pointer-events:none}
+:is(.ny-maker,.gp-dock) .cm-pane>canvas,:is(.ny-maker,.gp-dock) .cm-pane>picture img{display:block;width:100%;height:auto;aspect-ratio:3/2}
+:is(.ny-maker,.gp-dock) .cm-pane>canvas{position:absolute;inset:0;visibility:hidden}
+:is(.ny-maker,.gp-dock) .cm-pane>canvas[data-ready]{visibility:visible}
+:is(.ny-maker,.gp-dock) .cm-pane picture{display:block}
+:is(.ny-maker,.gp-dock) .cm-pane>canvas[data-ready]+picture{visibility:hidden}
+.ny-maker .cm-ripple-controls{display:flex;gap:10px;align-items:center;justify-content:center;position:static;transform:none;width:100%;pointer-events:auto}
+.ny-maker .cm-ripple-controls button{padding:.86em 1.4em;display:flex;gap:.5em;align-items:center;background:#174b41;color:white;border-radius:4em;font-weight:750}
+.ny-maker .cm-ripple-controls .cm-tilt{background:transparent;color:#174b41}
+.ny-stage[data-scene=memory] .ny-slide,.ny-stage[data-scene=logo] .ny-slide{width:73%;margin-right:13%}
+.ny-stage .ny-slide.ny-keepsake img{max-height:51vh}
+.ny-stage .ny-slide.ny-keepsake figcaption{font-size:clamp(15px,min(1.7vw,2.7vh),44px);max-height:20vh;overflow:auto;line-height:1.42}
+.ny-stage .ny-slide.ny-keepsake figcaption[data-long=true]{font-size:clamp(14px,min(1.36vw,2.25vh),40px)}
+.ny-stage .ny-slide.ny-keepsake small{color:var(--gilt);display:block;letter-spacing:.08em;margin:.55em 0}
+.ny-stage .ny-scene-tabs>button{padding:.59em .84em;font-size:clamp(13px,1.15vw,30px)}
+@media(max-width:900px){
+.ny-invites{grid-template-columns:1fr}
+.ny-invites>article{min-height:214px}
+.ny-invites .ny-scrapbook{width:min(47%,340px);right:-2%}
+.ny-invites>article>img{width:min(62%,398px);right:-8%}
+}
+@media(max-width:700px){
+.ny-collection nav{flex-wrap:nowrap;justify-content:space-between;gap:.4em;padding:10px 0}
+.ny-collection nav a:first-child{margin-right:0}
+.ny-collect-hero{grid-template-columns:100%;gap:10px;padding-top:25px}
+.ny-collect-hero h1{font-size:clamp(39px,10vw,60px);margin:12px 0}
+.ny-collect-hero h1 br{display:none}
+.ny-collect-hero h1 em{display:block}
+.ny-collect-hero p{font-size:15px;line-height:1.6}
+.ny-collect-hero .ny-scrapbook{width:min(93%,395px);margin:10px auto}
+.ny-collection .ny-collect-button{gap:11px;font-size:12px}
+.ny-collection .ny-collect-button button{font-size:15px;padding:1em 1.1em}
+.ny-invites .ny-scrapbook{right:-2%;width:43%}
+.ny-invites .ny-scrapbook figcaption{display:none}
+.ny-invites .ny-scrapbook figure{padding-bottom:4%}
+.ny-invites h2{font-size:clamp(19px,5.4vw,22px)}
+.ny-invites h2 span{display:block}
+.ny-invites p{font-size:13px}
+.ny-stage[data-scene=memory] .ny-slide,.ny-stage[data-scene=logo] .ny-slide{width:94%;margin-right:0}
+.ny-stage .ny-slide.ny-keepsake img{max-height:35vh}
+.ny-stage .ny-slide.ny-keepsake figcaption{max-height:none}
+.ny-stage .ny-scene-tabs>button{padding:.46em .62em}
+}
+@media(prefers-reduced-motion:reduce){.ny-scrapbook figure{transition:none}}
+.ny-stage .ny-keepsake .ny-turn{justify-content:center;color:#ffda88;font-weight:700}
+.ny-stage .ny-keepsake figure{animation:ny-in .52s ease}
+@media(prefers-reduced-motion:reduce){.ny-stage .ny-keepsake figure{animation:none}}
+
+.nye-issue .ny-photo-date{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:6px 12px;align-items:end}
+.nye-issue .ny-photo-date label{display:grid;min-width:0;gap:6px;font-size:14px;line-height:1.42}
+.nye-issue .ny-photo-date input{min-width:0;width:100%;font-size:16px;min-height:44px;padding:8px;box-sizing:border-box}
+.ny-photo-date input:disabled{opacity:.58}
+.nye-issue .ny-photo-date button{font-size:13px;justify-self:start;grid-column:1/-1}
+.ny-captured{font-variant-numeric:tabular-nums;font-weight:540;white-space:normal;overflow-wrap:anywhere}
+.ny-album .ny-captured,.ny-lightbox .ny-captured,.ny-ledger .ny-captured{display:block;font-size:.92em;line-height:1.45;margin-top:.25em}
+@media(max-width:400px){.nye-issue .ny-photo-date{grid-template-columns:minmax(0,1fr)}}
+
+.ny-paper-spread figcaption small:has(.ny-captured){display:block}
+.ny-paper-spread small .ny-captured{display:inline;font-size:inherit;white-space:nowrap}
+@media(max-width:740px){
+ .ny-paper-spread figcaption small:has(.ny-captured) span{display:none}
+ .ny-paper-spread figcaption small:has(.ny-captured){font-size:clamp(10px,2.58vw,13px);letter-spacing:-.025em}
+}

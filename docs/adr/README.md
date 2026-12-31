@@ -52,3 +52,5 @@ ADR 保存跨任务仍然有效、影响长期边界或难以回滚的决定。�
 - [ADR 0026](./0026-community-places.md) 社区地点、全站搜索和匿名互动（Accepted）。
 
 - [ADR 0027](./0027-community-radio.md) 社区电台与本机导播（Accepted）。
+
+- [ADR 0028](./0028-new-year-live.md) 跨年现场投稿与大屏（Accepted）。

@@ -2,6 +2,7 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "cmi-community-platform-staging",
   "main": "./workers/app.ts",
+  "migrations": [{ "tag": "nye-2026-v1", "new_sqlite_classes": ["NewYearRoom"] }],
   "compatibility_date": "2026-08-01",
   "compatibility_flags": [
     "nodejs_compat"
@@ -16,6 +17,7 @@
     "ASSET_BASE_URL": "http://localhost:5173/local-assets",
     "AUTH_EMAIL_FROM": "CMI Community <community@auth.cmiswap.com>"
   },
+  "durable_objects": { "bindings": [{ "name": "NYE_ROOM", "class_name": "NewYearRoom" }] },
   "ratelimits": [
     {"name": "PLACE_TRAFFIC", "namespace_id": "608416", "simple": {"limit": 90, "period": 60}},
     {"name": "GLASS_READ", "namespace_id": "608410", "simple": {"limit": 90, "period": 60}},
@@ -61,6 +63,7 @@
           "custom_domain": true
         }
       ],
+      "durable_objects": { "bindings": [{ "name": "NYE_ROOM", "class_name": "NewYearRoom" }] },
       "ratelimits": [
         {"name": "PLACE_TRAFFIC", "namespace_id": "608426", "simple": {"limit": 90, "period": 60}},
         {"name": "GLASS_READ", "namespace_id": "608420", "simple": {"limit": 90, "period": 60}},
@@ -110,6 +113,7 @@
           "custom_domain": true
         }
       ],
+      "durable_objects": { "bindings": [{ "name": "NYE_ROOM", "class_name": "NewYearRoom" }] },
       "ratelimits": [
         {"name": "PLACE_TRAFFIC", "namespace_id": "608436", "simple": {"limit": 90, "period": 60}},
         {"name": "GLASS_READ", "namespace_id": "608430", "simple": {"limit": 90, "period": 60}},

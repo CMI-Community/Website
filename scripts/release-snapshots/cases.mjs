@@ -31,8 +31,15 @@ export function plan(eventPath) {
       view("footer", "首页页脚", ".cm-footer", pair, "scroll"),
     ] },
     page("/", "english", "英文首页", '#home[lang="en"] #cm-title', main),
-    page("/new-year/2026", "new-year-2026", "清迈跨年特辑", ".nye-issue h1", pair, "viewport"),
-    page("/new-year/2026?lang=en", "new-year-2026-en", "New Year’s Eve 2026", ".nye-issue h1", pair, "viewport"),
+    page("/new-year/2026", "new-year-2026", "CMI 社区跨年庆典", ".nye-issue h1", pair, "viewport"),
+    page("/new-year/2026?lang=en", "new-year-2026-en", "CMI New Year’s Celebration", ".nye-issue h1", pair, "viewport"),
+    page("/new-year/2026?page=letter", "nye-letter", "跨年邀请函", ".nye-article h2", pair, "viewport"),
+    page("/new-year/2026?screen=fire", "nye-fire", "赛博篝火夜聊大屏", ".px-prompt h2", pair, "viewport"),
+    page("/new-year/2026#letter", "nye-post", "CMI 跨年邮局", ".ny-paper", pair, "viewport"),
+    page("/new-year/2026?screen=welcome", "nye-welcome", "庆典开屏", ".ny-welcome h1", pair, "viewport"),
+    page("/new-year/2026?screen=schedule", "nye-schedule", "跨年日程大屏", ".ny-times h2", pair, "viewport"),
+    page("/new-year/2026?screen=cinema", "nye-cinema", "年度放映大屏", ".ny-cinema h2", pair, "viewport"),
+    page("/new-year/2026?screen=clock", "nye-clock", "跨年倒数大屏", ".ny-midnight", pair, "viewport"),
     page("/blog", "blog", "博客", ".blog-shell .cm-collection-intro, .blog-index-intro", main),
     page("/tools", "site-tools", "官网工具目录", ".cm-directory .project", main),
     page("/b/2", "article", "文章", ".blog-prose", primary),
@@ -76,6 +83,7 @@ export function allowed(url, method) {
   return ["GET", "HEAD"].includes(method) &&
     (thumbnails.has(url) || [origin, tools, program, "https://assets.cmi.community", "https://fonts.googleapis.com",
       "https://fonts.gstatic.com"].includes(u.origin)) &&
+    !/^\/api\/v1\/nye(?:\/|$)/i.test(u.pathname) &&
     !/^\/(?:admin|auth|api\/(?:(?:v1\/)?(?:admin|integrations)|auth))(?:\/|$)/i.test(u.pathname);
 }
 

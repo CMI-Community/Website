@@ -1,34 +1,89 @@
 import { useLocation, type ShouldRevalidateFunctionArgs } from "react-router";
-import { ArrowDown, BookOpen, CalendarBlank, Clock, EnvelopeSimpleOpen, MapPin, QrCode, StarFour } from "@phosphor-icons/react/ssr";
+import { ArrowLeft, BookOpen, CalendarBlank, QrCode } from "@phosphor-icons/react/ssr";
 import { Navigation } from "../modules/welcome/Navigation";
-import { Bookshelf, ComicReader, edition } from "../modules/new-year/Comics";
+import { ComicReader, edition } from "../modules/new-year/Comics";
 import { eventPath, images, useSeason } from "../modules/new-year/season";
 import { Invitation } from "../modules/new-year/Invitation";
 import type { Route } from "./+types/new-year";
 import "../modules/new-year/festival.css";
 import "../modules/new-year/issue.css";
+import "../modules/new-year/live.css";
+import "../modules/new-year/night.css";
+import "../modules/new-year/roast.css";
+import { cloudflareContext } from "../shared/cloudflare-context";
+import { requireAdminPage } from "../modules/activities/admin.server";
+import { Stage } from "../modules/new-year/Stage";
+import { Hall, HostDesk } from "../modules/new-year/Hall";
+import { CollectionPage } from "../modules/new-year/CollectionPage";
+import "../modules/new-year/objects.css";
+import "../modules/new-year/celebration.css";
+import "../modules/new-year/pixel.css";
+import { RadioProvider, FireRadio } from "../modules/new-year/FireRadio";
+import { screens } from "../modules/new-year/live-model";
 
 export function meta({ location }: Route.MetaArgs) {
   const zh = new URLSearchParams(location.search).get("lang") !== "en";
   const book = edition(location.search);
-  const headline = book ? (zh ? book.title : book.en) :
-    (zh ? "明年再长大，今晚先胡闹！清迈 2026 跨年一日幼稚园" : "New Year’s Eve 2026 in Chiang Mai");
-  const title = headline + " · CMI Community";
-  const description = zh ? "12 月 31 日，从一起买菜、包饺子，到围坐篝火迎接 2027 年。读 CMI 社区的跨年邀请函和上下两篇漫画。" :
-    "From the market to the campfire on 31 December at CMI Studio. Explore the invitation and both chapters of our comic in Chinese.";
-  const canonical = "https://cmi.community" + eventPath + (zh ? "" : "?lang=en");
+  const headline = book
+    ? zh
+      ? book.title
+      : book.en
+    : zh
+      ? "CMI 社区跨年庆典 · 2026 → 2027"
+      : "CMI New Year’s Celebration · 2026 → 2027";
+  const params = new URLSearchParams(location.search);
+  const paper = params.get("page") === "letter";
+  const page = params.get("page");
+  const section =
+    page === "memory"
+      ? zh
+        ? "我和 CMI 的幸福瞬间 · "
+        : "CMI memories · "
+      : page === "logo"
+        ? zh
+          ? "你的 CMI Logo 创作 · "
+          : "CMI Logo art · "
+        : "";
+  const title =
+    section + (paper ? (zh ? "跨年邀请函 · " : "Invitation · ") : "") + headline + " · CMI Community";
+  const description = zh
+    ? "2026，感谢有你。12 月 31 日，清迈现场与线上同步。分享这一年的幸福瞬间，围坐篝火夜聊，一起迎接 2027 年元旦。"
+    : "Join CMI in Chiang Mai or online on 31 December. Share a memory from 2026 and gather by the fire to welcome 2027 together.";
+  const canonical =
+    "https://cmi.community" +
+    eventPath +
+    (paper || section ? "?page=" + page + (zh ? "" : "&lang=en") : zh ? "" : "?lang=en");
   return [
-    { title }, { name: "description", content: description },
+    { title },
+    ...(params.has("host") || params.has("screen") ? [{ name: "robots", content: "noindex,nofollow" }] : []),
+    { name: "description", content: description },
     { tagName: "link", rel: "canonical", href: canonical },
-    { property: "og:title", content: title }, { property: "og:type", content: "article" },
-    { property: "og:description", content: description }, { property: "og:url", content: canonical },
-    { property: "og:image", content: "https://cmi.community" + images + (book ? "/books/" + book.number + "-cover.webp" : "/campfire.webp") },
+    { property: "og:title", content: title },
+    { property: "og:type", content: paper || book ? "article" : "website" },
+    { property: "og:description", content: description },
+    { property: "og:url", content: canonical },
+    {
+      property: "og:image",
+      content:
+        "https://cmi.community" +
+        images +
+        (book ? "/books/" + book.number + "-cover.webp" : "/campfire.webp?v=2"),
+    },
     { name: "twitter:card", content: "summary_large_image" },
   ];
 }
 
 export const headers = () => ({ "Cache-Control": "no-store" });
-export const loader = () => ({ initialNow: Date.now() });
+export async function loader({ request, context }: Route.LoaderArgs) {
+  const url = new URL(request.url),
+    { env, ctx } = context.get(cloudflareContext);
+  const host = url.searchParams.get("host") === "1";
+  if (host) await requireAdminPage(request, env, ctx);
+  const radio =
+    (env.APP_ENV === "production" && url.hostname === "cmi.community") ||
+    (env.APP_ENV === "staging" && url.hostname === "staging.cmi.community");
+  return { initialNow: Date.now(), host, radio, origin: url.origin };
+}
 // Pagination only changes the image. A direct request still renders the exact page on the server.
 export const shouldRevalidate = ({ nextUrl, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) =>
   edition(nextUrl.search) ? false : defaultShouldRevalidate;
@@ -40,37 +95,56 @@ export default function NewYear({ loaderData }: Route.ComponentProps) {
   const phase = useSeason(loaderData.initialNow);
   const closed = phase === "celebration" || phase === "archive";
   const book = edition(search);
-  if (book) return <ComicReader book={book} zh={zh}/>;
-  return <div className="nye-issue" data-festive="true" lang={zh ? "zh-CN" : "en"}>
-    <Navigation lang={lang} current="newYear" />
-    <main>
-      <div className="nye-desk">
-        <div className="nye-jacket">
-          <div className="nye-editorial">
-            <div className="nye-kicker"><StarFour weight="fill" aria-hidden/>CMI COMMUNITY <span>2026.12.31</span></div>
-            <h1>{zh ? <>跨年<span>一日幼稚园</span></> : <>New Year’s Eve<span>Recess for grown-ups</span></>}</h1>
-            <p className="nye-lead">{zh ? "装了一年大人，今晚终于可以露馅了。" : "We’ve acted like grown-ups all year. Let’s play!"}</p>
-            <div className="nye-facts">
-              <div><Clock weight="bold" />{zh ? "清迈时间 10:00 至次日零点" : "10 am to midnight, Chiang Mai time"}</div>
-              <div><MapPin weight="bold" />{zh ? "清迈 · CMI Studio" : "CMI Studio, Chiang Mai"}</div>
-              <div>{zh ? "场地费 100 泰铢 / 人，食材和拼车费用另摊" : "฿100 per person. Food and rides are shared separately."}</div>
-            </div>
-            <div className="nye-entry">
-              <a href="#invitation">{zh ? "读跨年邀请函" : "Read in Chinese"}<ArrowDown weight="bold"/></a>
-              <a href="#join">{closed ? (zh ? "活动已结束" : "Event ended") : (zh ? "进群报名" : "Join via WeChat")}<QrCode weight="bold" /></a>
-            </div>
-            {!zh && <small>Original invitation and comics in Chinese.</small>}
-          </div>
-          <Bookshelf zh={zh}/>
-        </div>
+
+  const params = new URLSearchParams(search);
+  const scene = screens.find((v) => v === params.get("screen"));
+  const kind = params.get("page");
+  const article = params.get("page") === "letter";
+  const home = eventPath + (zh ? "" : "?lang=en");
+  const { initialNow, host, radio, origin } = loaderData;
+  return (
+    <RadioProvider enabled={radio}>
+      <div className="nye-issue" data-festive="true" lang={zh ? "zh-CN" : "en"}>
+        {!scene && <FireRadio key={kind || book?.number || "hall"} zh={zh} floating />}
+        {book ? (
+          <ComicReader book={book} zh={zh} />
+        ) : scene ? (
+          <Stage zh={zh} host={host} initial={scene} origin={origin} initialNow={initialNow} />
+        ) : (
+          <>
+            <Navigation lang={lang} current="newYear" />
+            {host ? (
+              <HostDesk zh={zh} />
+            ) : kind === "memory" || kind === "logo" ? (
+              <CollectionPage key={kind} kind={kind} zh={zh} mine={params.get("mine") === "1"} />
+            ) : article ? (
+              <main>
+                <nav className="nye-index" aria-label={zh ? "邀请函目录" : "Invitation"}>
+                  <a href={home}>
+                    <ArrowLeft />
+                    {zh ? "回现场" : "Event"}
+                  </a>
+                  <a href={home + "#comics"}>
+                    <BookOpen />
+                    {zh ? "漫画" : "Comics"}
+                  </a>
+                  <a href="#schedule">
+                    <CalendarBlank />
+                    {zh ? "日程" : "Plan"}
+                  </a>
+                  <a href="#join">
+                    <QrCode />
+                    {zh ? (closed ? "须知" : "报名") : "Info"}
+                  </a>
+                </nav>
+                <Invitation closed={closed} />
+              </main>
+            ) : (
+              <Hall zh={zh} initialNow={initialNow} closed={closed} />
+            )}
+          </>
+        )}
       </div>
-      <nav className="nye-index" aria-label={zh ? "跨年专页目录" : "On this page"}>
-        <a href="#comics"><BookOpen/>{zh ? "漫画" : "Comics"}</a>
-        <a href="#invitation"><EnvelopeSimpleOpen/>{zh ? "邀请函" : "Story"}</a>
-        <a href="#schedule"><CalendarBlank/>{zh ? "日程" : "Schedule"}</a>
-        <a href="#join"><QrCode/>{zh ? (closed ? "须知" : "报名") : (closed ? "Details" : "Join")}</a>
-      </nav>
-      <Invitation closed={closed}/>
-    </main>
-  </div>;
+    </RadioProvider>
+  );
 }

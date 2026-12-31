@@ -1,3 +1,5 @@
+export { NewYearRoom } from "./new-year-room";
+import { newYearApi } from "./new-year";
 import { countPublicAction } from "./public-counts";
 import { placesApi } from "./places-api";
 import { handleStudio } from "./studio";
@@ -132,6 +134,10 @@ export default {
     if (redirect) return redirect;
 
     const url = new URL(request.url);
+    if (/^\/api\/v1\/nye(?:\/|$)/.test(url.pathname)) {
+      const response = await newYearApi(request, env, ctx);
+      return response.webSocket ? response : withApiHeaders(response);
+    }
     if (url.pathname === "/api/v1/public-counts") return withApiHeaders(await countPublicAction(request, env));
     if (/^\/api\/v1\/(admin\/)?places(?:\/|$)/.test(url.pathname))
       return withApiHeaders(await placesApi(request,env,ctx));
